@@ -1516,16 +1516,16 @@ importers:
     devDependencies:
       autoprefixer:
         specifier: 'catalog:'
-        version: 10.6.2(postcss@8.5.32)
+        version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.32)
+        version: 9.9.0(postcss@8.5.33)
       postcss:
         specifier: 'catalog:'
-        version: 8.5.32
+        version: 8.5.33
       sass:
         specifier: 'catalog:'
-        version: 1.107.1
+        version: 1.108.2
 
   packages/common:
     dependencies:
@@ -1690,16 +1690,16 @@ importers:
     devDependencies:
       autoprefixer:
         specifier: 'catalog:'
-        version: 10.6.2(postcss@8.5.32)
+        version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.32)
+        version: 9.9.0(postcss@8.5.33)
       postcss:
         specifier: 'catalog:'
-        version: 8.5.32
+        version: 8.5.33
       sass:
         specifier: 'catalog:'
-        version: 1.107.1
+        version: 1.108.2
 
   packages/formula-engine: {}
 
