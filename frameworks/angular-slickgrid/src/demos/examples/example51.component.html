@@ -50,6 +50,10 @@
       <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="group-duration-sort-value-btn" (click)="groupByDuration()">
         Group by Duration
       </button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="open-modal-btn" (click)="openGridInModal()">Open grid in a modal</button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="open-popover-btn" (click)="openGridInPopover()">
+        Open grid in a popover
+      </button>
     </div>
   </section>
 
@@ -61,4 +65,31 @@
     (onAngularGridCreated)="angularGridReady($event.detail)"
   >
   </angular-slickgrid>
+  <dialog class="grid51-dialog" data-test="grid51-dialog">
+    <button (click)="closeModal()" data-test="close-modal-btn">Close</button>
+    <div class="grid51-modal">
+      @if (showModalGrid) {
+        <angular-slickgrid
+          gridId="grid51-modal"
+          [columns]="columns"
+          [options]="smallGridOptions"
+          [dataset]="modalDataset"
+          (onAngularGridCreated)="modalGrid = $event.detail"
+        />
+      }
+    </div>
+  </dialog>
+  <div class="grid51-popover" popover data-test="grid51-popover">
+    <div class="grid51-popover-grid">
+      @if (showPopoverGrid) {
+        <angular-slickgrid
+          gridId="grid51-popover"
+          [columns]="columns"
+          [options]="smallGridOptions"
+          [dataset]="popoverDataset"
+          (onAngularGridCreated)="popoverGrid = $event.detail"
+        />
+      }
+    </div>
+  </div>
 </div>
