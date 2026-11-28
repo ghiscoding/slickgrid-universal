@@ -423,4 +423,35 @@ describe('Example 51 - Menus with Slots', () => {
     cy.get('[data-row=1]').children('.slick-cell:nth(1)').should('contain', '100');
     cy.get('[data-row=2]').children('.slick-cell:nth(1)').should('contain', '100');
   });
+  describe('Grid inside a top-layer element', () => {
+    for (const [host, grid] of [
+      ['modal', '.grid51-modal'],
+      ['popover', '.grid51-popover-grid'],
+    ]) {
+      it(`opens and uses the Cell Menu in the ${host}`, () => {
+        cy.get(`[data-test="open-${host}-btn"]`).click();
+        cy.get(`${grid} [data-row="0"] > .slick-cell:nth(6)`).click();
+        cy.get('.slick-cell-menu')
+          .parent()
+          .should('match', `[data-test="grid51-${host === 'modal' ? 'dialog' : 'popover'}"]`);
+        cy.get('.slick-cell-menu .slick-menu-command-list .slick-menu-item:not(.slick-menu-item-divider)').each(($item) => {
+          const rect = $item[0].getBoundingClientRect();
+          const hit = $item[0].ownerDocument.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          expect(hit?.closest('.slick-menu-item')).to.eq($item[0]);
+        });
+        cy.window().then((win) => cy.stub(win, 'alert').as('exportAlert'));
+        cy.get('.slick-cell-menu .slick-menu-item').contains('Export Row').click();
+        cy.get('@exportAlert').should('have.been.calledWith', 'Export row #0');
+        cy.get(`${grid} [data-row="0"] > .slick-cell:first`).should('contain', 'Task 0');
+        cy.get(`${grid} [data-row="0"] > .slick-cell:nth(6)`).click();
+        cy.get('.slick-cell-menu .slick-menu-item').contains('Delete Row').click();
+        cy.get(`${grid} [data-row="0"] > .slick-cell:first`).should('contain', 'Task 1');
+        if (host === 'modal') {
+          cy.get('[data-test="close-modal-btn"]').click();
+        } else {
+          cy.get('[data-test="grid51-popover"]').then(($popover) => $popover[0].hidePopover());
+        }
+      });
+    }
+  });
 });

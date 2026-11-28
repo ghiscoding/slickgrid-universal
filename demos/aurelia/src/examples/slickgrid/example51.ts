@@ -32,12 +32,20 @@ export class Example51 {
   aureliaGrid!: AureliaGridInstance;
   columns: Column<ReportItem>[] = [];
   gridOptions!: GridOption;
+  smallGridOptions!: GridOption;
   dataset!: ReportItem[];
+  modalGrid?: AureliaGridInstance;
+  popoverGrid?: AureliaGridInstance;
+  modalDataset = this.loadData(50);
+  popoverDataset = this.loadData(50);
+  showModalGrid = false;
+  showPopoverGrid = false;
   hideSubTitle = false;
 
   constructor() {
     // define the grid options & columns and then create the grid itself
     this.defineGrid();
+    this.smallGridOptions = { ...this.gridOptions, enableAutoResize: false, gridHeight: 400, gridWidth: 800, externalResources: [] };
   }
 
   attached() {
@@ -404,7 +412,9 @@ export class Example51 {
               action: (_event, args) => {
                 const dataContext = args.dataContext;
                 if (confirm(`Do you really want to delete row (${args.row! + 1}) with "${dataContext.title}"`)) {
-                  this.aureliaGrid?.gridService.deleteItemById(dataContext.id);
+                  [this.aureliaGrid, this.modalGrid, this.popoverGrid]
+                    .find((grid) => grid?.slickGrid === args.grid)
+                    ?.gridService.deleteItemById(dataContext.id);
                 }
               },
             },
@@ -628,6 +638,20 @@ export class Example51 {
         observeAllTooltips: true,
       },
     };
+  }
+
+  openGridInModal() {
+    document.querySelector<HTMLDialogElement>('.grid51-dialog')?.showModal();
+    this.showModalGrid = true;
+  }
+
+  openGridInPopover() {
+    document.querySelector<HTMLElement>('.grid51-popover')?.showPopover();
+    this.showPopoverGrid = true;
+  }
+
+  closeModal() {
+    document.querySelector<HTMLDialogElement>('.grid51-dialog')?.close();
   }
 
   clearGrouping() {

@@ -35,12 +35,22 @@ const columns: Ref<Column<ReportItem>[]> = ref([]);
 const dataset = ref<any[]>([]);
 const showSubTitle = ref(true);
 let vueGrid!: SlickgridVueInstance;
+let modalGrid: SlickgridVueInstance | undefined;
+let popoverGrid: SlickgridVueInstance | undefined;
+const modalDataset = ref<ReportItem[]>([]);
+const popoverDataset = ref<ReportItem[]>([]);
+const showModalGrid = ref(false);
+const showPopoverGrid = ref(false);
+const smallGridOptions = ref<GridOption>();
 
 onBeforeMount(() => {
   defineGrid();
 
   // mock some data (different in each dataset)
   dataset.value = loadData(NB_ITEMS);
+  modalDataset.value = loadData(50);
+  popoverDataset.value = loadData(50);
+  smallGridOptions.value = { ...gridOptions.value, enableAutoResize: false, gridHeight: 400, gridWidth: 800, externalResources: [] };
 });
 
 /* Define grid Options and Columns */
@@ -399,7 +409,7 @@ function defineGrid() {
             action: (_event, args) => {
               const dataContext = args.dataContext;
               if (confirm(`Do you really want to delete row (${args.row! + 1}) with "${dataContext.title}"`)) {
-                vueGrid?.gridService.deleteItemById(dataContext.id);
+                [vueGrid, modalGrid, popoverGrid].find((grid) => grid?.slickGrid === args.grid)?.gridService.deleteItemById(dataContext.id);
               }
             },
           },
@@ -625,6 +635,16 @@ function defineGrid() {
   };
 }
 
+function openGridInModal() {
+  document.querySelector<HTMLDialogElement>('.grid51-dialog')?.showModal();
+  showModalGrid.value = true;
+}
+
+function openGridInPopover() {
+  document.querySelector<HTMLElement>('.grid51-popover')?.showPopover();
+  showPopoverGrid.value = true;
+}
+
 function clearGrouping() {
   vueGrid?.dataView?.setGrouping([]);
 }
@@ -735,6 +755,10 @@ function vueGridReady(grid: SlickgridVueInstance) {
         <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="group-duration-sort-value-btn" @click="groupByDuration()">
           Group by Duration
         </button>
+        <button class="btn btn-outline-secondary btn-sm" data-test="open-modal-btn" @click="openGridInModal()">Open grid in a modal</button>
+        <button class="btn btn-outline-secondary btn-sm" data-test="open-popover-btn" @click="openGridInPopover()">
+          Open grid in a popover
+        </button>
       </div>
     </section>
 
@@ -746,6 +770,31 @@ function vueGridReady(grid: SlickgridVueInstance) {
       @onVueGridCreated="vueGridReady($event.detail)"
     >
     </slickgrid-vue>
+    <dialog class="grid51-dialog" data-test="grid51-dialog">
+      <button data-test="close-modal-btn" @click="($event.target as HTMLElement).closest('dialog')?.close()">Close</button>
+      <div class="grid51-modal">
+        <slickgrid-vue
+          v-if="showModalGrid"
+          grid-id="grid51-modal"
+          :columns="columns"
+          :options="smallGridOptions"
+          :dataset="modalDataset"
+          @onVueGridCreated="modalGrid = $event.detail"
+        />
+      </div>
+    </dialog>
+    <div class="grid51-popover" popover data-test="grid51-popover">
+      <div class="grid51-popover-grid">
+        <slickgrid-vue
+          v-if="showPopoverGrid"
+          grid-id="grid51-popover"
+          :columns="columns"
+          :options="smallGridOptions"
+          :dataset="popoverDataset"
+          @onVueGridCreated="popoverGrid = $event.detail"
+        />
+      </div>
+    </div>
   </div>
 </template>
 <style lang="scss">

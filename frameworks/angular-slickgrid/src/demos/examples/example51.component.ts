@@ -39,7 +39,14 @@ export class Example51Component implements OnInit {
   angularGrid!: AngularGridInstance;
   columns: Column<ReportItem>[] = [];
   gridOptions!: GridOption;
+  smallGridOptions!: GridOption;
   dataset: ReportItem[] = [];
+  modalGrid?: AngularGridInstance;
+  popoverGrid?: AngularGridInstance;
+  modalDataset = this.loadData(50);
+  popoverDataset = this.loadData(50);
+  showModalGrid = false;
+  showPopoverGrid = false;
   hideSubTitle = false;
 
   angularGridReady(angularGrid: AngularGridInstance) {
@@ -48,6 +55,7 @@ export class Example51Component implements OnInit {
 
   ngOnInit(): void {
     this.prepareGrid();
+    this.smallGridOptions = { ...this.gridOptions, enableAutoResize: false, gridHeight: 400, gridWidth: 800, externalResources: [] };
     // mock some data (different in each dataset)
     this.dataset = this.loadData(NB_ITEMS);
   }
@@ -407,7 +415,9 @@ export class Example51Component implements OnInit {
               action: (_event, args) => {
                 const dataContext = args.dataContext;
                 if (confirm(`Do you really want to delete row (${args.row! + 1}) with "${dataContext.title}"`)) {
-                  this.angularGrid?.gridService.deleteItemById(dataContext.id);
+                  [this.angularGrid, this.modalGrid, this.popoverGrid]
+                    .find((grid) => grid?.slickGrid === args.grid)
+                    ?.gridService.deleteItemById(dataContext.id);
                 }
               },
             },
@@ -631,6 +641,20 @@ export class Example51Component implements OnInit {
         observeAllTooltips: true,
       },
     };
+  }
+
+  openGridInModal() {
+    document.querySelector<HTMLDialogElement>('.grid51-dialog')?.showModal();
+    this.showModalGrid = true;
+  }
+
+  openGridInPopover() {
+    document.querySelector<HTMLElement>('.grid51-popover')?.showPopover();
+    this.showPopoverGrid = true;
+  }
+
+  closeModal() {
+    document.querySelector<HTMLDialogElement>('.grid51-dialog')?.close();
   }
 
   clearGrouping() {
