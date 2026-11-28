@@ -1,0 +1,314 @@
+import { BindingEventService } from '@slickgrid-universal/binding';
+import {
+  SlickEventHandler,
+  type Column,
+  type ContainerService,
+  type ExtensionService,
+  type ExternalResource,
+  type Formatter,
+  type GridOption,
+  type HeaderMenu,
+  type MenuCommandItem,
+  type SlickGrid,
+} from '@slickgrid-universal/common';
+import { createFormulaFunctionRegistry } from '@slickgrid-universal/formula-engine';
+import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
+import { createCalculatedColumnValueExtractor, type CalculatedColumnDefinition, type CalculatedColumnType } from './calculated-columns.js';
+
+type CalculatedColumn = Column & CalculatedColumnDefinition;
+type ExpressionChoice = [label: string, token: string, caretOffset?: number];
+type CommandListBuilder = NonNullable<HeaderMenu['commandListBuilder']>;
+type ValueExtractor = NonNullable<GridOption['dataItemColumnValueExtractor']>;
+
+const headerClass = 'slick-calculated-column-header';
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const percentage = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+
+const formatters: Record<CalculatedColumnType, Formatter | undefined> = {
+  number: undefined,
+  currency: (_row, _cell, value) => (typeof value === 'number' ? currency.format(value) : value),
+  percentage: (_row, _cell, value) => (typeof value === 'number' ? percentage.format(value) : value),
+  text: (_row, _cell, value) => {
+    const text = document.createElement('span');
+    text.textContent = value == null ? '' : String(value);
+    return text;
+  },
+};
+const functions = [...createFormulaFunctionRegistry(new Map()).keys()].sort();
+const operators = ['+', '-', '*', '/', '^', '&', '%', '=', '<>', '<', '<=', '>', '>='];
+
+export class CalculatedColumnsPlugin implements ExternalResource {
+  readonly pluginName = 'CalculatedColumnsPlugin';
+  protected _grid?: SlickGrid;
+  protected _extensionService?: ExtensionService | null;
+  protected _eventHandler: SlickEventHandler = new SlickEventHandler();
+  protected _bindingEventService: BindingEventService = new BindingEventService();
+  protected _originalBuilders: WeakMap<CommandListBuilder, CommandListBuilder | undefined> = new WeakMap();
+  protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
+  protected _getValue!: ValueExtractor;
+  protected _extractValue: ValueExtractor = (item, column) => this._getValue(item, column);
+  protected _dialog?: HTMLDialogElement;
+  protected _nameInput!: HTMLInputElement;
+  protected _typeInput!: HTMLSelectElement;
+  protected _expressionInput!: HTMLTextAreaElement;
+  protected _editingColumnId?: string | number;
+  protected _nextColumnId = 1;
+
+  init(grid: SlickGrid, container?: ContainerService): void {
+    this._grid = grid;
+    this._extensionService = container?.get<ExtensionService>('ExtensionService');
+    const options = grid.getOptions();
+    this._originalExtractor = options.dataItemColumnValueExtractor;
+    options.dataItemColumnValueExtractor = this._extractValue;
+
+    this.prepareColumns(grid.getColumns());
+    this._eventHandler.subscribe(grid.onBeforeSetColumns, (_event, { newColumns }) => this.prepareColumns(newColumns));
+    this._eventHandler.subscribe(grid.onHeaderCellRendered, (_event, { column, node }) => {
+      node.classList.toggle(headerClass, (column as CalculatedColumn).calculatedExpression !== undefined);
+    });
+  }
+
+  dispose(): void {
+    this._eventHandler.unsubscribeAll();
+    this._bindingEventService.unbindAll();
+    this._dialog?.remove();
+    this._dialog = undefined;
+
+    const grid = this._grid;
+    if (grid) {
+      const options = grid.getOptions();
+      if (options.dataItemColumnValueExtractor === this._extractValue) {
+        options.dataItemColumnValueExtractor = this._originalExtractor;
+      }
+      for (const column of grid.getColumns()) {
+        const menu = column.header?.menu;
+        const builder = menu?.commandListBuilder;
+        if (menu && builder && this._originalBuilders.has(builder)) {
+          menu.commandListBuilder = this._originalBuilders.get(builder);
+        }
+        if (column.formatter && Object.values(formatters).includes(column.formatter)) {
+          delete column.formatter;
+        }
+      }
+      grid
+        .getContainerNode()
+        ?.querySelectorAll(`.${headerClass}`)
+        .forEach((header) => header.classList.remove(headerClass));
+    }
+    this._grid = undefined;
+    this._extensionService = undefined;
+  }
+
+  protected prepareColumns(columns: CalculatedColumn[]): void {
+    const originalExtractor = this._originalExtractor;
+    this._getValue = createCalculatedColumnValueExtractor(
+      columns,
+      originalExtractor ? (item, column) => originalExtractor(item, column as Column) : undefined
+    );
+    for (const column of columns) {
+      if (column.calculatedType && column.calculatedExpression !== undefined) {
+        column.formatter ??= formatters[column.calculatedType];
+      }
+      const header = (column.header ??= {});
+      const menu = (header.menu ??= {});
+      menu.commandItems ??= []; // SlickGrid adds the built-in commands to this array.
+      const original = menu.commandListBuilder;
+      if (original && this._originalBuilders.has(original)) {
+        continue;
+      }
+      const builder: CommandListBuilder = (items) => {
+        const existing = original ?? this._grid?.getOptions().headerMenu?.commandListBuilder;
+        const layout = existing?.(items) ?? items;
+        const current = this._grid?.getColumns().find(({ id }) => id === column.id) as CalculatedColumn | undefined;
+        return this.buildCommandList(layout, current ?? column);
+      };
+      this._originalBuilders.set(builder, original);
+      menu.commandListBuilder = builder;
+    }
+  }
+
+  protected buildCommandList(items: ReturnType<CommandListBuilder>, column: CalculatedColumn): ReturnType<CommandListBuilder> {
+    const commands: MenuCommandItem[] = [
+      {
+        command: 'add-calculated-column',
+        title: 'Add Calculated Column',
+        iconCssClass: 'mdi mdi-plus-circle-outline',
+        action: () => this.openColumnEditor(),
+      },
+    ];
+    if (column.calculatedExpression !== undefined) {
+      commands.push(
+        {
+          command: 'edit-calculated-column',
+          title: 'Edit Calculated Column',
+          iconCssClass: 'mdi mdi-pencil-outline',
+          action: (_event, args) => this.openColumnEditor(args.column),
+        },
+        {
+          command: 'remove-calculated-column',
+          title: 'Remove Calculated Column',
+          iconCssClass: 'mdi mdi-minus-circle-outline',
+          action: (_event, args) => this.removeCalculatedColumn(args.column.id),
+        }
+      );
+    }
+    const resizeIndex = items.findIndex((item) => item !== 'divider' && item.command === 'column-resize-by-content');
+    const pinningIndex = items.findIndex((item) => item !== 'divider' && item.command === 'pin-column');
+    const insertIndex = resizeIndex >= 0 ? resizeIndex : pinningIndex >= 0 ? pinningIndex + 1 : items.length;
+    const before = items.slice(0, insertIndex);
+    const after = items.slice(insertIndex);
+    const needsDivider = (item: (typeof items)[number] | undefined) => item && item !== 'divider' && !item.divider;
+    return [
+      ...before,
+      ...(needsDivider(before[before.length - 1]) ? (['divider'] as const) : []),
+      ...commands,
+      ...(needsDivider(after[0]) ? (['divider'] as const) : []),
+      ...after,
+    ];
+  }
+
+  protected createDialog(): HTMLDialogElement {
+    const dialog = createCalculatedColumnDialog();
+    this._nameInput = dialog.querySelector<HTMLInputElement>('[name="columnName"]')!;
+    this._typeInput = dialog.querySelector<HTMLSelectElement>('[name="columnType"]')!;
+    this._expressionInput = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    this._bindingEventService.bind(dialog.querySelector('form')!, 'submit', (event) => {
+      event.preventDefault();
+      this.saveCalculatedColumn();
+    });
+    this._bindingEventService.bind(dialog, 'keydown', (event) => {
+      const picker = dialog.querySelector<HTMLDetailsElement>('details[open]');
+      if ((event as KeyboardEvent).key === 'Escape' && picker) {
+        event.preventDefault();
+        picker.open = false;
+        picker.querySelector('summary')?.focus();
+      }
+    });
+    this._bindingEventService.bind(dialog, 'pointerdown', (event) => {
+      if (event.target instanceof Element && !event.target.closest('details')) {
+        dialog.querySelector('details[open]')?.removeAttribute('open');
+      }
+    });
+    dialog.querySelectorAll<HTMLButtonElement>('[data-close-dialog]').forEach((button) => {
+      this._bindingEventService.bind(button, 'click', () => dialog.close());
+    });
+    document.body.appendChild(dialog);
+    return dialog;
+  }
+
+  protected openColumnEditor(column?: CalculatedColumn): void {
+    const grid = this._grid;
+    if (!grid?.getEditorLock()?.commitCurrentEdit()) {
+      return;
+    }
+    const dialog = (this._dialog ??= this.createDialog());
+    this._editingColumnId = column?.id;
+    const name = column?.name;
+    this._nameInput.value = (typeof name === 'string' ? name : name?.textContent) ?? '';
+    this._typeInput.value = column?.calculatedType ?? 'number';
+    this._expressionInput.value = column?.calculatedExpression ?? '';
+    this._bindingEventService.unbindAll('expression-picker');
+    this.renderExpressionPicker(
+      dialog,
+      'columns',
+      grid
+        .getColumns()
+        .filter(({ id }) => id !== column?.id)
+        .map(({ name, id }) => [(typeof name === 'string' ? name : name?.textContent) || String(id), `[${id}]`])
+    );
+    this.renderExpressionPicker(
+      dialog,
+      'functions',
+      functions.map((name) => [name, `${name}()`, -1])
+    );
+    this.renderExpressionPicker(
+      dialog,
+      'operators',
+      operators.map((operator) => [operator, operator === '%' ? '%' : ` ${operator} `])
+    );
+    dialog.querySelector('h4')!.textContent = column ? 'Edit Calculated Column' : 'Add Calculated Column';
+    dialog.classList.toggle('slick-dark-mode', !!grid.getOptions().darkMode);
+    dialog.showModal();
+    // The Header Menu restores focus to its trigger after running the command.
+    queueMicrotask(() => {
+      if (dialog.open) {
+        this._nameInput.focus();
+      }
+    });
+  }
+
+  protected renderExpressionPicker(dialog: HTMLDialogElement, pickerName: string, choices: ExpressionChoice[]): void {
+    const picker = dialog.querySelector<HTMLDetailsElement>(`[data-expression-picker="${pickerName}"]`)!;
+    picker.open = false;
+    const buttons = choices.map(([label, token, caretOffset = 0]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.title = token;
+      this._bindingEventService.bind(
+        button,
+        'click',
+        () => {
+          const input = this._expressionInput;
+          const start = input.selectionStart;
+          input.setRangeText(token, start, input.selectionEnd, 'end');
+          picker.open = false;
+          input.focus();
+          const caret = start + token.length + caretOffset;
+          input.setSelectionRange(caret, caret);
+        },
+        {},
+        'expression-picker'
+      );
+      return button;
+    });
+    picker.querySelector('.slick-calculated-column-options')!.replaceChildren(...buttons);
+  }
+
+  protected saveCalculatedColumn(): void {
+    const grid = this._grid!;
+    const name = this._nameInput.value.trim();
+    const calculatedExpression = this._expressionInput.value.trim();
+    const calculatedType = this._typeInput.value as CalculatedColumnType;
+    if (!name || !calculatedExpression) {
+      (name ? this._expressionInput : this._nameInput).focus();
+      return;
+    }
+
+    const headerName = document.createElement('span');
+    headerName.textContent = name;
+    const columns: CalculatedColumn[] = grid.getColumns();
+    const updates = { name: headerName, calculatedExpression, calculatedType, formatter: formatters[calculatedType] };
+    if (this._editingColumnId === undefined) {
+      let id: string;
+      do {
+        id = `calculated-${this._nextColumnId++}`;
+      } while (columns.some((column) => column.id === id));
+      this.updateColumns(grid, [...columns, { id, field: id, ...updates }]);
+    } else {
+      this.updateColumns(
+        grid,
+        columns.map((column) => (column.id === this._editingColumnId ? { ...column, ...updates } : column))
+      );
+    }
+    this._dialog?.close();
+  }
+
+  protected removeCalculatedColumn(columnId: string | number): void {
+    const grid = this._grid;
+    if (grid?.getEditorLock()?.commitCurrentEdit()) {
+      this.updateColumns(
+        grid,
+        grid.getColumns().filter((column) => column.id !== columnId)
+      );
+    }
+  }
+
+  protected updateColumns(grid: SlickGrid, columns: CalculatedColumn[]): void {
+    if (this._extensionService) {
+      this._extensionService.renderColumnHeaders(columns, true);
+    } else {
+      grid.setColumns(columns);
+    }
+  }
+}

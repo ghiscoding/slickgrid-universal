@@ -1,7 +1,8 @@
+import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 import type { FormulaEditorParams } from './formulaEditor.interface.js';
 import type { FormulaExcelCustomFunctionExport, FormulaExcelDefinedNameExport } from './formulaExcelExport.interface.js';
 
-export type FormulaCallback = (...args: any[]) => unknown;
+export type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 
 export interface FormulaCustomFunctionParams {
   values: unknown[];

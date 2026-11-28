@@ -40,7 +40,8 @@
   },
   "dependencies": {
     "@slickgrid-universal/binding": "workspace:*",
-    "@slickgrid-universal/common": "workspace:*"
+    "@slickgrid-universal/common": "workspace:*",
+    "@slickgrid-universal/formula-engine": "workspace:*"
   },
   "browserslist": [
     "baseline widely available"

@@ -729,6 +729,9 @@ importers:
       '@slickgrid-universal/binding':
         specifier: workspace:*
         version: link:../../packages/binding
+      '@slickgrid-universal/calculated-columns':
+        specifier: workspace:*
+        version: link:../../packages/calculated-columns
       '@slickgrid-universal/common':
         specifier: workspace:*
         version: link:../../packages/common
@@ -1499,6 +1502,31 @@ importers:
 
   packages/binding: {}
 
+  packages/calculated-columns:
+    dependencies:
+      '@slickgrid-universal/binding':
+        specifier: workspace:*
+        version: link:../binding
+      '@slickgrid-universal/common':
+        specifier: workspace:*
+        version: link:../common
+      '@slickgrid-universal/formula-engine':
+        specifier: workspace:*
+        version: link:../formula-engine
+    devDependencies:
+      autoprefixer:
+        specifier: 'catalog:'
+        version: 10.6.2(postcss@8.5.32)
+      cssnano:
+        specifier: 'catalog:'
+        version: 9.9.0(postcss@8.5.32)
+      postcss:
+        specifier: 'catalog:'
+        version: 8.5.32
+      sass:
+        specifier: 'catalog:'
+        version: 1.107.1
+
   packages/common:
     dependencies:
       '@excel-builder-vanilla/types':
@@ -1648,6 +1676,8 @@ importers:
         specifier: workspace:*
         version: link:../event-pub-sub
 
+  packages/formula-engine: {}
+
   packages/formula-plugin:
     dependencies:
       '@slickgrid-universal/binding':
@@ -1656,6 +1686,9 @@ importers:
       '@slickgrid-universal/common':
         specifier: workspace:*
         version: link:../common
+      '@slickgrid-universal/formula-engine':
+        specifier: workspace:*
+        version: link:../formula-engine
     devDependencies:
       autoprefixer:
         specifier: 'catalog:'

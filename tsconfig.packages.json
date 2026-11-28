@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "./packages/binding" },
+    { "path": "./packages/calculated-columns" },
     { "path": "./packages/common" },
     { "path": "./packages/composite-editor-component" },
     { "path": "./packages/custom-footer-component" },
@@ -9,6 +10,7 @@
     { "path": "./packages/empty-warning-component" },
     { "path": "./packages/event-pub-sub" },
     { "path": "./packages/excel-export" },
+    { "path": "./packages/formula-engine" },
     { "path": "./packages/formula-plugin" },
     { "path": "./packages/graphql" },
     { "path": "./packages/odata" },

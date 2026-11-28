@@ -1,0 +1,189 @@
+import { SlickEvent, type Column, type ContainerService, type GridOption, type MenuCommandItem, type SlickGrid } from '@slickgrid-universal/common';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '../index.js';
+
+type TestColumn = Column & CalculatedColumnDefinition;
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+
+afterAll(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});
+
+function setup(options: GridOption = {}, extension = false) {
+  let columns: TestColumn[] = [
+    { id: 'cost', field: 'cost', name: 'Cost' },
+    { id: 'profit', field: 'profit', name: 'Profit', calculatedExpression: '[cost] * 2', calculatedType: 'currency' },
+    { id: 'margin', field: 'margin', name: 'Margin', calculatedExpression: '[profit] / 100', calculatedType: 'percentage' },
+  ];
+  const container = document.createElement('div');
+  const editorLock = { commitCurrentEdit: vi.fn(() => true) };
+  const onBeforeSetColumns = new SlickEvent<{ newColumns: Column[] }>();
+  const onHeaderCellRendered = new SlickEvent<{ column: Column; node: HTMLElement }>();
+  const setColumns = vi.fn((next: TestColumn[]) => {
+    onBeforeSetColumns.notify({ newColumns: next });
+    columns = next;
+  });
+  const grid = {
+    getOptions: () => options,
+    getColumns: () => columns,
+    getContainerNode: () => container,
+    getEditorLock: () => editorLock,
+    onBeforeSetColumns,
+    onHeaderCellRendered,
+    setColumns,
+  } as unknown as SlickGrid;
+  const renderColumnHeaders = vi.fn(setColumns);
+  const serviceContainer = { get: () => ({ renderColumnHeaders }) } as unknown as ContainerService;
+  const plugin = new CalculatedColumnsPlugin();
+  const run = (id: string, command: string) => {
+    const column = columns.find((entry) => entry.id === id)!;
+    const item = column.header!.menu!.commandListBuilder!([]).find((entry) => entry !== 'divider' && entry.command === command) as MenuCommandItem;
+    item.action!(new Event('click'), { grid, column, item, command });
+  };
+  const start = () => plugin.init(grid, extension ? serviceContainer : undefined);
+  return { plugin, start, grid, options, setColumns, editorLock, onHeaderCellRendered, container, run, renderColumnHeaders };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
+
+describe('CalculatedColumnsPlugin', () => {
+  it('installs the extractor and composes with existing menu builders without duplicating dividers', () => {
+    const custom = { command: 'custom', title: 'Custom' };
+    const extractor = vi.fn((row, column) => row[column.field] + 1);
+    const globalBuilder = vi.fn((items) => [...items, custom]);
+    const { plugin, start, grid, options, setColumns, onHeaderCellRendered, container } = setup({
+      dataItemColumnValueExtractor: extractor,
+      headerMenu: { commandListBuilder: globalBuilder },
+    });
+    const [cost, profit, margin] = grid.getColumns();
+    const localBuilder = vi.fn((items) => items);
+    cost.header = { menu: { commandItems: [custom], commandListBuilder: localBuilder } };
+    start();
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, profit)).toBe(12);
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, cost)).toBe(6);
+    expect(cost.header.menu?.commandItems).toEqual([custom]);
+    const defaults = [{ command: 'pin-column' }, { command: 'separator', divider: true }, { command: 'column-resize-by-content' }];
+    const ids = (column: Column, items = defaults) =>
+      column.header?.menu?.commandListBuilder?.(items).map((item) => (item === 'divider' || item.divider ? 'divider' : item.command));
+    expect(ids(cost)).toEqual(['pin-column', 'divider', 'add-calculated-column', 'divider', 'column-resize-by-content']);
+    expect(ids(profit)).toEqual([
+      'pin-column',
+      'divider',
+      'add-calculated-column',
+      'edit-calculated-column',
+      'remove-calculated-column',
+      'divider',
+      'column-resize-by-content',
+      'custom',
+    ]);
+    expect(localBuilder).toHaveBeenCalledTimes(1);
+    expect(globalBuilder).toHaveBeenCalledTimes(1);
+    expect(ids(cost, [{ command: 'pin-column' }, { command: 'separator', divider: true }])).toEqual([
+      'pin-column',
+      'divider',
+      'add-calculated-column',
+      'divider',
+    ]);
+    const node = document.createElement('div');
+    container.appendChild(node);
+    onHeaderCellRendered.notify({ node, column: profit });
+    expect(node.className).toBe('slick-calculated-column-header');
+    expect(profit.formatter?.(0, 0, 24, profit, {}, grid)).toBe('$24.00');
+    expect(profit.formatter?.(0, 0, '#REF!', profit, {}, grid)).toBe('#REF!');
+    expect(margin.formatter?.(0, 0, 0.25, margin, {}, grid)).toBe('25%');
+    expect(margin.formatter?.(0, 0, '#REF!', margin, {}, grid)).toBe('#REF!');
+    setColumns([cost, { ...profit, calculatedExpression: '[cost] * 4' }, margin]);
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, profit)).toBe(24);
+    plugin.dispose();
+    expect(options.dataItemColumnValueExtractor).toBe(extractor);
+    expect(cost.header.menu?.commandListBuilder).toBe(localBuilder);
+    expect(grid.getColumns()[1].formatter).toBeUndefined();
+    expect(node.className).toBe('');
+  });
+
+  it('opens its own dialog and adds, edits, and removes columns', async () => {
+    const { plugin, start, grid, run, renderColumnHeaders, options, editorLock } = setup({ darkMode: true }, true);
+    start();
+    editorLock.commitCurrentEdit.mockReturnValueOnce(false);
+    run('cost', 'add-calculated-column');
+    expect(document.querySelector('dialog')).toBeNull();
+    run('cost', 'add-calculated-column');
+    const dialog = document.querySelector('dialog')!;
+    const form = dialog.querySelector('form')!;
+    const title = dialog.querySelector<HTMLInputElement>('[name="columnName"]')!;
+    const expression = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    const type = dialog.querySelector<HTMLSelectElement>('[name="columnType"]')!;
+    const picker = dialog.querySelector<HTMLDetailsElement>('[data-expression-picker="functions"]')!;
+    const save = () => form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(dialog.open).toBe(true);
+    await Promise.resolve();
+    expect(document.activeElement).toBe(title);
+    expect(dialog.classList.contains('slick-dark-mode')).toBe(true);
+    picker.open = true;
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(picker.open).toBe(false);
+    picker.open = true;
+    title.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(picker.open).toBe(false);
+    dialog.querySelector<HTMLButtonElement>('[data-close-dialog]')!.click();
+    expect(dialog.open).toBe(false);
+
+    run('cost', 'add-calculated-column');
+    title.value = '  ';
+    expression.value = '[cost]';
+    save();
+    expect(grid.getColumns()).toHaveLength(3);
+    title.value = 'Extra';
+    expression.value = '';
+    picker.open = true;
+    [...picker.querySelectorAll('button')].find((button) => button.textContent === 'SUM')!.click();
+    expect(expression.value).toBe('SUM()');
+    expect(expression.selectionStart).toBe(4);
+    expression.setRangeText('[profit]', expression.selectionStart, expression.selectionEnd, 'end');
+    save();
+    const added = grid.getColumns().at(-1)!;
+    expect(added.id).toBe('calculated-1');
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, added)).toBe(10);
+    expect(renderColumnHeaders).toHaveBeenCalledTimes(1);
+
+    run('calculated-1', 'edit-calculated-column');
+    expect(title.value).toBe('Extra');
+    expect(expression.value).toBe('SUM([profit])');
+    type.value = 'text';
+    expression.value = '"<b>literal</b>"';
+    save();
+    const edited = grid.getColumns().at(-1)!;
+    const value = options.dataItemColumnValueExtractor?.({ cost: 5 }, edited);
+    const formatted = edited.formatter!(0, 0, value, edited, {}, grid) as HTMLElement;
+    expect(formatted.textContent).toBe('<b>literal</b>');
+    expect(formatted.children).toHaveLength(0);
+    expect((edited.formatter!(0, 0, null, edited, {}, grid) as HTMLElement).textContent).toBe('');
+
+    run('calculated-1', 'remove-calculated-column');
+    expect(grid.getColumns()).toHaveLength(3);
+    expect(renderColumnHeaders).toHaveBeenCalledTimes(3);
+    plugin.dispose();
+    expect(dialog.isConnected).toBe(false);
+  });
+
+  it('applies column commands through the core grid when no wrapper service is registered', () => {
+    const { plugin, start, grid, run, setColumns } = setup();
+    start();
+    run('profit', 'remove-calculated-column');
+    expect(setColumns).toHaveBeenCalledOnce();
+    expect(grid.getColumns().map(({ id }) => id)).toEqual(['cost', 'margin']);
+    plugin.dispose();
+  });
+});

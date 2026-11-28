@@ -1,4 +1,11 @@
+import { skipFormulaString } from '@slickgrid-universal/formula-engine';
 import type { FormulaGridCell, FormulaReferenceColorInfo, FormulaReferenceCssHash, FormulaReferenceToken } from './interfaces/index.js';
+
+export {
+  FORMULA_QUOTED_STRING_PATTERN,
+  skipFormulaString,
+  transformFormulaOutsideQuotedStrings,
+} from '@slickgrid-universal/formula-engine';
 
 const FORMULA_TOKEN_COLOR_COUNT = 10;
 /** Maximum number of cells expanded for one formula reference range. */
@@ -53,25 +60,6 @@ export class FormulaReferenceColorCache {
   }
 }
 
-/** Quoted formula string literal with backslash escapes (doubled delimiters match as adjacent literals). */
-export const FORMULA_QUOTED_STRING_PATTERN: string = String.raw`"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'`;
-
-/** Return the index after the quoted string starting at `start` (backslash escapes and doubled delimiters), or -1 when unterminated. */
-export function skipFormulaString(formula: string, start: number): number {
-  const quote = formula[start];
-  for (let index = start + 1; index < formula.length; index++) {
-    if (formula[index] === '\\') {
-      index++;
-    } else if (formula[index] === quote) {
-      if (formula[index + 1] !== quote) {
-        return index + 1;
-      }
-      index++;
-    }
-  }
-  return -1;
-}
-
 const FORMULA_A1_CELL_PATTERN = String.raw`\$?[A-Z]{1,3}\$?\d+`;
 const FORMULA_A1_RANGE_PATTERN = String.raw`${FORMULA_A1_CELL_PATTERN}\s*:\s*${FORMULA_A1_CELL_PATTERN}`;
 const FORMULA_REFERENCE_BOUNDARY_START = String.raw`(?<![A-Za-z0-9_])`;
@@ -93,20 +81,6 @@ export function createFormulaA1ReferenceRegex(): RegExp {
     `${FORMULA_REFERENCE_BOUNDARY_START}(?:${FORMULA_A1_RANGE_PATTERN}|${FORMULA_A1_CELL_PATTERN})${FORMULA_REFERENCE_BOUNDARY_END}`,
     'gi'
   );
-}
-
-/** Transform only formula text outside quoted string literals. */
-export function transformFormulaOutsideQuotedStrings(formula: string, transform: (segment: string) => string): string {
-  const quotedTextRegex = new RegExp(FORMULA_QUOTED_STRING_PATTERN, 'g');
-  let result = '';
-  let previousEnd = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = quotedTextRegex.exec(formula)) !== null) {
-    result += transform(formula.slice(previousEnd, match.index)) + match[0];
-    previousEnd = match.index + match[0].length;
-  }
-  return result + transform(formula.slice(previousEnd));
 }
 
 /** Find references only outside quoted strings, including through unfinished string literals. */

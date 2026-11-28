@@ -1,0 +1,230 @@
+@use '@slickgrid-universal/common/dist/styles/sass/variables' as v;
+
+.slick-calculated-column-header .slick-column-name::before {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.15em;
+  background-color: currentColor;
+  mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"%3E%3Cpath fill="none" stroke="black" stroke-width="2" stroke-linecap="round" d="M11 3C8.5 2 7 3.5 6.5 6L5 14C4.6 16 3.7 17 2 17M4 8h6M12 9l4 6m2-6-7 6"/%3E%3C/svg%3E')
+    center / contain no-repeat;
+  content: '';
+}
+
+.slick-calculated-column-dialog {
+  --slick-calculated-column-surface: var(--slick-menu-bg-color, #{v.$slick-editor-modal-container-bg-color});
+  --slick-calculated-column-text: var(--slick-menu-color, #{v.$slick-text-color});
+  --slick-calculated-column-divider: var(--slick-menu-divider-color, #{v.$slick-form-control-border-color});
+  --slick-calculated-column-accent: var(--slick-primary-color, #{v.$slick-primary-color});
+  --slick-calculated-column-accent-text: #fff;
+  --slick-calculated-column-hover: var(--slick-menu-item-hover-color, #{v.$slick-menu-item-hover-color});
+
+  box-sizing: border-box;
+  inline-size: min(32rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: var(--slick-menu-border, #{v.$slick-editor-modal-container-border});
+  border-radius: var(--slick-editor-modal-container-radius, #{v.$slick-editor-modal-container-radius});
+  background: var(--slick-calculated-column-surface);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 20%);
+  color: var(--slick-calculated-column-text);
+  font: var(--slick-font-size-base, #{v.$slick-font-size-base}) / 1.45 var(--slick-font-family, #{v.$slick-font-family});
+
+  &:not([open]) {
+    display: none;
+  }
+
+  &.slick-dark-mode {
+    --slick-calculated-column-accent-text: #15181c;
+    color-scheme: dark;
+  }
+
+  &::backdrop {
+    background: var(--slick-editor-modal-backdrop-transition-background, #{v.$slick-editor-modal-backdrop-transition-background});
+  }
+
+  .slick-calculated-column-heading,
+  .slick-calculated-column-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.125rem;
+  }
+
+  .slick-calculated-column-heading {
+    justify-content: space-between;
+    border-block-end: 1px solid var(--slick-calculated-column-divider);
+
+    h4 {
+      margin: 0;
+      color: inherit;
+      font: 600 1.125rem / 1.35 var(--slick-font-family, #{v.$slick-font-family});
+    }
+  }
+
+  .slick-calculated-column-body {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1rem 1.125rem;
+  }
+
+  .slick-calculated-column-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .slick-calculated-column-field {
+    display: grid;
+    gap: 0.35rem;
+    min-inline-size: 0;
+
+    label {
+      font-weight: 600;
+    }
+
+    :is(input, select, textarea) {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: 2.125rem;
+      padding: 0.35rem 0.55rem;
+      border: var(--slick-form-control-border, #{v.$slick-form-control-border});
+      border-radius: 4px;
+      background: var(--slick-form-control-bg-color, var(--slick-calculated-column-surface));
+      color: inherit;
+      font: inherit;
+    }
+
+    textarea {
+      min-block-size: 6rem;
+      resize: vertical;
+      font-family: ui-monospace, monospace;
+    }
+  }
+
+  :is(input, select, textarea, button, summary):focus-visible {
+    outline: 2px solid var(--slick-calculated-column-accent);
+    outline-offset: 1px;
+  }
+
+  .slick-calculated-column-button,
+  .slick-calculated-column-close,
+  .slick-calculated-column-options button {
+    appearance: none;
+    border: 1px solid var(--slick-button-border-color, #{v.$slick-button-border-color});
+    border-radius: 4px;
+    background: var(--slick-button-style-bg-color, var(--slick-calculated-column-surface));
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--slick-calculated-column-hover);
+    }
+  }
+
+  .slick-calculated-column-button {
+    padding: 0.35rem 0.65rem;
+  }
+
+  .slick-calculated-column-close {
+    display: grid;
+    place-items: center;
+    inline-size: 1.875rem;
+    block-size: 1.875rem;
+    padding: 0;
+    border-color: transparent;
+    font-size: 1.375rem;
+    line-height: 1;
+  }
+
+  .slick-calculated-column-pickers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+
+    details {
+      position: relative;
+    }
+
+    details[open] summary {
+      border-color: var(--slick-calculated-column-accent);
+    }
+
+    details:last-child .slick-calculated-column-options {
+      inset-inline: auto 0;
+    }
+
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::after {
+        inline-size: 0.38em;
+        block-size: 0.38em;
+        border-block-end: 1px solid;
+        border-inline-end: 1px solid;
+        transform: translateY(0.12em) rotate(225deg);
+        content: '';
+      }
+    }
+  }
+
+  .slick-calculated-column-options {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: calc(100% + 0.25rem);
+    inset-inline-start: 0;
+    min-inline-size: 8rem;
+    max-inline-size: min(12rem, 45vw);
+    max-block-size: 10rem;
+    overflow: auto;
+    padding: 0.2rem;
+    border: var(--slick-menu-border, #{v.$slick-menu-border});
+    border-radius: var(--slick-menu-border-radius, #{v.$slick-menu-border-radius});
+    background: var(--slick-calculated-column-surface);
+    box-shadow: var(--slick-submenu-box-shadow, #{v.$slick-submenu-box-shadow});
+
+    button {
+      display: block;
+      inline-size: 100%;
+      overflow: hidden;
+      padding: 0.35rem 0.5rem;
+      border: 0;
+      background: transparent;
+      text-align: start;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  .slick-calculated-column-footer {
+    justify-content: flex-end;
+    border-block-start: 1px solid var(--slick-calculated-column-divider);
+  }
+
+  .slick-calculated-column-save {
+    border-color: var(--slick-calculated-column-accent);
+    background: var(--slick-calculated-column-accent);
+    color: var(--slick-calculated-column-accent-text);
+
+    &:hover {
+      background: color-mix(in srgb, var(--slick-calculated-column-accent) 85%, #000);
+    }
+  }
+}

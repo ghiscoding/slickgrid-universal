@@ -1,0 +1,65 @@
+let nextDialogId = 0;
+
+/** Create an independent dialog for each grid instance. */
+export function createCalculatedColumnDialog(): HTMLDialogElement {
+  const dialog = document.createElement('dialog');
+  const prefix = `slick-calculated-column-${++nextDialogId}`;
+  dialog.className = 'slick-calculated-column-dialog';
+  dialog.setAttribute('aria-labelledby', `${prefix}-dialog-title`);
+  dialog.innerHTML = `
+<form>
+  <header class="slick-calculated-column-heading">
+    <h4 id="${prefix}-dialog-title"></h4>
+    <button type="button" class="slick-calculated-column-close" aria-label="Close" data-close-dialog>×</button>
+  </header>
+  <div class="slick-calculated-column-body">
+    <div class="slick-calculated-column-fields">
+      <div class="slick-calculated-column-field">
+        <label for="${prefix}-name">Title</label>
+        <input id="${prefix}-name" name="columnName" autocomplete="off" autofocus required />
+      </div>
+      <div class="slick-calculated-column-field">
+        <label for="${prefix}-type">Type</label>
+        <select id="${prefix}-type" name="columnType">
+          <option value="number">Number</option>
+          <option value="currency">Currency</option>
+          <option value="percentage">Percentage</option>
+          <option value="text">Text</option>
+        </select>
+      </div>
+    </div>
+    <div class="slick-calculated-column-field">
+      <label for="${prefix}-expression">Expression</label>
+      <textarea
+        id="${prefix}-expression"
+        name="expression"
+        rows="4"
+        spellcheck="false"
+        placeholder="[revenue] - [cost]"
+        required
+      ></textarea>
+    </div>
+    <div class="slick-calculated-column-pickers" role="group" aria-label="Insert into expression">
+      <span>Insert</span>
+      <details name="calculated-expression-picker" data-expression-picker="columns">
+        <summary class="slick-calculated-column-button">Columns</summary>
+        <div class="slick-calculated-column-options"></div>
+      </details>
+      <details name="calculated-expression-picker" data-expression-picker="functions">
+        <summary class="slick-calculated-column-button">Functions</summary>
+        <div class="slick-calculated-column-options"></div>
+      </details>
+      <details name="calculated-expression-picker" data-expression-picker="operators">
+        <summary class="slick-calculated-column-button">Operators</summary>
+        <div class="slick-calculated-column-options"></div>
+      </details>
+    </div>
+  </div>
+  <div class="slick-calculated-column-footer">
+    <button type="button" class="slick-calculated-column-button" data-close-dialog>Cancel</button>
+    <button type="submit" class="slick-calculated-column-button slick-calculated-column-save">Save</button>
+  </div>
+</form>
+  `;
+  return dialog;
+}

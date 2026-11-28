@@ -36,10 +36,20 @@ Handoff for future AI/dev sessions. Detailed history is in the git log of this f
 - [x] Consolidate the five Formula Editor Cypress suites while preserving serial order. Vanilla Cypress passed; framework runs remain for CI.
 - [x] Share formula string-literal decoding between evaluation and Excel export.
 - [x] Final audit: one shared quoted-string pattern and scanner (fixes the Excel `COUNTA` helper rewrite treating `\"` as a string end), the function registry is copied only for lazy `IF`, column ids are reused by nested evaluations, references resolve by column index with one cell key each, sticky-regex tokenizer, and shared parser operand/error helpers. Benchmark of 3,000 formula cells went from about 253 ms to 182 ms.
-- [ ] **Final task:** Evaluate a separate calculated-columns package and identify utilities that could be shared with the formula plugin. The user wants two more optional packages: one for a Column Editor and one for code shared by the Formula Editor and Column Editor. Merge PR #2716 first and inform the user when this task is reached.
+- [x] Evaluate Calculated Columns as a separate optional package and identify reusable Formula Editor code. The implementation belongs in a second PR stacked on PR #2716.
+- [x] Extract the expression parser, function registry, error codes, and quoted-string helpers into `@slickgrid-universal/formula-engine`. Formula Editor keeps its public exports and per-cell reference resolution. The focused Vitest run passed 371 tests with 100% statement and line coverage across both formula packages.
+- [x] Add Vanilla Example 49 with editable Revenue and Cost inputs, chained Profit and Margin expressions, Header Menu commands, and a dialog with formatting options and expression pickers.
+- [x] Move the Header Menu commands, modal, header icon, and value extractor wiring into `CalculatedColumnsPlugin`. Example 49 registers the plugin and supplies its column definitions.
+
+## Calculated Columns Handoff
+
+- Base `feat/calculated-columns` on `feat/cell-formula-plugin`. Open the second PR against `feat/cell-formula-plugin` and use GitHub's **Create stack** option to link it to PR #2716. GitHub automatically rebases the remaining stack when the bottom PR merges. [Creating stacked pull requests](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-stacked-pull-requests)
+- Add `@slickgrid-universal/calculated-columns` as an external resource. A column definition such as `{ id: 'profit', name: 'Profit', calculatedExpression: '[revenue] - [cost]' }` defines a read-only value for each row without storing it in the row item. Support references to other calculated columns, cycle and missing-column errors, and adding, editing, and removing definitions through the header menu. [AG Grid Calculated Columns](https://www.ag-grid.com/react-data-grid/calculated-columns/)
+- Extract the tokenizer, expression parser, function registry, error codes, and quoted-string helpers into a shared optional package such as `@slickgrid-universal/formula-engine`. Both feature packages can use that engine independently. Preserve existing Formula Editor exports, function behavior, and lazy `IF` evaluation. Each feature resolves its own references. The Formula Editor owns A1 and stable row references, range picking, drag-fill, and Excel formula translation. Calculated Columns owns same-row `[columnId]` references and its column dialog.
+- Resolve calculated values before formatting. SlickGrid's `dataItemColumnValueExtractor` covers rendering and some core paths, while client-side sorting, filtering, and exports also read row fields directly. Trace those paths so they see the same typed result. Verify that changing a source cell or a column expression refreshes dependent values.
 
 ## Fast Verification
-- `vitest run --config test/vitest.config.mts packages/formula-plugin packages/excel-export --coverage.enabled --coverage.include=packages/formula-plugin/src/**`
+- `vitest run --config test/vitest.config.mts packages/formula-engine packages/formula-plugin packages/excel-export --coverage.enabled --coverage.include='packages/formula-engine/src/**' --coverage.include='packages/formula-plugin/src/**'`
 - `pnpm exec tsc --noEmit -p packages/formula-plugin/tsconfig.json`
 - `pnpm cypress:ci --spec test/cypress/e2e/example48.cy.ts` (Vanilla demo served on port 8888)
 - `pnpm run fallow:dead-code`

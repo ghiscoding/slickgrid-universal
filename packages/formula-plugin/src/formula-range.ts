@@ -1,3 +1,4 @@
+import { readFormulaString } from '@slickgrid-universal/formula-engine';
 import {
   FORMULA_MAX_REFERENCE_CELLS,
   FORMULA_QUOTED_STRING_PATTERN,
@@ -5,6 +6,8 @@ import {
   parseExcelReferenceCell,
   skipFormulaString,
 } from './formula-reference.js';
+
+export { parseFormulaFunctionArguments, readFormulaString } from '@slickgrid-universal/formula-engine';
 
 const FORMULA_A1_RANGE_TOKEN_REGEX = new RegExp(
   String.raw`${FORMULA_QUOTED_STRING_PATTERN}|(?<![\w])\$?[A-Z]{1,3}\$?\d+\s*:\s*\$?[A-Z]{1,3}\$?\d+(?![\w])`,
@@ -51,66 +54,6 @@ export function expandFormulaRanges(formula: string, isDataRow: (row: number) =>
     }
     return members.length ? `REFRANGE(${members.join(',')})` : '#REF!';
   });
-}
-
-export function parseFormulaFunctionArguments(formula: string, openIndex: number): { args: string[]; end: number } | undefined {
-  const args: string[] = [];
-  let start = openIndex + 1;
-  let depth = 0;
-
-  for (let index = start; index < formula.length; index++) {
-    const char = formula[index];
-    if (char === '"' || char === "'") {
-      index = skipFormulaString(formula, index) - 1;
-      if (index < 0) {
-        return undefined;
-      }
-    } else if (char === '(' || char === '[') {
-      depth++;
-    } else if (char === ')' && depth === 0) {
-      args.push(formula.slice(start, index));
-      return { args, end: index };
-    } else if (char === ')' || char === ']') {
-      depth--;
-    } else if (char === ',' && depth === 0) {
-      args.push(formula.slice(start, index));
-      start = index + 1;
-    }
-  }
-  return undefined;
-}
-
-/** Read a quoted formula string, decoding backslash escapes and doubled delimiters. */
-export function readFormulaString(formula: string, start: number): { value: string; end: number } | undefined {
-  const quote = formula[start];
-  let index = start + 1;
-  let value = '';
-  while (index < formula.length) {
-    const char = formula[index];
-    if (char === '\\' && index + 1 < formula.length) {
-      const escaped = formula[index + 1];
-      const unicode = escaped === 'u' ? formula.slice(index + 2, index + 6) : '';
-      if (/^[\da-f]{4}$/i.test(unicode)) {
-        value += String.fromCharCode(Number.parseInt(unicode, 16));
-        index += 6;
-      } else {
-        const escapes: Record<string, string> = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' };
-        value += escapes[escaped] ?? escaped;
-        index += 2;
-      }
-    } else if (char === quote) {
-      if (formula[index + 1] === quote) {
-        value += quote;
-        index += 2;
-      } else {
-        return { value, end: index + 1 };
-      }
-    } else {
-      value += char;
-      index++;
-    }
-  }
-  return undefined;
 }
 
 /** Convert grid string literals (backslash escapes and doubled delimiters) to Excel string expressions. */
