@@ -12,4 +12,4 @@ const references = new Map([['REVENUE', formulaReference(120)]]);
 const result = evaluateFormulaWithParser('ROUND(REVENUE * 0.25, 2)', functions, { references }); // 30
 ```
 
-For per-cell formulas and editor setup, see the [Formula Editor package](../formula-plugin/README.md).
+For per-cell formulas and editor setup, see the [Formula Editor package](../formula-editor/README.md).

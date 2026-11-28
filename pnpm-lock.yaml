@@ -305,9 +305,9 @@ importers:
       '@slickgrid-universal/excel-export':
         specifier: workspace:*
         version: link:../../packages/excel-export
-      '@slickgrid-universal/formula-plugin':
+      '@slickgrid-universal/formula-editor':
         specifier: workspace:*
-        version: link:../../packages/formula-plugin
+        version: link:../../packages/formula-editor
       '@slickgrid-universal/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -408,9 +408,9 @@ importers:
       '@slickgrid-universal/excel-export':
         specifier: workspace:*
         version: link:../../packages/excel-export
-      '@slickgrid-universal/formula-plugin':
+      '@slickgrid-universal/formula-editor':
         specifier: workspace:*
-        version: link:../../packages/formula-plugin
+        version: link:../../packages/formula-editor
       '@slickgrid-universal/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -744,9 +744,9 @@ importers:
       '@slickgrid-universal/excel-export':
         specifier: workspace:*
         version: link:../../packages/excel-export
-      '@slickgrid-universal/formula-plugin':
+      '@slickgrid-universal/formula-editor':
         specifier: workspace:*
-        version: link:../../packages/formula-plugin
+        version: link:../../packages/formula-editor
       '@slickgrid-universal/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -838,9 +838,9 @@ importers:
       '@slickgrid-universal/excel-export':
         specifier: workspace:*
         version: link:../../packages/excel-export
-      '@slickgrid-universal/formula-plugin':
+      '@slickgrid-universal/formula-editor':
         specifier: workspace:*
-        version: link:../../packages/formula-plugin
+        version: link:../../packages/formula-editor
       '@slickgrid-universal/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -1164,9 +1164,9 @@ importers:
       '@slickgrid-universal/excel-export':
         specifier: workspace:*
         version: link:../../packages/excel-export
-      '@slickgrid-universal/formula-plugin':
+      '@slickgrid-universal/formula-editor':
         specifier: workspace:*
-        version: link:../../packages/formula-plugin
+        version: link:../../packages/formula-editor
       '@slickgrid-universal/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -1516,16 +1516,16 @@ importers:
     devDependencies:
       autoprefixer:
         specifier: 'catalog:'
-        version: 10.7.0(postcss@8.5.33)
+        version: 10.6.2(postcss@8.5.32)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 9.9.0(postcss@8.5.32)
       postcss:
         specifier: 'catalog:'
-        version: 8.5.33
+        version: 8.5.32
       sass:
         specifier: 'catalog:'
-        version: 1.108.2
+        version: 1.107.1
 
   packages/common:
     dependencies:
@@ -1676,9 +1676,7 @@ importers:
         specifier: workspace:*
         version: link:../event-pub-sub
 
-  packages/formula-engine: {}
-
-  packages/formula-plugin:
+  packages/formula-editor:
     dependencies:
       '@slickgrid-universal/binding':
         specifier: workspace:*
@@ -1692,16 +1690,18 @@ importers:
     devDependencies:
       autoprefixer:
         specifier: 'catalog:'
-        version: 10.7.0(postcss@8.5.33)
+        version: 10.6.2(postcss@8.5.32)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 9.9.0(postcss@8.5.32)
       postcss:
         specifier: 'catalog:'
-        version: 8.5.33
+        version: 8.5.32
       sass:
         specifier: 'catalog:'
-        version: 1.108.2
+        version: 1.107.1
+
+  packages/formula-engine: {}
 
   packages/graphql:
     dependencies:

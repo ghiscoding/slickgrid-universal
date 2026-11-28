@@ -1,4 +1,4 @@
-# @slickgrid-universal/formula-plugin
+# @slickgrid-universal/formula-editor
 
 Optional Formula Editor for Slickgrid-Universal.
 
@@ -17,13 +17,13 @@ Current scope:
 Load the plugin styles after the SlickGrid theme:
 
 ```scss
-@use '@slickgrid-universal/formula-plugin/dist/styles/sass/slick-formula.scss';
+@use '@slickgrid-universal/formula-editor/dist/styles/sass/slick-formula.scss';
 ```
 
-Alternatively, import the matching precompiled CSS, for example `@slickgrid-universal/formula-plugin/dist/styles/css/slick-formula-default.css`.
+Alternatively, import the matching precompiled CSS, for example `@slickgrid-universal/formula-editor/dist/styles/css/slick-formula-default.css`.
 
 ```ts
-import { FormulaService } from '@slickgrid-universal/formula-plugin';
+import { FormulaService } from '@slickgrid-universal/formula-editor';
 
 const formulaService = new FormulaService();
 

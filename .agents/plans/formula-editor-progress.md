@@ -1,9 +1,9 @@
 # Formula Editor Plugin Progress
 
-Handoff for future AI/dev sessions. Detailed history is in the git log of this file and the `feat/cell-formula-plugin` commits (PR #2716).
+Handoff for future AI/dev sessions. Detailed history is in the git log of this file and the `feat/cell-formula-editor` commits (PR #2716).
 
 ## Maintenance Rule
-- Update this file in the same commit as any formula-plugin change.
+- Update this file in the same commit as any formula-editor change.
 - Keep it short and factual: what changed, why, how it was validated, and any new constraints.
 
 ## Current Status (2026-11-21)
@@ -41,7 +41,7 @@ Handoff for future AI/dev sessions. Detailed history is in the git log of this f
 Calculated Columns work is tracked in [calculated-columns-progress.md](./calculated-columns-progress.md).
 
 ## Fast Verification
-- `vitest run --config test/vitest.config.mts packages/formula-engine packages/formula-plugin packages/excel-export --coverage.enabled --coverage.include='packages/formula-engine/src/**' --coverage.include='packages/formula-plugin/src/**'`
-- `pnpm exec tsc --noEmit -p packages/formula-plugin/tsconfig.json`
+- `vitest run --config test/vitest.config.mts packages/formula-engine packages/formula-editor packages/excel-export --coverage.enabled --coverage.include='packages/formula-engine/src/**' --coverage.include='packages/formula-editor/src/**'`
+- `pnpm exec tsc --noEmit -p packages/formula-editor/tsconfig.json`
 - `pnpm cypress:ci --spec test/cypress/e2e/example48.cy.ts` (Vanilla demo served on port 8888)
 - `pnpm run fallow:dead-code`

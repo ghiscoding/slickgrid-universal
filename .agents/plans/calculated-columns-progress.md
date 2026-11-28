@@ -7,13 +7,13 @@ Handoff for development of `@slickgrid-universal/calculated-columns` on `feat/ca
 - An optional external resource registers a value extractor, calculated-header icon and Header Menu commands. Example 49 demonstrates declared columns and runtime add, edit and remove.
 - Same-row `[columnId]` references can chain calculated columns. The evaluator returns errors for missing and circular references and uses `@slickgrid-universal/formula-engine`, extracted from the Formula Editor.
 - The dialog includes title, number/currency/percentage/text formatting, expression input and column/function/operator pickers. Styles use SlickGrid theme variables.
-- Validation at the last stable checkpoint: 17 Vanilla Cypress tests passed. Focused formula-engine, formula-plugin, calculated-columns and Excel-export Vitest tests passed with 100% statement and line coverage. Check current CI and rerun after changes.
+- Validation at the last stable checkpoint: 17 Vanilla Cypress tests passed. Focused formula-engine, formula-editor, calculated-columns and Excel-export Vitest tests passed with 100% statement and line coverage. Check current CI and rerun after changes.
 
 ## Remaining work
 
 - [ ] Make calculated values work consistently across client-side sorting, filtering, grouping, aggregations, clipboard and text, Excel and PDF export. Trace existing extraction paths and add integration coverage. Decide and document backend behavior.
 - [ ] Audit expression evaluation and Formula Editor integration. Verify lazy `IF`, custom functions, strings, dates, missing references, cycles, deep chains, and formulas that reference calculated columns in both directions. Address performance and cache invalidation for edits, data refreshes and column updates.
-- [ ] Enforce read-only behavior for calculated cells across configured editors, paste and other mutation paths. Preserve existing custom formatters, value extractors, menu options and disposal behavior.
+- [ ] Enforce read-only behavior for calculated cells across configured editors, paste and other mutation paths. Formula edits must be available through the Header Menu command only; verify double-clicking a calculated cell does not open an editor. Preserve existing custom formatters, value extractors, menu options and disposal behavior.
 - [ ] Improve expression editing and validation. Evaluate inline autocomplete, token highlighting, error messages, unknown functions, invalid syntax, cycles and picker keyboard interaction against the AG Grid reference. Define when invalid expressions may be saved.
 - [ ] Design public options and lifecycle APIs, including configurable labels, available types, custom functions and formatters, reference restrictions, events and programmatic column operations. Avoid hard-coded locale and currency assumptions.
 - [ ] Persist and restore calculated column definitions and order through grid state and presets. Verify rename, removal, hidden columns, reordered columns and dependent references.

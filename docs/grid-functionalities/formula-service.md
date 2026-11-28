@@ -40,18 +40,18 @@ Install package and register Formula Editor in `externalResources`.
 Load the formula plugin styles after the SlickGrid theme. For Sass:
 
 ```scss
-@use '@slickgrid-universal/formula-plugin/dist/styles/sass/slick-formula.scss';
+@use '@slickgrid-universal/formula-editor/dist/styles/sass/slick-formula.scss';
 ```
 
 Or load the precompiled CSS for your theme (for example, `default`, `bootstrap`, `fluent`, `material`, or `salesforce`):
 
 ```css
-@import '@slickgrid-universal/formula-plugin/dist/styles/css/slick-formula-default.css';
+@import '@slickgrid-universal/formula-editor/dist/styles/css/slick-formula-default.css';
 ```
 
 
 ```ts
-import { FormulaService } from '@slickgrid-universal/formula-plugin';
+import { FormulaService } from '@slickgrid-universal/formula-editor';
 
 const formulaService = new FormulaService();
 
@@ -237,7 +237,7 @@ With cell-capable selection enabled, Formula Editor handles the `.slick-drag-rep
 - string or mixed source values repeat in source order
 - read-only targets are skipped and a complete fill is submitted through editCommandHandler so the configured undo/redo queue can restore it
 
-This matches the common defaults documented by [AG Grid's fill handle](https://www.ag-grid.com/javascript-data-grid/cell-selection-fill-handle/). Series inference is implemented inside the optional formula-plugin package, so grids that do not register Formula Editor do not include this behavior.
+This matches the common defaults documented by [AG Grid's fill handle](https://www.ag-grid.com/javascript-data-grid/cell-selection-fill-handle/). Series inference is implemented inside the optional formula-editor package, so grids that do not register Formula Editor do not include this behavior.
 
 Use `autoEdit: false` when combining formula editing and drag-fill. A single click selects the formula cell and exposes the drag handle; double-click the cell when you want to open the formula editor.
 

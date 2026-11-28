@@ -11,7 +11,7 @@
     { "path": "./packages/event-pub-sub" },
     { "path": "./packages/excel-export" },
     { "path": "./packages/formula-engine" },
-    { "path": "./packages/formula-plugin" },
+    { "path": "./packages/formula-editor" },
     { "path": "./packages/graphql" },
     { "path": "./packages/odata" },
     { "path": "./packages/pagination-component" },
