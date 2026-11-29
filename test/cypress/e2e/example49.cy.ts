@@ -66,6 +66,9 @@ describe('Example 49 - Calculated Columns', () => {
 
     it('leaves calculated cells read-only while source cells can be edited', () => {
       cell(0, 3).dblclick().find('input').should('not.exist');
+      cell(0, 3).should('have.class', 'active');
+      cy.press(Cypress.Keyboard.Keys.ENTER);
+      cell(0, 3).should('not.have.class', 'editable');
       cell(0, 4).dblclick().find('input').should('not.exist');
       cell(0, 2).dblclick().find('input').should('be.visible').type('{esc}');
     });
@@ -85,6 +88,32 @@ describe('Example 49 - Calculated Columns', () => {
       cell(0, 4).should('have.text', '#DIV/0!');
       cell(0, 1).dblclick().find('input').clear().type('1200{enter}');
       cell(0, 4).should('have.text', '33.3%');
+    });
+
+    it('pastes into Cost without writing to Profit or Margin', () => {
+      let pastedRow: Record<string, unknown> | undefined;
+      cy.get(grid).then(($grid) => {
+        $grid[0].addEventListener(
+          'oncellchange',
+          (event) => {
+            pastedRow = (event as CustomEvent<{ args: { item: Record<string, unknown> } }>).detail.args.item;
+          },
+          { once: true }
+        );
+      });
+      cy.window().then(({ navigator }) => {
+        cy.stub(navigator.clipboard, 'readText').resolves('900\t9999\t9999').as('readClipboard');
+      });
+      cell(0, 2).click();
+      cy.focused().trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'v', ctrlKey: true });
+      cy.get('@readClipboard').should('have.been.calledOnce');
+      cell(0, 3).should('have.text', '$300.00');
+      cell(0, 4).should('have.text', '25%');
+      cy.then(() => {
+        expect(Number(pastedRow?.cost)).to.equal(900);
+        expect(pastedRow).not.to.have.property('profit');
+        expect(pastedRow).not.to.have.property('margin');
+      });
     });
   });
 

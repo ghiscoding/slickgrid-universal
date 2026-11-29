@@ -19,6 +19,7 @@ type CalculatedColumn = Column & CalculatedColumnDefinition;
 type ExpressionChoice = [label: string, token: string, caretOffset?: number];
 type CommandListBuilder = NonNullable<HeaderMenu['commandListBuilder']>;
 type ValueExtractor = NonNullable<GridOption['dataItemColumnValueExtractor']>;
+type ColumnEditOptions = Pick<Column, 'editor' | 'editorClass' | 'denyPaste'>;
 
 const headerClass = 'slick-calculated-column-header';
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -44,6 +45,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _eventHandler: SlickEventHandler = new SlickEventHandler();
   protected _bindingEventService: BindingEventService = new BindingEventService();
   protected _originalBuilders: WeakMap<CommandListBuilder, CommandListBuilder | undefined> = new WeakMap();
+  protected _originalEditOptions: Map<Column, ColumnEditOptions> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
   protected _getValue!: ValueExtractor;
   protected _extractValue: ValueExtractor = (item, column) => this._getValue(item, column);
@@ -63,6 +65,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
     this.prepareColumns(grid.getColumns());
     this._eventHandler.subscribe(grid.onBeforeSetColumns, (_event, { newColumns }) => this.prepareColumns(newColumns));
+    this._eventHandler.subscribe(grid.onBeforeEditCell, (event, { column }) => {
+      // Row metadata and editor factories can supply editors independently of the column.
+      if ((column as CalculatedColumn).calculatedExpression !== undefined) {
+        event.resetReturnValue();
+        return false;
+      }
+      return undefined;
+    });
     this._eventHandler.subscribe(grid.onHeaderCellRendered, (_event, { column, node }) => {
       node.classList.toggle(headerClass, (column as CalculatedColumn).calculatedExpression !== undefined);
     });
@@ -70,6 +80,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
   dispose(): void {
     this._eventHandler.unsubscribeAll();
+    this.restoreColumnEditOptions();
     this._bindingEventService.unbindAll();
     this._dialog?.remove();
     this._dialog = undefined;
@@ -100,12 +111,20 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   }
 
   protected prepareColumns(columns: CalculatedColumn[]): void {
+    this.restoreColumnEditOptions();
     const originalExtractor = this._originalExtractor;
     this._getValue = createCalculatedColumnValueExtractor(
       columns,
       originalExtractor ? (item, column) => originalExtractor(item, column as Column) : undefined
     );
     for (const column of columns) {
+      if (column.calculatedExpression !== undefined) {
+        const { editor, editorClass, denyPaste } = column;
+        this._originalEditOptions.set(column, { editor, editorClass, denyPaste });
+        column.editor = undefined;
+        column.editorClass = undefined;
+        column.denyPaste = true;
+      }
       if (column.calculatedType && column.calculatedExpression !== undefined) {
         column.formatter ??= formatters[column.calculatedType];
       }
@@ -125,6 +144,13 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       this._originalBuilders.set(builder, original);
       menu.commandListBuilder = builder;
     }
+  }
+
+  protected restoreColumnEditOptions(): void {
+    for (const [column, options] of this._originalEditOptions) {
+      Object.assign(column, options);
+    }
+    this._originalEditOptions.clear();
   }
 
   protected buildCommandList(items: ReturnType<CommandListBuilder>, column: CalculatedColumn): ReturnType<CommandListBuilder> {
@@ -288,7 +314,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     } else {
       this.updateColumns(
         grid,
-        columns.map((column) => (column.id === this._editingColumnId ? { ...column, ...updates } : column))
+        columns.map((column) => {
+          if (column.id !== this._editingColumnId) {
+            return column;
+          }
+          const formatter =
+            column.formatter && !Object.values(formatters).includes(column.formatter) ? column.formatter : updates.formatter;
+          return { ...column, ...this._originalEditOptions.get(column), ...updates, formatter };
+        })
       );
     }
     this._dialog?.close();

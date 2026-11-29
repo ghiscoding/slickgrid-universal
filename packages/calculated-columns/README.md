@@ -4,6 +4,8 @@ Register `new CalculatedColumnsPlugin()` in `gridOptions.externalResources`. It 
 
 Declare a `calculatedExpression` on a column to provide its initial expression. Set `calculatedType` to `number`, `currency`, `percentage`, or `text` to select the default formatter.
 
+Calculated cells are read-only and skipped during clipboard paste. Use **Edit Calculated Column** in the Header Menu to change the expression.
+
 A reference such as `[revenue]` resolves the column with that ID in the current row. Expressions can also reference other calculated columns. The extractor leaves the row object intact and computes fresh results when the grid redraws a row.
 
 [Vanilla Example 49](../../demos/vanilla/src/examples/example49.ts) shows editable source columns and two calculated columns.

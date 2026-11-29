@@ -1,4 +1,14 @@
-import { SlickEvent, type Column, type ContainerService, type GridOption, type MenuCommandItem, type SlickGrid } from '@slickgrid-universal/common';
+import {
+  Editors,
+  SlickCellExternalCopyManager,
+  SlickEvent,
+  type Column,
+  type ContainerService,
+  type GridOption,
+  type MenuCommandItem,
+  type OnBeforeEditCellEventArgs,
+  type SlickGrid,
+} from '@slickgrid-universal/common';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '../index.js';
 
@@ -28,6 +38,7 @@ function setup(options: GridOption = {}, extension = false) {
   const editorLock = { commitCurrentEdit: vi.fn(() => true) };
   const onBeforeSetColumns = new SlickEvent<{ newColumns: Column[] }>();
   const onHeaderCellRendered = new SlickEvent<{ column: Column; node: HTMLElement }>();
+  const onBeforeEditCell = new SlickEvent<OnBeforeEditCellEventArgs>();
   const setColumns = vi.fn((next: TestColumn[]) => {
     onBeforeSetColumns.notify({ newColumns: next });
     columns = next;
@@ -39,6 +50,7 @@ function setup(options: GridOption = {}, extension = false) {
     getEditorLock: () => editorLock,
     onBeforeSetColumns,
     onHeaderCellRendered,
+    onBeforeEditCell,
     setColumns,
   } as unknown as SlickGrid;
   const renderColumnHeaders = vi.fn(setColumns);
@@ -59,6 +71,45 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('suppresses configured editors and paste writes for calculated columns and restores their settings', () => {
+    const { plugin, start, grid, setColumns } = setup();
+    const [cost, profit, margin] = grid.getColumns() as TestColumn[];
+    const editor = { model: Editors.float };
+    Object.assign(profit, { editor, editorClass: Editors.float, denyPaste: false });
+    margin.denyPaste = true;
+    grid.onBeforeEditCell.subscribe(() => true);
+    start();
+
+    expect(profit.editor).toBeUndefined();
+    expect(profit.editorClass).toBeUndefined();
+    expect(profit.denyPaste).toBe(true);
+    const item = { cost: 5, profit: 10 };
+    const copyManager = new SlickCellExternalCopyManager();
+    copyManager.init({
+      hasDataView: () => false,
+      getPubSubService: () => undefined,
+      onKeyDown: new SlickEvent(),
+      getSelectionModel: () => ({ onSelectedRangesChanged: new SlickEvent() }),
+    } as unknown as SlickGrid);
+    copyManager.setDataItemValueForColumn(item, cost, 7);
+    copyManager.setDataItemValueForColumn(item, profit, 99);
+    copyManager.dispose();
+    expect(item).toEqual({ cost: 7, profit: 10 });
+    expect(grid.onBeforeEditCell.notify({ grid, item, column: profit }).getReturnValue()).toBe(false);
+    expect(grid.onBeforeEditCell.notify({ grid, item, column: cost }).getReturnValue()).toBe(true);
+
+    delete profit.calculatedExpression;
+    setColumns([cost, profit, margin]);
+    expect(profit.editor).toBe(editor);
+    expect(profit.editorClass).toBe(Editors.float);
+    expect(profit.denyPaste).toBe(false);
+    expect(grid.onBeforeEditCell.notify({ grid, item, column: profit }).getReturnValue()).toBe(true);
+
+    plugin.dispose();
+    expect(margin.denyPaste).toBe(true);
+    expect(grid.onBeforeEditCell.notify({ grid, item, column: margin }).getReturnValue()).toBe(true);
+  });
+
   it('installs the extractor and composes with existing menu builders without duplicating dividers', () => {
     const custom = { command: 'custom', title: 'Custom' };
     const extractor = vi.fn((row, column) => row[column.field] + 1);
@@ -185,5 +236,26 @@ describe('CalculatedColumnsPlugin', () => {
     expect(setColumns).toHaveBeenCalledOnce();
     expect(grid.getColumns().map(({ id }) => id)).toEqual(['cost', 'margin']);
     plugin.dispose();
+  });
+
+  it('preserves a custom formatter and original edit settings when saving through the Header Menu', () => {
+    const { plugin, start, grid, run, options } = setup();
+    const profit = grid.getColumns()[1];
+    const formatter = vi.fn(() => 'Custom');
+    Object.assign(profit, { formatter, editor: { model: Editors.float }, denyPaste: false });
+    start();
+    run('profit', 'edit-calculated-column');
+    const dialog = document.querySelector('dialog')!;
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * 3';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    const edited = grid.getColumns()[1];
+    expect(edited.formatter).toBe(formatter);
+    expect(edited.editor).toBeUndefined();
+    expect(edited.denyPaste).toBe(true);
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, edited)).toBe(15);
+    plugin.dispose();
+    expect(edited.formatter).toBe(formatter);
+    expect(edited.editor?.model).toBe(Editors.float);
+    expect(edited.denyPaste).toBe(false);
   });
 });

@@ -23,7 +23,14 @@ export default class Example49 {
       { id: 'product', name: 'Product', field: 'product', minWidth: 140 },
       { id: 'revenue', name: 'Revenue', field: 'revenue', editor: { model: Editors.float }, formatter: currencyFormatter },
       { id: 'cost', name: 'Cost', field: 'cost', editor: { model: Editors.float }, formatter: currencyFormatter },
-      { id: 'profit', name: 'Profit', field: 'profit', calculatedExpression: '[revenue] - [cost]', calculatedType: 'currency' },
+      {
+        id: 'profit',
+        name: 'Profit',
+        field: 'profit',
+        editor: { model: Editors.float }, // Calculated Columns suppresses the configured cell editor.
+        calculatedExpression: '[revenue] - [cost]',
+        calculatedType: 'currency',
+      },
       { id: 'margin', name: 'Margin', field: 'margin', calculatedExpression: '[profit] / [revenue]', calculatedType: 'percentage' },
     ];
     const rows: SalesRow[] = [
@@ -41,6 +48,7 @@ export default class Example49 {
         autoResize: { container: '.demo-container' },
         editable: true,
         enableCellNavigation: true,
+        enableExcelCopyBuffer: true,
         autoEdit: false,
         enableSorting: false,
         defaultColumnWidth: 120,

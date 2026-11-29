@@ -7,7 +7,7 @@ import {
   skipFormulaString,
 } from './formula-reference.js';
 
-export { parseFormulaFunctionArguments, readFormulaString } from '@slickgrid-universal/formula-engine';
+export { parseFormulaFunctionArguments } from '@slickgrid-universal/formula-engine';
 
 const FORMULA_A1_RANGE_TOKEN_REGEX = new RegExp(
   String.raw`${FORMULA_QUOTED_STRING_PATTERN}|(?<![\w])\$?[A-Z]{1,3}\$?\d+\s*:\s*\$?[A-Z]{1,3}\$?\d+(?![\w])`,
