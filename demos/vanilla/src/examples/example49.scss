@@ -1,0 +1,17 @@
+.example49-controls {
+  display: flex;
+  align-items: center;
+  column-gap: 50px;
+}
+
+.example49-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 700px) {
+  .example49-controls {
+    flex-wrap: wrap;
+  }
+}

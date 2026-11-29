@@ -9,9 +9,13 @@ $calculated-column-fx-mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.
   block-size: 1em;
   margin-inline-end: 0.4em;
   vertical-align: -0.15em;
-  background-color: currentColor;
+  background-color: var(--slick-calculated-column-header-icon-color, currentColor);
   mask: $calculated-column-fx-mask;
   content: '';
+}
+
+.slick-calculated-column-header-no-icon .slick-column-name::before {
+  display: none;
 }
 
 .slick-menu-icon.slick-calculated-column-menu-icon {

@@ -11,6 +11,7 @@ import {
 import { FormulaService } from '@slickgrid-universal/formula-editor';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { ExampleGridOptions } from './example-grid-options.js';
+import './example49.scss';
 
 interface OrderRow {
   id: number;
@@ -94,6 +95,7 @@ export default class Example49 {
         field: 'grossAmount',
         calculatedExpression: '[quantity] * [unitPrice]',
         calculatedType: 'currency',
+        params: { maxDecimal: 2 },
         width: 140,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
@@ -105,6 +107,7 @@ export default class Example49 {
         field: 'taxAmount',
         calculatedExpression: '[grossAmount] * TAX_RATE()',
         calculatedType: 'currency',
+        params: { maxDecimal: 2 },
         width: 130,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
@@ -116,10 +119,18 @@ export default class Example49 {
         field: 'totalAmount',
         calculatedExpression: '[grossAmount] + [taxAmount]',
         calculatedType: 'currency',
+        params: { maxDecimal: 2 },
         width: 140,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
         groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
+        calculatedHeaderRenderer: ({ column }) => {
+          const label = document.createElement('span');
+          label.className = 'example49-total-amount-title';
+          label.style.color = 'var(--slick-primary-color, #d97706)';
+          label.textContent = typeof column.name === 'string' ? column.name : (column.name?.textContent ?? String(column.id));
+          return label;
+        },
       },
     ];
     const rows: OrderRow[] = [

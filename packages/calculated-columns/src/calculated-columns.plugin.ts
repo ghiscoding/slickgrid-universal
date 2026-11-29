@@ -35,6 +35,8 @@ interface SharedResourceRegistry {
 }
 
 const headerClass = 'slick-calculated-column-header';
+const headerNoIconClass = 'slick-calculated-column-header-no-icon';
+const headerIconColorProperty = '--slick-calculated-column-header-icon-color';
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const percentage = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 
@@ -124,7 +126,51 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       this.scheduleGroupRefresh();
     });
     this._eventHandler.subscribe(grid.onHeaderCellRendered, (_event, { column, node }) => {
-      node.classList.toggle(headerClass, (column as CalculatedColumn).calculatedExpression !== undefined);
+      const calculatedColumn = column as CalculatedColumn;
+      const isCalculated = calculatedColumn.calculatedExpression !== undefined;
+      node.classList.toggle(headerClass, isCalculated);
+
+      const label = node.querySelector<HTMLElement>('.slick-column-name');
+      if (!label) {
+        node.classList.toggle(headerNoIconClass, isCalculated && calculatedColumn.calculatedHeaderIcon === false);
+        return;
+      }
+
+      const renderer = isCalculated ? calculatedColumn.calculatedHeaderRenderer : undefined;
+      let iconVisible = calculatedColumn.calculatedHeaderIcon !== false;
+      let hasContent = false;
+      let content: string | HTMLElement | DocumentFragment | null | undefined;
+      if (renderer) {
+        const result = renderer({ column: calculatedColumn, grid });
+        if (typeof result === 'object' && result !== null && !('nodeType' in result) && ('content' in result || 'showIcon' in result)) {
+          iconVisible = result.showIcon ?? iconVisible;
+          if ('content' in result) {
+            content = result.content;
+            hasContent = true;
+          }
+        } else {
+          content = result as string | HTMLElement | DocumentFragment | null;
+          hasContent = true;
+        }
+      }
+
+      node.classList.toggle(headerNoIconClass, isCalculated && !iconVisible);
+      if (isCalculated && calculatedColumn.calculatedHeaderIconColor) {
+        label.style.setProperty(headerIconColorProperty, calculatedColumn.calculatedHeaderIconColor);
+      } else {
+        label.style.removeProperty(headerIconColorProperty);
+      }
+
+      if (!hasContent) {
+        return;
+      }
+      if (typeof content === 'string') {
+        label.textContent = content;
+      } else if (content) {
+        label.replaceChildren(content);
+      } else {
+        label.replaceChildren();
+      }
     });
   }
 
@@ -155,7 +201,10 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       grid
         .getContainerNode()
         ?.querySelectorAll(`.${headerClass}`)
-        .forEach((header) => header.classList.remove(headerClass));
+        .forEach((header) => {
+          header.classList.remove(headerClass, headerNoIconClass);
+          header.querySelector<HTMLElement>('.slick-column-name')?.style.removeProperty(headerIconColorProperty);
+        });
     }
     this._grid = undefined;
     this._extensionService = undefined;

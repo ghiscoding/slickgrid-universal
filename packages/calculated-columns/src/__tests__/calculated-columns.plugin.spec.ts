@@ -342,6 +342,10 @@ describe('CalculatedColumnsPlugin', () => {
     container.appendChild(node);
     onHeaderCellRendered.notify({ node, column: profit });
     expect(node.className).toBe('slick-calculated-column-header');
+    const sourceNode = document.createElement('div');
+    sourceNode.appendChild(document.createElement('span')).className = 'slick-column-name';
+    onHeaderCellRendered.notify({ node: sourceNode, column: cost });
+    expect(sourceNode.classList.contains('slick-calculated-column-header')).toBe(false);
     expect(profit.formatter?.(0, 0, 24, profit, {}, grid)).toBe('$24.00');
     expect(profit.formatter?.(0, 0, '#REF!', profit, {}, grid)).toBe('#REF!');
     expect(margin.formatter?.(0, 0, 0.25, margin, {}, grid)).toBe('25%');
@@ -353,6 +357,86 @@ describe('CalculatedColumnsPlugin', () => {
     expect(cost.header.menu?.commandListBuilder).toBe(localBuilder);
     expect(grid.getColumns()[1].formatter).toBeUndefined();
     expect(node.className).toBe('');
+  });
+
+  it('renders calculated header content inside the label and preserves menu and sort controls', () => {
+    const { plugin, start, grid, onHeaderCellRendered, container } = setup();
+    const [, profit] = grid.getColumns() as TestColumn[];
+    const renderer = vi.fn(({ column }: { column: TestColumn }) => {
+      const title = document.createElement('span');
+      title.className = 'custom-calculated-title';
+      title.textContent = String(column.name);
+      return title;
+    });
+    profit.calculatedHeaderIcon = false;
+    profit.calculatedHeaderIconColor = '#f80';
+    profit.calculatedHeaderRenderer = renderer;
+    start();
+
+    const header = document.createElement('div');
+    const label = document.createElement('span');
+    label.className = 'slick-column-name';
+    label.textContent = 'Original title';
+    const sortIndicator = document.createElement('div');
+    sortIndicator.className = 'slick-sort-indicator';
+    const menuButton = document.createElement('button');
+    menuButton.className = 'slick-header-menu-button';
+    header.append(label, sortIndicator, menuButton);
+    container.appendChild(header);
+
+    onHeaderCellRendered.notify({ node: header, column: profit });
+
+    expect(header.classList.contains('slick-calculated-column-header')).toBe(true);
+    expect(header.classList.contains('slick-calculated-column-header-no-icon')).toBe(true);
+    expect(label.querySelector('.custom-calculated-title')?.textContent).toBe('Profit');
+    expect(label.style.getPropertyValue('--slick-calculated-column-header-icon-color')).toBe('#f80');
+    expect(header.children[1]).toBe(sortIndicator);
+    expect(header.children[2]).toBe(menuButton);
+    expect(renderer).toHaveBeenCalledWith({ column: profit, grid });
+
+    plugin.dispose();
+    expect(header.classList.contains('slick-calculated-column-header')).toBe(false);
+    expect(header.classList.contains('slick-calculated-column-header-no-icon')).toBe(false);
+    expect(label.style.getPropertyValue('--slick-calculated-column-header-icon-color')).toBe('');
+  });
+
+  it.each([
+    { content: 'Replacement title', expected: 'Replacement title' },
+    { content: null, expected: '' },
+  ])('renders calculated header callback result $content', ({ content, expected }) => {
+    const { plugin, start, grid, onHeaderCellRendered } = setup();
+    const [, profit] = grid.getColumns() as TestColumn[];
+    profit.calculatedHeaderRenderer = () => content;
+    start();
+
+    const header = document.createElement('div');
+    const label = document.createElement('span');
+    label.className = 'slick-column-name';
+    label.textContent = 'Original title';
+    header.appendChild(label);
+    onHeaderCellRendered.notify({ node: header, column: profit });
+
+    expect(label.textContent).toBe(expected);
+    plugin.dispose();
+  });
+
+  it('lets the header renderer hide the Fx icon while retaining the current label', () => {
+    const { plugin, start, grid, onHeaderCellRendered } = setup();
+    const [, profit] = grid.getColumns() as TestColumn[];
+    profit.calculatedHeaderRenderer = () => ({ showIcon: false });
+    start();
+
+    const header = document.createElement('div');
+    const label = document.createElement('span');
+    label.className = 'slick-column-name';
+    label.textContent = 'Profit';
+    header.appendChild(label);
+    onHeaderCellRendered.notify({ node: header, column: profit });
+
+    expect(header.classList.contains('slick-calculated-column-header-no-icon')).toBe(true);
+    expect(label.textContent).toBe('Profit');
+    expect(profit.calculatedHeaderIcon).toBeUndefined();
+    plugin.dispose();
   });
 
   it('opens its own dialog and adds, edits, and removes columns', async () => {

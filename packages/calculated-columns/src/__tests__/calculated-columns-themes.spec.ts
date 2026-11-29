@@ -106,8 +106,9 @@ describe.each(themeVariants)('Calculated Columns %s theme styling', (theme) => {
     const headerIcon = '.slick-calculated-column-header .slick-column-name::before';
     const menuIcon = '.slick-menu-icon.slick-calculated-column-menu-icon';
 
-    expect(declaration(css, headerIcon, 'background-color')).toBe('currentColor');
+    expect(declaration(css, headerIcon, 'background-color')).toBe('var(--slick-calculated-column-header-icon-color, currentColor)');
     expect(declaration(css, headerIcon, 'mask')).toContain('data:image/svg+xml');
+    expect(declaration(css, '.slick-calculated-column-header-no-icon .slick-column-name::before', 'display')).toBe('none');
     expect(declaration(css, menuIcon, 'background-color')).toBe('currentColor');
     expect(declaration(css, menuIcon, 'mask')).toContain('data:image/svg+xml');
   });

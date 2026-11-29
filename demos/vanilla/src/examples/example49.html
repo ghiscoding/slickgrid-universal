@@ -24,25 +24,26 @@
   Menu commands to add, edit, or remove calculated columns.
 </p>
 
-<section class="row mb-2">
-  <label class="d-inline-flex align-items-center">
-    Tax Rate (%):
-    <input
-      type="number"
-      class="input is-small is-narrow ml-1"
-      value.bind="taxRate"
-      min="0"
-      max="100"
-      step="0.25"
-      data-test="tax-rate-input"
-    />
-  </label>
-  <button class="button is-small" onclick.trigger="updateTaxRate()" data-test="update-tax-rate-btn">Update Tax Rate</button>
-</section>
-
-<section class="row mb-2">
-  <button class="button is-small" onclick.trigger="groupByCategory()" data-test="group-by-category-btn">Group by Category</button>
-  <button class="button is-small" onclick.trigger="clearGrouping()" data-test="clear-grouping-btn">Clear Grouping</button>
+<section class="example49-controls mb-2" aria-label="Calculated columns controls">
+  <div class="example49-controls-group">
+    <button class="button is-small" onclick.trigger="groupByCategory()" data-test="group-by-category-btn">Group by Category</button>
+    <button class="button is-small" onclick.trigger="clearGrouping()" data-test="clear-grouping-btn">Clear Grouping</button>
+  </div>
+  <div class="example49-controls-group example49-tax-rate-controls">
+    <label class="d-inline-flex align-items-center">
+      Tax Rate (%):
+      <input
+        type="number"
+        class="input is-small is-narrow ml-1"
+        value.bind="taxRate"
+        min="0"
+        max="100"
+        step="0.25"
+        data-test="tax-rate-input"
+      />
+    </label>
+    <button class="button is-small" onclick.trigger="updateTaxRate()" data-test="update-tax-rate-btn">Update Tax Rate</button>
+  </div>
 </section>
 
 <div class="grid49"></div>

@@ -1,3 +1,4 @@
+import type { Column, SlickGrid } from '@slickgrid-universal/common';
 import {
   createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
@@ -15,11 +16,35 @@ import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 
 export type CalculatedColumnType = 'number' | 'currency' | 'percentage' | 'text';
 
+export interface CalculatedColumnHeaderRendererArgs {
+  column: Column & CalculatedColumnDefinition;
+  grid: SlickGrid;
+}
+
+export type CalculatedColumnHeaderContent = string | HTMLElement | DocumentFragment | null;
+
+export interface CalculatedColumnHeaderRendererResult {
+  /** Replace the label content. Omit to keep SlickGrid's current label. */
+  content?: CalculatedColumnHeaderContent;
+  /** Override whether the default Fx icon is shown for this header render. */
+  showIcon?: boolean;
+}
+
+export type CalculatedColumnHeaderRenderer = (
+  args: CalculatedColumnHeaderRendererArgs
+) => CalculatedColumnHeaderContent | CalculatedColumnHeaderRendererResult;
+
 export interface CalculatedColumnDefinition {
   id: string | number;
   field?: string;
   calculatedExpression?: string;
   calculatedType?: CalculatedColumnType;
+  /** Show the default Fx header icon. Defaults to true for calculated columns. */
+  calculatedHeaderIcon?: boolean;
+  /** Override the Fx header icon color with any valid CSS color. */
+  calculatedHeaderIconColor?: string;
+  /** Replace only the calculated header label content, leaving menu and sorting controls to SlickGrid. Return { showIcon: false } to hide Fx while keeping the current label. */
+  calculatedHeaderRenderer?: CalculatedColumnHeaderRenderer;
 }
 
 type ValueExtractor = (item: object, column: CalculatedColumnDefinition) => unknown;

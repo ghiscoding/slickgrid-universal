@@ -40,11 +40,11 @@ describe('Example 49 - Calculated Columns', () => {
       if (document.querySelector(`${grid} .slick-group`)) {
         document.querySelector<HTMLButtonElement>('[data-test="clear-grouping-btn"]')?.click();
       }
-      const taxRateInput = document.querySelector<HTMLInputElement>('[data-test="tax-rate-input"]');
-      if (taxRateInput && taxRateInput.value !== '15') {
-        taxRateInput.value = '15';
-        taxRateInput.dispatchEvent(new Event('input', { bubbles: true }));
-        document.querySelector<HTMLButtonElement>('[data-test="update-tax-rate-btn"]')?.click();
+    });
+    cy.get('[data-test="tax-rate-input"]').then(($taxRateInput) => {
+      if ($taxRateInput.val() !== '15') {
+        cy.wrap($taxRateInput).clear().type('15');
+        cy.get('[data-test="update-tax-rate-btn"]').click();
       }
     });
   });
@@ -72,6 +72,9 @@ describe('Example 49 - Calculated Columns', () => {
           const label = element.querySelector('.slick-column-name')!;
           expect(element.ownerDocument.defaultView!.getComputedStyle(label, '::before').maskImage).to.contain('image/svg+xml');
         }
+        const totalAmountLabel = $headers.toArray()[2].querySelector('.example49-total-amount-title');
+        expect(totalAmountLabel?.textContent).to.equal('Total Amount');
+        expect((totalAmountLabel as HTMLElement).style.color).to.contain('--slick-primary-color');
       });
     });
 
@@ -96,10 +99,10 @@ describe('Example 49 - Calculated Columns', () => {
       cy.get(`${grid} .slick-group-totals`)
         .eq(1)
         .within(() => {
-          cy.get('.slick-cell').eq(3).should('have.text', '15');
-          cy.get('.slick-cell').eq(5).should('have.text', '$432.06');
-          cy.get('.slick-cell').eq(6).should('have.text', '$64.81');
-          cy.get('.slick-cell').eq(7).should('have.text', '$496.87');
+          cy.get('.slick-cell').eq(3).should('have.text', '23');
+          cy.get('.slick-cell').eq(5).should('have.text', '$583.66');
+          cy.get('.slick-cell').eq(6).should('have.text', '$87.55');
+          cy.get('.slick-cell').eq(7).should('have.text', '$671.21');
         });
 
       cy.get('[data-test="clear-grouping-btn"]').click();
@@ -118,12 +121,13 @@ describe('Example 49 - Calculated Columns', () => {
       cy.get(`${grid} .slick-group-totals`)
         .eq(1)
         .within(() => {
-          cy.get('.slick-cell').eq(6).should('have.text', '$86.41');
-          cy.get('.slick-cell').eq(7).should('have.text', '$518.47');
+          cy.get('.slick-cell').eq(6).should('have.text', '$116.73');
+          cy.get('.slick-cell').eq(7).should('have.text', '$700.39');
         });
     });
 
     it('evaluates Gross Amount, Tax Amount and the chained Total Amount', () => {
+      cy.get('[data-test="tax-rate-input"]').should('have.value', '15');
       const values = [
         ['$213.06', '$31.96', '$245.02'],
         ['$91.50', '$13.73', '$105.23'],
