@@ -7,6 +7,7 @@ import {
   SlickDataView,
   SlickEvent,
   SortService,
+  type Aggregator,
   type Column,
   type ContainerService,
   type GridOption,
@@ -488,6 +489,29 @@ describe('CalculatedColumnsPlugin', () => {
     await Promise.resolve();
     expect(refresh).not.toHaveBeenCalled();
     dataView.destroy();
+  });
+
+  it('uses the prepared column map during aggregation after column replacement', () => {
+    const { plugin, start, grid, setColumns } = setup();
+    const accumulate = vi.fn();
+    const aggregator = plugin.createAggregator({ field: 'margin', type: 'sum', accumulate } as Aggregator, 'margin');
+    start();
+    const getColumns = vi.spyOn(grid, 'getColumns');
+    aggregator.accumulate!({ cost: 5 });
+    expect(accumulate).toHaveBeenCalledWith(expect.objectContaining({ margin: 0.1 }), undefined);
+    expect(getColumns).not.toHaveBeenCalled();
+
+    const replacement = { ...grid.getColumns()[2], field: 'marginAlias', calculatedExpression: '[profit] / 50' } as TestColumn;
+    setColumns([grid.getColumns()[0], grid.getColumns()[1], replacement]);
+    aggregate(accumulate);
+
+    function aggregate(spy: typeof accumulate) {
+      spy.mockClear();
+      getColumns.mockClear();
+      aggregator.accumulate!({ cost: 10 });
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ margin: 0.4 }), undefined);
+      expect(getColumns).not.toHaveBeenCalled();
+    }
   });
 
   it('sorts and filters computed values through the local grid services', () => {

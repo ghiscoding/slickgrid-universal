@@ -95,6 +95,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _originalBuilders: WeakMap<CommandListBuilder, CommandListBuilder | undefined> = new WeakMap();
   protected _wrappedColumnMenus: Map<Column, HeaderMenu> = new Map();
   protected _originalColumnOptions: Map<Column, CalculatedColumnOptions> = new Map();
+  protected _calculatedColumns: Map<string | number, CalculatedColumn> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
   protected _sharedService?: SharedResourceRegistry;
   protected _getValue!: CalculatedColumnValueExtractor;
@@ -191,9 +192,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       },
       init: (item, isTreeAggregator) => aggregator.init(item, isTreeAggregator),
       accumulate: (item, isTreeParent) => {
-        const column = (this._grid?.getColumns() as CalculatedColumn[] | undefined)?.find(
-          (entry) => entry.calculatedExpression !== undefined && (entry.id === columnId || entry.field === columnId)
-        );
+        const column = this._calculatedColumns.get(columnId);
         const data =
           item && !item.__group && !isTreeParent && column ? { ...item, [aggregator.field]: this._extractValue(item, column) } : item;
         aggregator.accumulate?.(data, isTreeParent);
@@ -320,6 +319,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
   dispose(): void {
     this._pendingGroupRefresh = undefined;
+    this._calculatedColumns.clear();
     this._getValue?.clearCache();
     this._eventHandler.unsubscribeAll();
     this.restoreColumnOptions();
@@ -381,8 +381,15 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       },
       getCustomFunction
     );
+    this._calculatedColumns.clear();
     for (const column of columns) {
       if (column.calculatedExpression !== undefined) {
+        if (!this._calculatedColumns.has(column.id)) {
+          this._calculatedColumns.set(column.id, column);
+        }
+        if (column.field !== undefined && !this._calculatedColumns.has(column.field)) {
+          this._calculatedColumns.set(column.field, column);
+        }
         const { editor, editorClass, denyPaste, type, valueGetter } = column;
         this._originalColumnOptions.set(column, { editor, editorClass, denyPaste, type, valueGetter });
         column.editor = undefined;
