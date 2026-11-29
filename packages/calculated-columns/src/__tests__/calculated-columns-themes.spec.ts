@@ -128,6 +128,9 @@ describe.each(themeVariants)('Calculated Columns %s theme styling', (theme) => {
     );
     expect(declaration(css, `${dialog} .slick-calculated-column-expression-mirror`, 'position')).toBe('absolute');
     expect(declaration(css, `${dialog} .slick-calculated-column-token-reference`, 'color')).toBe('var(--slick-calculated-column-accent)');
+    expect(declaration(css, `${dialog} .slick-calculated-column-autocomplete`, 'max-block-size')).toBe('10rem');
+    expect(declaration(css, `${dialog} .slick-calculated-column-autocomplete`, 'overflow-x')).toBe('hidden');
+    expect(declaration(css, `${dialog} .slick-calculated-column-autocomplete`, 'background')).toBe('var(--slick-calculated-column-surface)');
     expect(declaration(css, `${dialog} .slick-calculated-column-expression-error`, 'color')).toBe('var(--color-danger, #dc3545)');
     expect(declaration(css, `${dialog} .slick-calculated-column-field textarea[aria-invalid=true]`, 'border-color')).toBe('var(--color-danger, #dc3545)');
     expect(declaration(css, `${dialog} :is(input,select,textarea,button,summary):focus-visible`, 'outline')).toBe(

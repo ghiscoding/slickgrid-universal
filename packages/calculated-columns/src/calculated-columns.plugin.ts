@@ -30,6 +30,14 @@ type CommandListBuilder = NonNullable<HeaderMenu['commandListBuilder']>;
 type ValueExtractor = NonNullable<GridOption['dataItemColumnValueExtractor']>;
 type ColumnOptions = Pick<Column, 'editor' | 'editorClass' | 'denyPaste' | 'type' | 'valueGetter'>;
 
+interface ExpressionSuggestion {
+  label: string;
+  insertText: string;
+  replaceStart: number;
+  replaceEnd: number;
+  caretOffset: number;
+}
+
 interface FormulaValueProvider {
   pluginName: 'FormulaService';
   getEvaluatedCellValue: (rowId: number | string, columnId: number | string, currentValue?: unknown, fallbackValue?: unknown) => unknown;
@@ -87,7 +95,10 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _typeInput!: HTMLSelectElement;
   protected _expressionInput!: HTMLTextAreaElement;
   protected _expressionMirror!: HTMLDivElement;
+  protected _expressionAutocomplete!: HTMLDivElement;
   protected _expressionError!: HTMLParagraphElement;
+  protected _expressionSuggestions: ExpressionSuggestion[] = [];
+  protected _selectedExpressionSuggestionIndex = 0;
   protected _editingColumnId?: string | number;
   protected _nextColumnId = 1;
   protected _pendingGroupRefresh?: () => void;
@@ -376,6 +387,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._typeInput = dialog.querySelector<HTMLSelectElement>('[name="columnType"]')!;
     this._expressionInput = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
     this._expressionMirror = dialog.querySelector<HTMLDivElement>('[data-expression-mirror]')!;
+    this._expressionAutocomplete = dialog.querySelector<HTMLDivElement>('[data-expression-autocomplete]')!;
     this._expressionError = dialog.querySelector<HTMLParagraphElement>('[data-expression-error]')!;
     this._bindingEventService.bind(dialog.querySelector('form')!, 'submit', (event) => {
       event.preventDefault();
@@ -384,9 +396,31 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._bindingEventService.bind(this._expressionInput, 'input', () => {
       this.renderExpressionMirror();
       this.clearExpressionError();
+      this.updateExpressionAutocomplete();
     });
     this._bindingEventService.bind(this._expressionInput, 'scroll', () => this.syncExpressionMirrorScroll());
+    this._bindingEventService.bind(this._expressionInput, 'click', () => this.updateExpressionAutocomplete());
+    this._bindingEventService.bind(this._expressionInput, 'keyup', (event) => {
+      if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes((event as KeyboardEvent).key)) {
+        this.updateExpressionAutocomplete();
+      }
+    });
+    this._bindingEventService.bind(this._expressionAutocomplete, 'mousedown', (event) => {
+      if (event.target instanceof Element && event.target.closest('[role="option"]')) {
+        event.preventDefault();
+      }
+    });
+    this._bindingEventService.bind(this._expressionAutocomplete, 'click', (event) => {
+      const option = (event.target as Element).closest<HTMLElement>('[data-expression-suggestion-index]');
+      const index = Number(option?.dataset.expressionSuggestionIndex);
+      if (option && Number.isInteger(index)) {
+        this.selectExpressionSuggestion(index);
+      }
+    });
     this._bindingEventService.bind(dialog, 'keydown', (event) => {
+      if (this.handleExpressionAutocompleteKeyDown(event as KeyboardEvent)) {
+        return;
+      }
       const picker = dialog.querySelector<HTMLDetailsElement>('details[open]');
       if ((event as KeyboardEvent).key === 'Escape' && picker) {
         event.preventDefault();
@@ -397,6 +431,9 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._bindingEventService.bind(dialog, 'pointerdown', (event) => {
       if (event.target instanceof Element && !event.target.closest('details')) {
         dialog.querySelector('details[open]')?.removeAttribute('open');
+      }
+      if (event.target instanceof Element && !event.target.closest('.slick-calculated-column-expression-input')) {
+        this.hideExpressionAutocomplete();
       }
     });
     dialog.querySelectorAll<HTMLButtonElement>('[data-close-dialog]').forEach((button) => {
@@ -419,6 +456,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._expressionInput.value = column?.calculatedExpression ?? '';
     this.renderExpressionMirror();
     this.clearExpressionError();
+    this.hideExpressionAutocomplete();
     this._bindingEventService.unbindAll('expression-picker');
     this.renderExpressionPicker(
       dialog,
@@ -470,6 +508,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
           input.focus();
           const caret = start + token.length + caretOffset;
           input.setSelectionRange(caret, caret);
+          this.updateExpressionAutocomplete();
         },
         {},
         'expression-picker'
@@ -595,6 +634,197 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       this._expressionMirror.scrollTop = this._expressionInput.scrollTop;
       this._expressionMirror.scrollLeft = this._expressionInput.scrollLeft;
     }
+  }
+
+  protected updateExpressionAutocomplete(): void {
+    const input = this._expressionInput;
+    if (!input || !this._expressionAutocomplete || !this._dialog?.open) {
+      this.hideExpressionAutocomplete();
+      return;
+    }
+
+    const expression = input.value;
+    const caret = input.selectionStart ?? expression.length;
+    if (this.isExpressionCaretInsideQuotedText(expression, caret)) {
+      this.hideExpressionAutocomplete();
+      return;
+    }
+
+    const openingBracket = expression.lastIndexOf('[', caret - 1);
+    if (openingBracket >= 0) {
+      const closingBracket = expression.indexOf(']', openingBracket + 1);
+      const query = expression.slice(openingBracket + 1, caret);
+      if ((closingBracket < 0 || closingBracket >= caret) && !query.includes('[') && !/[\r\n]/.test(query)) {
+        const columnSuggestions = ((this._grid?.getColumns() ?? []) as CalculatedColumn[])
+          .filter((column) => column.id !== this._editingColumnId)
+          .map((column) => ({
+            id: column.id,
+            label: (typeof column.name === 'string' ? column.name : column.name?.textContent) || String(column.id),
+          }))
+          .filter(
+            ({ id, label }) =>
+              label.toLowerCase().startsWith(query.toLowerCase()) || String(id).toLowerCase().startsWith(query.toLowerCase())
+          )
+          .sort((a, b) => a.label.localeCompare(b.label))
+          .slice(0, 12)
+          .map(({ id, label }) => {
+            const insertText = `[${id}]`;
+            return {
+              label,
+              insertText,
+              replaceStart: openingBracket,
+              replaceEnd: closingBracket >= caret ? closingBracket + 1 : caret,
+              caretOffset: insertText.length,
+            };
+          });
+
+        if (columnSuggestions.length) {
+          this.showExpressionSuggestions(columnSuggestions);
+          return;
+        }
+      }
+    }
+
+    const textBeforeCaret = expression.slice(0, caret);
+    const functionMatch = textBeforeCaret.match(/[A-Za-z_][A-Za-z0-9_]*$/);
+    if (!functionMatch) {
+      this.hideExpressionAutocomplete();
+      return;
+    }
+
+    const functionPrefix = functionMatch[0];
+    const replaceStart = caret - functionPrefix.length;
+    const previousCharacter = expression[replaceStart - 1] ?? '';
+    if (previousCharacter && /[A-Za-z0-9_\]]/.test(previousCharacter)) {
+      this.hideExpressionAutocomplete();
+      return;
+    }
+
+    const textAfterCaret = expression.slice(caret);
+    const trimmedAfterCaret = textAfterCaret.trimStart();
+    const whitespaceAfterCaret = textAfterCaret.length - trimmedAfterCaret.length;
+    const openingParenAlreadyExists = trimmedAfterCaret.startsWith('(');
+    const functionSuggestions = functions
+      .filter((functionName) => functionName.toUpperCase().startsWith(functionPrefix.toUpperCase()))
+      .slice(0, 12)
+      .map((functionName) => ({
+        label: functionName,
+        insertText: `${functionName}${openingParenAlreadyExists ? '' : '()'}`,
+        replaceStart,
+        replaceEnd: caret,
+        caretOffset: openingParenAlreadyExists ? functionName.length + whitespaceAfterCaret + 1 : functionName.length + 1,
+      }));
+
+    if (functionSuggestions.length) {
+      this.showExpressionSuggestions(functionSuggestions);
+    } else {
+      this.hideExpressionAutocomplete();
+    }
+  }
+
+  protected isExpressionCaretInsideQuotedText(expression: string, caret: number): boolean {
+    for (let index = 0; index < caret; index++) {
+      if (expression[index] === '"' || expression[index] === "'") {
+        const stringEnd = skipFormulaString(expression, index);
+        if (stringEnd < 0 || caret < stringEnd) {
+          return true;
+        }
+        index = stringEnd - 1;
+      }
+    }
+    return false;
+  }
+
+  protected showExpressionSuggestions(suggestions: ExpressionSuggestion[]): void {
+    this._expressionSuggestions = suggestions;
+    this._selectedExpressionSuggestionIndex = 0;
+    this.renderExpressionSuggestions();
+  }
+
+  protected renderExpressionSuggestions(): void {
+    const autocomplete = this._expressionAutocomplete;
+    const input = this._expressionInput;
+    autocomplete.replaceChildren(
+      ...this._expressionSuggestions.map((suggestion, index) => {
+        const option = document.createElement('div');
+        option.id = `${autocomplete.id}-option-${index}`;
+        option.className = index === this._selectedExpressionSuggestionIndex ? 'selected' : '';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(index === this._selectedExpressionSuggestionIndex));
+        option.dataset.expressionSuggestionIndex = String(index);
+        option.title = suggestion.insertText;
+        option.textContent = suggestion.label;
+        return option;
+      })
+    );
+    autocomplete.hidden = this._expressionSuggestions.length === 0;
+    input.setAttribute('aria-expanded', String(this._expressionSuggestions.length > 0));
+    if (this._expressionSuggestions.length) {
+      input.setAttribute('aria-activedescendant', `${autocomplete.id}-option-${this._selectedExpressionSuggestionIndex}`);
+    }
+  }
+
+  protected hideExpressionAutocomplete(): void {
+    this._expressionSuggestions = [];
+    this._selectedExpressionSuggestionIndex = 0;
+    if (this._expressionAutocomplete) {
+      this._expressionAutocomplete.hidden = true;
+      this._expressionAutocomplete.replaceChildren();
+    }
+    this._expressionInput?.setAttribute('aria-expanded', 'false');
+    this._expressionInput?.removeAttribute('aria-activedescendant');
+  }
+
+  protected handleExpressionAutocompleteKeyDown(event: KeyboardEvent): boolean {
+    if (this._expressionAutocomplete?.hidden || this._expressionSuggestions.length === 0) {
+      return false;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const count = this._expressionSuggestions.length;
+      this._selectedExpressionSuggestionIndex =
+        (this._selectedExpressionSuggestionIndex + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
+      this.renderExpressionSuggestions();
+      return true;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.selectExpressionSuggestion(this._selectedExpressionSuggestionIndex);
+      return true;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.hideExpressionAutocomplete();
+      return true;
+    }
+
+    if (event.key === 'Tab') {
+      this.hideExpressionAutocomplete();
+    }
+    return false;
+  }
+
+  protected selectExpressionSuggestion(index: number): void {
+    const suggestion = this._expressionSuggestions[index];
+    if (!suggestion) {
+      return;
+    }
+
+    const input = this._expressionInput;
+    input.setRangeText(suggestion.insertText, suggestion.replaceStart, suggestion.replaceEnd, 'end');
+    this.hideExpressionAutocomplete();
+    this.renderExpressionMirror();
+    this.clearExpressionError();
+    input.focus();
+    const caret = suggestion.replaceStart + suggestion.caretOffset;
+    input.setSelectionRange(caret, caret);
+    this.updateExpressionAutocomplete();
   }
 
   protected removeCalculatedColumn(columnId: string | number): void {

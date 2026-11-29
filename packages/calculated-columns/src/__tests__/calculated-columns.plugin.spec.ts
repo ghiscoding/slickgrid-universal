@@ -581,6 +581,84 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('autocompletes column references and functions with accessible keyboard and pointer selection', () => {
+    const { plugin, start, run } = setup({}, true);
+    expect(() => (plugin as any).updateExpressionAutocomplete()).not.toThrow();
+    start();
+    run('cost', 'add-calculated-column');
+    const dialog = document.querySelector<HTMLDialogElement>('dialog')!;
+    const expression = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    const autocomplete = dialog.querySelector<HTMLDivElement>('[data-expression-autocomplete]')!;
+    const dispatchInput = () => expression.dispatchEvent(new Event('input', { bubbles: true }));
+    const dispatchKey = (type: 'keydown' | 'keyup', key: string) => expression.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+
+    expression.value = '[';
+    expression.setSelectionRange(1, 1);
+    dispatchInput();
+    expression.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    dispatchKey('keyup', 'ArrowDown');
+    dispatchKey('keyup', 'ArrowRight');
+    expect(expression.getAttribute('aria-expanded')).toBe('true');
+    expect(expression.getAttribute('aria-controls')).toBe(autocomplete.id);
+    expect([...autocomplete.querySelectorAll('[role="option"]')].map((option) => option.textContent)).toEqual(['Cost', 'Margin', 'Profit']);
+    dispatchKey('keydown', 'ArrowDown');
+    expect(expression.getAttribute('aria-activedescendant')).toBe(`${autocomplete.id}-option-1`);
+    dispatchKey('keydown', 'Enter');
+    expect(expression.value).toBe('[margin]');
+    expect(autocomplete.hidden).toBe(true);
+
+    expression.value = 'AB';
+    expression.setSelectionRange(2, 2);
+    dispatchInput();
+    const functionOption = autocomplete.querySelector<HTMLElement>('[role="option"]')!;
+    expect(functionOption.textContent).toBe('ABS');
+    functionOption.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    functionOption.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(expression.value).toBe('ABS()');
+    expect(expression.selectionStart).toBe(4);
+
+    expression.value = 'AB()';
+    expression.setSelectionRange(2, 2);
+    dispatchInput();
+    dispatchKey('keydown', 'Enter');
+    expect(expression.value).toBe('ABS()');
+    expect(expression.selectionStart).toBe(4);
+
+    expression.value = 'AB';
+    expression.setSelectionRange(2, 2);
+    dispatchInput();
+    dispatchKey('keydown', 'Tab');
+    expect(autocomplete.hidden).toBe(true);
+
+    expression.value = '[cost]SUM';
+    expression.setSelectionRange(expression.value.length, expression.value.length);
+    dispatchInput();
+    expect(autocomplete.hidden).toBe(true);
+
+    expression.value = '"[pro';
+    expression.setSelectionRange(expression.value.length, expression.value.length);
+    dispatchInput();
+    expect(autocomplete.hidden).toBe(true);
+
+    expression.value = 'ZZ';
+    expression.setSelectionRange(2, 2);
+    dispatchInput();
+    expect(autocomplete.hidden).toBe(true);
+    expect((plugin as any).handleExpressionAutocompleteKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
+    expect(() => (plugin as any).selectExpressionSuggestion(99)).not.toThrow();
+
+    dialog.querySelector<HTMLButtonElement>('[data-close-dialog]')!.click();
+    run('profit', 'edit-calculated-column');
+    expression.value = '[';
+    expression.setSelectionRange(1, 1);
+    dispatchInput();
+    expect([...autocomplete.querySelectorAll('[role="option"]')].map((option) => option.textContent)).toEqual(['Cost', 'Margin']);
+    dispatchKey('keydown', 'Escape');
+    expect(autocomplete.hidden).toBe(true);
+    expect(dialog.open).toBe(true);
+    plugin.dispose();
+  });
+
   it('applies column commands through the core grid when no wrapper service is registered', () => {
     const { plugin, start, grid, run, setColumns } = setup();
     start();

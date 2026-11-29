@@ -32,6 +32,14 @@ export function createCalculatedColumnDialog(): HTMLDialogElement {
       <label for="${prefix}-expression">Expression</label>
       <div class="slick-calculated-column-expression-input">
         <div class="slick-calculated-column-expression-mirror" data-expression-mirror aria-hidden="true"></div>
+        <div
+          id="${prefix}-expression-autocomplete"
+          class="slick-calculated-column-autocomplete"
+          data-expression-autocomplete
+          role="listbox"
+          aria-label="Expression suggestions"
+          hidden
+        ></div>
         <textarea
           id="${prefix}-expression"
           name="expression"
@@ -40,6 +48,10 @@ export function createCalculatedColumnDialog(): HTMLDialogElement {
           placeholder="[revenue] - [cost]"
           aria-invalid="false"
           aria-describedby="${prefix}-expression-error"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="${prefix}-expression-autocomplete"
           required
         ></textarea>
       </div>

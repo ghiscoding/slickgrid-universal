@@ -417,6 +417,21 @@ describe('Example 49 - Calculated Columns', () => {
       cell(0, 5).should('have.text', '$213.06');
     });
 
+    it('suggests columns and functions and inserts the active suggestion', () => {
+      openEditor('quantity', 'add');
+      const autocomplete = `${dialog} [data-expression-autocomplete]`;
+      cy.get(expression).type('[');
+      cy.get(autocomplete).should('be.visible').find('[role="option"]').should('have.length', 9);
+      cy.get(expression).type('{downarrow}{enter}').should('have.value', '[category]');
+
+      cy.get(expression).type(' + AB');
+      cy.get(autocomplete).should('be.visible').find('[role="option"]').should('have.length', 1).and('contain.text', 'ABS');
+      cy.get(expression).type('{enter}').should('have.value', '[category] + ABS()');
+      cy.get<HTMLTextAreaElement>(expression).should(($input) => expect($input[0].selectionStart).to.equal('[category] + ABS('.length));
+      cy.get(autocomplete).should('not.be.visible');
+      cancel();
+    });
+
     it('prefills the existing expression and display type and omits a self-reference from the Columns picker', () => {
       openEditor('totalAmount', 'edit');
       cy.get(title).should('have.value', 'Total Amount');
