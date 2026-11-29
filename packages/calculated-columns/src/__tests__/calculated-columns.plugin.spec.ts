@@ -124,6 +124,34 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('opens add and edit dialogs through the public API and inserts an added column after its source', () => {
+    const { plugin, start, grid, setColumns } = setup();
+    start();
+
+    plugin.openCalculatedColumnDialog('profit');
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector<HTMLInputElement>('[name="columnName"]')?.value).toBe('Profit');
+    dialog.close();
+
+    plugin.openCalculatedColumnDialog('cost');
+    expect(dialog.open).toBe(false);
+    plugin.openAddCalculatedColumnDialog('missing');
+    expect(dialog.open).toBe(false);
+
+    plugin.openAddCalculatedColumnDialog('cost');
+    expect(dialog.open).toBe(true);
+    dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = 'Estimate';
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * 3';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const updatedColumns = setColumns.mock.calls.at(-1)?.[0];
+    expect(updatedColumns?.map(({ id }) => id)).toEqual(['cost', 'calculated-1', 'profit', 'margin']);
+    expect(dialog.open).toBe(false);
+    expect(grid.getColumns()).toBe(updatedColumns);
+    plugin.dispose();
+  });
+
   it('serializes calculated definitions and restores them from preset extensions', () => {
     const { plugin, start } = setup();
     start();
