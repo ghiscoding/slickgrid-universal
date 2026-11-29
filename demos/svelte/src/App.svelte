@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack, type Component } from 'svelte';
+  import SvelteLogo from './assets/svelte.svg';
   import Example01 from './Example01.svelte';
   import Example38 from './Example38.svelte';
   import Example39 from './Example39.svelte';
@@ -145,6 +146,7 @@
   <a class="navbar-brand ms-2" href="https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/slickgrid-svelte">
     <i class="mdi mdi-github" aria-hidden="true"></i><span class="ms-2">Slickgrid-Svelte</span>
   </a>
+  <img src={SvelteLogo} class="logo" height="36" alt="Svelte" />
   <div class="github-button-container">
     <a href="https://github.com/ghiscoding/slickgrid-universal">
       <img src="https://img.shields.io/github/stars/ghiscoding/slickgrid-universal?style=social" alt="GitHub stars" />
