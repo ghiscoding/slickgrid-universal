@@ -9,7 +9,10 @@ describe('Example 49 - Calculated Columns', () => {
   const header = (id: string) => cy.get(`${grid} .slick-header-column[data-id="${id}"]`);
   const cell = (row: number, column: number) => cy.get(`${grid} .slick-row[data-row="${row}"]`).find('.slick-cell').eq(column);
   const openMenu = (id: string) => header(id).find('.slick-header-menu-button').invoke('show').click();
-  const chooseCommand = (command: string) => cy.get(`.slick-header-menu [data-command="${command}-calculated-column"]`).click();
+  const chooseCommand = (command: string) => {
+    cy.get('.slick-header-menu:visible [data-command="calculated-columns"]').click();
+    cy.get(`.slick-submenu:visible [data-command="${command}-calculated-column"]`).click();
+  };
   const openEditor = (id: string, command: 'add' | 'edit') => {
     openMenu(id);
     chooseCommand(command);
@@ -18,9 +21,9 @@ describe('Example 49 - Calculated Columns', () => {
   const save = () => cy.get(`${dialog} [type="submit"]`).click();
   const cancel = () => cy.contains(`${dialog} button`, /^Cancel$/).click();
   const picker = (kind: 'columns' | 'functions' | 'operators') => cy.get(`${dialog} [data-expression-picker="${kind}"]`);
-  const menuGroupShouldBe = (commands: string[]) => {
+  const menuGroupShouldBe = () => {
     cy.get('.slick-header-menu [data-command="pin-column"]').should(($pinning) => {
-      const expected = ['divider', ...commands, 'divider', 'column-resize-by-content'];
+      const expected = ['divider', 'calculated-columns', 'divider', 'column-resize-by-content'];
       const group = $pinning.nextAll().slice(0, expected.length);
       expect(
         group.toArray().map((item) => (item.classList.contains('slick-menu-item-divider') ? 'divider' : item.dataset.command))
@@ -144,21 +147,42 @@ describe('Example 49 - Calculated Columns', () => {
   describe('header menu and expression dialog', () => {
     before(visitExample);
 
-    it('offers only Add on a source column and keeps the surrounding dividers', () => {
+    it('offers Add, Edit and Remove in a source header submenu, disabling unavailable actions', () => {
       openMenu('cost');
-      menuGroupShouldBe(['add-calculated-column']);
-      cy.get(
-        '.slick-header-menu [data-command="edit-calculated-column"], .slick-header-menu [data-command="remove-calculated-column"]'
-      ).should('not.exist');
-      chooseCommand('add');
+      menuGroupShouldBe();
+      cy.get('.slick-header-menu:visible [data-command="calculated-columns"]').should('contain.text', 'Calculated Columns').click();
+      cy.get('.slick-submenu:visible [data-command="add-calculated-column"]')
+        .should('contain.text', 'Add')
+        .and('not.have.class', 'slick-menu-item-disabled');
+      cy.get('.slick-submenu:visible [data-command="edit-calculated-column"]')
+        .should('contain.text', 'Edit')
+        .and('have.class', 'slick-menu-item-disabled')
+        .and('have.attr', 'aria-disabled', 'true');
+      cy.get('.slick-submenu:visible [data-command="remove-calculated-column"]')
+        .should('contain.text', 'Remove')
+        .and('have.class', 'slick-menu-item-disabled')
+        .and('have.attr', 'aria-disabled', 'true');
+      cy.get('.slick-submenu:visible [data-command="add-calculated-column"]').click();
       cancel();
       cy.get(dialog).should('not.be.visible');
     });
 
-    it('places Add, Edit and Remove between Pinning and Resize with one divider on each side', () => {
+    it('places the Calculated Columns submenu between Pinning and Resize and enables all actions on calculated columns', () => {
       openMenu('margin');
-      menuGroupShouldBe(['add-calculated-column', 'edit-calculated-column', 'remove-calculated-column']);
-      chooseCommand('edit');
+      menuGroupShouldBe();
+      cy.get('.slick-header-menu:visible [data-command="calculated-columns"] .slick-menu-icon').should(($icons) => {
+        expect(getComputedStyle($icons[0]).maskImage).to.contain('image/svg+xml');
+      });
+      cy.get('.slick-header-menu:visible [data-command="calculated-columns"]').click();
+      cy.get('.slick-submenu:visible [data-command="add-calculated-column"]').should('contain.text', 'Add');
+      cy.get('.slick-submenu:visible [data-command="edit-calculated-column"]')
+        .should('contain.text', 'Edit')
+        .and('not.have.class', 'slick-menu-item-disabled');
+      cy.get('.slick-submenu:visible [data-command="remove-calculated-column"]')
+        .should('contain.text', 'Remove')
+        .and('not.have.class', 'slick-menu-item-disabled');
+      cy.get('.slick-submenu:visible [data-command="edit-calculated-column"]').click();
+      cy.get(dialog).should('be.visible');
       cancel();
     });
 

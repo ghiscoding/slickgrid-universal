@@ -248,30 +248,36 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   }
 
   protected buildCommandList(items: ReturnType<CommandListBuilder>, column: CalculatedColumn): ReturnType<CommandListBuilder> {
+    const isCalculatedColumn = column.calculatedExpression !== undefined;
     const commands: MenuCommandItem[] = [
       {
         command: 'add-calculated-column',
-        title: 'Add Calculated Column',
+        title: 'Add',
         iconCssClass: 'mdi mdi-plus-circle-outline',
+        disabled: false,
         action: () => this.openColumnEditor(),
       },
+      {
+        command: 'edit-calculated-column',
+        title: 'Edit',
+        iconCssClass: 'mdi mdi-pencil-outline',
+        disabled: !isCalculatedColumn,
+        action: (_event, args) => this.openColumnEditor(args.column),
+      },
+      {
+        command: 'remove-calculated-column',
+        title: 'Remove',
+        iconCssClass: 'mdi mdi-minus-circle-outline',
+        disabled: !isCalculatedColumn,
+        action: (_event, args) => this.removeCalculatedColumn(args.column.id),
+      },
     ];
-    if (column.calculatedExpression !== undefined) {
-      commands.push(
-        {
-          command: 'edit-calculated-column',
-          title: 'Edit Calculated Column',
-          iconCssClass: 'mdi mdi-pencil-outline',
-          action: (_event, args) => this.openColumnEditor(args.column),
-        },
-        {
-          command: 'remove-calculated-column',
-          title: 'Remove Calculated Column',
-          iconCssClass: 'mdi mdi-minus-circle-outline',
-          action: (_event, args) => this.removeCalculatedColumn(args.column.id),
-        }
-      );
-    }
+    const calculatedColumnsMenu: MenuCommandItem = {
+      command: 'calculated-columns',
+      title: 'Calculated Columns',
+      iconCssClass: 'slick-calculated-column-menu-icon',
+      commandItems: commands,
+    };
     const resizeIndex = items.findIndex((item) => item !== 'divider' && item.command === 'column-resize-by-content');
     const pinningIndex = items.findIndex((item) => item !== 'divider' && item.command === 'pin-column');
     const insertIndex = resizeIndex >= 0 ? resizeIndex : pinningIndex >= 0 ? pinningIndex + 1 : items.length;
@@ -281,7 +287,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     return [
       ...before,
       ...(needsDivider(before[before.length - 1]) ? (['divider'] as const) : []),
-      ...commands,
+      calculatedColumnsMenu,
       ...(needsDivider(after[0]) ? (['divider'] as const) : []),
       ...after,
     ];

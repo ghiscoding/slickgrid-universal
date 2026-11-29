@@ -1,5 +1,8 @@
 @use '@slickgrid-universal/common/dist/styles/sass/variables' as v;
 
+$calculated-column-fx-mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"%3E%3Cpath fill="none" stroke="black" stroke-width="2" stroke-linecap="round" d="M11 3C8.5 2 7 3.5 6.5 6L5 14C4.6 16 3.7 17 2 17M4 8h6M12 9l4 6m2-6-7 6"/%3E%3C/svg%3E')
+  center / contain no-repeat;
+
 .slick-calculated-column-header .slick-column-name::before {
   display: inline-block;
   inline-size: 1em;
@@ -7,9 +10,15 @@
   margin-inline-end: 0.4em;
   vertical-align: -0.15em;
   background-color: currentColor;
-  mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"%3E%3Cpath fill="none" stroke="black" stroke-width="2" stroke-linecap="round" d="M11 3C8.5 2 7 3.5 6.5 6L5 14C4.6 16 3.7 17 2 17M4 8h6M12 9l4 6m2-6-7 6"/%3E%3C/svg%3E')
-    center / contain no-repeat;
+  mask: $calculated-column-fx-mask;
   content: '';
+}
+
+.slick-menu-icon.slick-calculated-column-menu-icon {
+  inline-size: 1em;
+  block-size: 1em;
+  background-color: currentColor;
+  mask: $calculated-column-fx-mask;
 }
 
 .slick-calculated-column-dialog {

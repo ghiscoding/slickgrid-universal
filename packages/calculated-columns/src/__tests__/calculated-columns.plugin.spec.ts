@@ -11,6 +11,7 @@ import {
   type ContainerService,
   type GridOption,
   type MenuCommandItem,
+  type MenuDivider,
   type OnBeforeEditCellEventArgs,
   type OnCellChangeEventArgs,
   type SlickGrid,
@@ -19,6 +20,22 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '../index.js';
 
 type TestColumn = Column & CalculatedColumnDefinition;
+
+function findMenuCommand(items: Array<MenuCommandItem | MenuDivider>, command: string): MenuCommandItem | undefined {
+  for (const item of items) {
+    if (item === 'divider' || item.divider) {
+      continue;
+    }
+    if (item.command === command) {
+      return item;
+    }
+    const nestedCommand = item.commandItems && findMenuCommand(item.commandItems, command);
+    if (nestedCommand) {
+      return nestedCommand;
+    }
+  }
+  return undefined;
+}
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -70,7 +87,7 @@ function setup(options: GridOption = {}, extension = false, dataView?: SlickData
   const plugin = new CalculatedColumnsPlugin();
   const run = (id: string, command: string) => {
     const column = columns.find((entry) => entry.id === id)!;
-    const item = column.header!.menu!.commandListBuilder!([]).find((entry) => entry !== 'divider' && entry.command === command) as MenuCommandItem;
+    const item = findMenuCommand(column.header!.menu!.commandListBuilder!([]), command)!;
     item.action!(new Event('click'), { grid, column, item, command });
   };
   const start = () => plugin.init(grid, extension ? serviceContainer : undefined);
@@ -293,27 +310,25 @@ describe('CalculatedColumnsPlugin', () => {
     expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, cost)).toBe(6);
     expect(cost.header.menu?.commandItems).toEqual([custom]);
     const defaults = [{ command: 'pin-column' }, { command: 'separator', divider: true }, { command: 'column-resize-by-content' }];
-    const ids = (column: Column, items = defaults) =>
-      column.header?.menu?.commandListBuilder?.(items).map((item) => (item === 'divider' || item.divider ? 'divider' : item.command));
-    expect(ids(cost)).toEqual(['pin-column', 'divider', 'add-calculated-column', 'divider', 'column-resize-by-content']);
-    expect(ids(profit)).toEqual([
-      'pin-column',
-      'divider',
-      'add-calculated-column',
-      'edit-calculated-column',
-      'remove-calculated-column',
-      'divider',
-      'column-resize-by-content',
-      'custom',
+    const menuItems = (column: Column, items = defaults) => column.header?.menu?.commandListBuilder?.(items) ?? [];
+    const ids = (column: Column, items = defaults) => menuItems(column, items).map((item) => (item === 'divider' || item.divider ? 'divider' : item.command));
+    expect(ids(cost)).toEqual(['pin-column', 'divider', 'calculated-columns', 'divider', 'column-resize-by-content']);
+    expect(ids(profit)).toEqual(['pin-column', 'divider', 'calculated-columns', 'divider', 'column-resize-by-content', 'custom']);
+    const calculatedCommands = (column: Column) => findMenuCommand(menuItems(column), 'calculated-columns')!.commandItems!;
+    expect(findMenuCommand(menuItems(profit), 'calculated-columns')?.iconCssClass).toBe('slick-calculated-column-menu-icon');
+    expect(calculatedCommands(cost).map((item) => (item === 'divider' ? 'divider' : [item.command, item.title, item.disabled]))).toEqual([
+      ['add-calculated-column', 'Add', false],
+      ['edit-calculated-column', 'Edit', true],
+      ['remove-calculated-column', 'Remove', true],
     ]);
-    expect(localBuilder).toHaveBeenCalledTimes(1);
-    expect(globalBuilder).toHaveBeenCalledTimes(1);
-    expect(ids(cost, [{ command: 'pin-column' }, { command: 'separator', divider: true }])).toEqual([
-      'pin-column',
-      'divider',
-      'add-calculated-column',
-      'divider',
+    expect(calculatedCommands(profit).map((item) => (item === 'divider' ? 'divider' : [item.command, item.title, item.disabled]))).toEqual([
+      ['add-calculated-column', 'Add', false],
+      ['edit-calculated-column', 'Edit', false],
+      ['remove-calculated-column', 'Remove', false],
     ]);
+    expect(localBuilder).toHaveBeenCalledTimes(2);
+    expect(globalBuilder).toHaveBeenCalledTimes(3);
+    expect(ids(cost, [{ command: 'pin-column' }, { command: 'separator', divider: true }])).toEqual(['pin-column', 'divider', 'calculated-columns', 'divider']);
     const node = document.createElement('div');
     container.appendChild(node);
     onHeaderCellRendered.notify({ node, column: profit });
