@@ -23,6 +23,7 @@ export interface CalculatedColumnDefinition {
 }
 
 type ValueExtractor = (item: object, column: CalculatedColumnDefinition) => unknown;
+type FormulaFunctionGetter = (functionName: string) => FormulaCallback | undefined;
 
 interface CompiledExpression {
   expression: string;
@@ -40,9 +41,10 @@ class DeferredColumn {
 function evaluateExpression(
   expression: string,
   functions: ReadonlyMap<string, FormulaCallback>,
+  customFunctions: ReadonlyMap<string, FormulaCallback>,
   resolveReference: (identifier: string) => unknown
 ): unknown {
-  const tokens = new RegExp(lazyIfPattern, 'gi');
+  const tokens = new RegExp(customFunctions.has('IF') ? FORMULA_QUOTED_STRING_PATTERN : lazyIfPattern, 'gi');
   let lazyFunctions: Map<string, FormulaCallback> | undefined;
   let transformed = '';
   let previous = 0;
@@ -62,16 +64,16 @@ function evaluateExpression(
     } while (expression.toUpperCase().includes(name));
     lazyFunctions ??= new Map(functions);
     lazyFunctions.set(name, () => {
-      if (args.some((arg) => isFormulaErrorCode(evaluateFormulaWithParser(arg, functions, { syntaxOnly: true })))) {
+      if (args.some((arg) => isFormulaErrorCode(evaluateFormulaWithParser(arg, functions, { syntaxOnly: true, customFunctions })))) {
         return FORMULA_ERROR.PARSE;
       }
-      const condition = evaluateExpression(args[0], functions, resolveReference);
+      const condition = evaluateExpression(args[0], functions, customFunctions, resolveReference);
       if (isFormulaErrorCode(condition)) {
         return condition;
       }
       const logical = formulaLogicalCondition(condition);
       return typeof logical === 'boolean'
-        ? evaluateExpression(logical ? args[1] : (args[2] ?? 'FALSE'), functions, resolveReference)
+        ? evaluateExpression(logical ? args[1] : (args[2] ?? 'FALSE'), functions, customFunctions, resolveReference)
         : logical;
     });
     transformed += expression.slice(previous, match.index) + `${name}()`;
@@ -79,6 +81,7 @@ function evaluateExpression(
     tokens.lastIndex = previous;
   }
   return evaluateFormulaWithParser(transformed + expression.slice(previous), lazyFunctions ?? functions, {
+    customFunctions,
     resolveReference,
     preserveLiteral: true,
   });
@@ -114,16 +117,47 @@ export function createCalculatedColumnValueExtractor(
   getSourceValue: ValueExtractor = (item, column) => {
     const field = column.field ?? column.id;
     return Object.prototype.hasOwnProperty.call(item, field) ? Reflect.get(item, field) : undefined;
-  }
+  },
+  getCustomFunction?: FormulaFunctionGetter
 ): ValueExtractor {
   const columns = new Map(definitions.map((column) => [String(column.id), column]));
   const expressions = new Map<string, CompiledExpression>();
-  const functions = createFormulaFunctionRegistry(new Map());
+  const customFunctionNames = new Set<string>();
   for (const definition of definitions) {
     if (definition.calculatedExpression !== undefined) {
-      expressions.set(String(definition.id), compileExpression(definition.calculatedExpression));
+      const compiled = compileExpression(definition.calculatedExpression);
+      expressions.set(String(definition.id), compiled);
+      transformFormulaOutsideQuotedStrings(compiled.expression, (segment) => {
+        for (const match of segment.matchAll(/(?<![A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)) {
+          customFunctionNames.add(match[1].toUpperCase());
+        }
+        return segment;
+      });
     }
   }
+  let customFunctions = new Map<string, FormulaCallback>();
+  let functions = createFormulaFunctionRegistry(customFunctions);
+  const getFormulaFunctions = () => {
+    if (!getCustomFunction || customFunctionNames.size === 0) {
+      return { functions, customFunctions };
+    }
+
+    const resolvedCustomFunctions = new Map<string, FormulaCallback>();
+    for (const functionName of customFunctionNames) {
+      const callback = getCustomFunction(functionName);
+      if (callback) {
+        resolvedCustomFunctions.set(functionName, callback);
+      }
+    }
+    const hasChanged =
+      resolvedCustomFunctions.size !== customFunctions.size ||
+      [...resolvedCustomFunctions].some(([functionName, callback]) => customFunctions.get(functionName) !== callback);
+    if (hasChanged) {
+      customFunctions = resolvedCustomFunctions;
+      functions = createFormulaFunctionRegistry(customFunctions);
+    }
+    return { functions, customFunctions };
+  };
 
   return (item, column) => {
     const columnId = String(column.id);
@@ -133,6 +167,7 @@ export function createCalculatedColumnValueExtractor(
 
     const visiting = new Set<string>();
     const results = new Map<string, unknown>();
+    const formulaFunctions = getFormulaFunctions();
     const evaluateColumn = (id: string, depth: number): unknown => {
       if (results.has(id)) {
         return results.get(id);
@@ -156,7 +191,7 @@ export function createCalculatedColumnValueExtractor(
       }
       visiting.add(id);
       try {
-        const result = evaluateExpression(compiled.expression, functions, (name) => {
+        const result = evaluateExpression(compiled.expression, formulaFunctions.functions, formulaFunctions.customFunctions, (name) => {
           const reference = compiled.references.get(name);
           return reference === undefined ? undefined : formulaReference(evaluateColumn(reference, depth + 1));
         });

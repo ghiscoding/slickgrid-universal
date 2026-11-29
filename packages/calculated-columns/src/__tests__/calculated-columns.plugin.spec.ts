@@ -100,14 +100,16 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
-  it('evaluates Formula Editor source cells through the registered FormulaService', () => {
-    const getEvaluatedCellValue = vi.fn((_rowId: number | string, _columnId: number | string, value: unknown) => (value === '=SUM(1, 2)' ? 7 : value));
-    const formulaService = { pluginName: 'FormulaService' as const, getEvaluatedCellValue };
+  it('uses Formula Editor values and custom functions in calculated expressions', () => {
+    const getEvaluatedCellValue = vi.fn((_rowId: number | string, _columnId: number | string, value: unknown) => (value === '=DOUBLE(3)' ? 7 : value));
+    let double = (value: unknown) => Number(value) * 2;
+    const getCustomFunction = vi.fn((functionName: string) => (functionName === 'DOUBLE' ? double : undefined));
+    const formulaService = { pluginName: 'FormulaService' as const, getEvaluatedCellValue, getCustomFunction };
     const sharedService = { externalRegisteredResources: [null, { pluginName: 'OtherResource' }, formulaService] };
     const { plugin, grid, options, setColumns } = setup();
     const [cost, profit, margin] = grid.getColumns() as TestColumn[];
     const formula = { id: 'formula', field: 'formula' } as Column;
-    profit.calculatedExpression = '[formula] + [cost]';
+    profit.calculatedExpression = 'DOUBLE([formula]) + [cost]';
     setColumns([cost, formula, profit, margin]);
     const serviceContainer = {
       get: (key: string) => (key === 'SharedService' ? sharedService : { renderColumnHeaders: vi.fn() }),
@@ -115,8 +117,13 @@ describe('CalculatedColumnsPlugin', () => {
 
     plugin.init(grid, serviceContainer);
 
-    expect(options.dataItemColumnValueExtractor?.({ id: 'row-1', formula: '=SUM(1, 2)', cost: 5 }, profit)).toBe(12);
-    expect(getEvaluatedCellValue).toHaveBeenCalledWith('row-1', 'formula', '=SUM(1, 2)', '=SUM(1, 2)');
+    const row = { id: 'row-1', formula: '=DOUBLE(3)', cost: 5 };
+    expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(19);
+    expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(19);
+    double = (value: unknown) => Number(value) * 3;
+    expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(26);
+    expect(getEvaluatedCellValue).toHaveBeenCalledWith('row-1', 'formula', '=DOUBLE(3)', '=DOUBLE(3)');
+    expect(getCustomFunction).toHaveBeenCalledWith('DOUBLE');
     plugin.dispose();
   });
 

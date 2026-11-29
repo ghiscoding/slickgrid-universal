@@ -14,6 +14,7 @@ import {
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { createFormulaFunctionRegistry } from '@slickgrid-universal/formula-engine';
+import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
 import { createCalculatedColumnValueExtractor, type CalculatedColumnDefinition, type CalculatedColumnType } from './calculated-columns.js';
 
@@ -26,6 +27,7 @@ type ColumnOptions = Pick<Column, 'editor' | 'editorClass' | 'denyPaste' | 'type
 interface FormulaValueProvider {
   pluginName: 'FormulaService';
   getEvaluatedCellValue: (rowId: number | string, columnId: number | string, currentValue?: unknown, fallbackValue?: unknown) => unknown;
+  getCustomFunction?: (functionName: string) => FormulaCallback | undefined;
 }
 
 interface SharedResourceRegistry {
@@ -165,19 +167,26 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     const originalExtractor = this._originalExtractor;
     const datasetIdPropertyName = this._grid?.getOptions().datasetIdPropertyName ?? 'id';
     const formulaService = this.getFormulaValueProvider();
-    this._getValue = createCalculatedColumnValueExtractor(columns, (item, column) => {
-      const field = column.field ?? column.id;
-      const value = originalExtractor
-        ? originalExtractor(item, column as Column)
-        : Object.prototype.hasOwnProperty.call(item, field)
-          ? Reflect.get(item, field)
-          : undefined;
-      const rowId = Reflect.get(item, datasetIdPropertyName) as number | string | undefined;
-      if (rowId === undefined || rowId === null) {
-        return value;
-      }
-      return formulaService ? formulaService.getEvaluatedCellValue(rowId, column.id, value, value) : value;
-    });
+    const getCustomFunction = formulaService?.getCustomFunction
+      ? (functionName: string) => formulaService.getCustomFunction!(functionName)
+      : undefined;
+    this._getValue = createCalculatedColumnValueExtractor(
+      columns,
+      (item, column) => {
+        const field = column.field ?? column.id;
+        const value = originalExtractor
+          ? originalExtractor(item, column as Column)
+          : Object.prototype.hasOwnProperty.call(item, field)
+            ? Reflect.get(item, field)
+            : undefined;
+        const rowId = Reflect.get(item, datasetIdPropertyName) as number | string | undefined;
+        if (rowId === undefined || rowId === null) {
+          return value;
+        }
+        return formulaService ? formulaService.getEvaluatedCellValue(rowId, column.id, value, value) : value;
+      },
+      getCustomFunction
+    );
     for (const column of columns) {
       if (column.calculatedExpression !== undefined) {
         const { editor, editorClass, denyPaste, type, valueGetter } = column;
