@@ -61,6 +61,7 @@
 * [Excel Copy Buffer Plugin](grid-functionalities/excel-copy-buffer.md)
 * [Formula Editor Plugin (Vanilla)](grid-functionalities/formula-service.md)
 * [Formula Custom Functions](grid-functionalities/formula-functions.md)
+* [Calculated Columns (Vanilla)](grid-functionalities/calculated-columns.md)
 * [Export to Excel](grid-functionalities/export-to-excel.md)
 * [Export to PDF](grid-functionalities/export-to-pdf.md)
 * [Export to File (csv/txt)](grid-functionalities/export-to-text-file.md)

@@ -963,12 +963,16 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this.updateExpressionAutocomplete();
   }
 
-  protected removeCalculatedColumn(columnId: string | number): void {
+  /** Remove a calculated column by ID. Source columns and unknown IDs are ignored. */
+  removeCalculatedColumn(columnId: string | number): void {
     const grid = this._grid;
-    if (grid?.getEditorLock()?.commitCurrentEdit()) {
+    const column = (grid?.getColumns() as CalculatedColumn[] | undefined)?.find(
+      (entry) => entry.id === columnId && entry.calculatedExpression !== undefined
+    );
+    if (column && grid?.getEditorLock()?.commitCurrentEdit()) {
       this.updateColumns(
         grid,
-        grid.getColumns().filter((column) => column.id !== columnId)
+        grid.getColumns().filter((entry) => entry.id !== columnId)
       );
     }
   }

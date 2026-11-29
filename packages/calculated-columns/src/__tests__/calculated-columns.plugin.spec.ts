@@ -149,6 +149,10 @@ describe('CalculatedColumnsPlugin', () => {
     expect(updatedColumns?.map(({ id }) => id)).toEqual(['cost', 'calculated-1', 'profit', 'margin']);
     expect(dialog.open).toBe(false);
     expect(grid.getColumns()).toBe(updatedColumns);
+    plugin.removeCalculatedColumn('cost');
+    expect(grid.getColumns()).toBe(updatedColumns);
+    plugin.removeCalculatedColumn('calculated-1');
+    expect(setColumns.mock.calls.at(-1)?.[0].map(({ id }) => id)).toEqual(['cost', 'profit', 'margin']);
     plugin.dispose();
   });
 
