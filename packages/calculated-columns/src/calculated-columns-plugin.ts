@@ -21,40 +21,24 @@ import {
   skipFormulaString,
   transformFormulaOutsideQuotedStrings,
 } from '@slickgrid-universal/formula-engine';
-import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
-import {
-  createCalculatedColumnValueExtractor,
-  type CalculatedColumnDefinition,
-  type CalculatedColumnReferenceParams,
-  type CalculatedColumnsPluginOptions,
-  type CalculatedColumnType,
-  type CalculatedColumnValueExtractor,
-} from './calculated-columns.js';
-
-type CalculatedColumn = Column & CalculatedColumnDefinition;
-type ExpressionChoice = [label: string, token: string, caretOffset?: number];
-type CommandListBuilder = NonNullable<HeaderMenu['commandListBuilder']>;
-type ValueExtractor = NonNullable<GridOption['dataItemColumnValueExtractor']>;
-type ColumnOptions = Pick<Column, 'editor' | 'editorClass' | 'denyPaste' | 'type' | 'valueGetter'>;
-
-interface ExpressionSuggestion {
-  label: string;
-  insertText: string;
-  replaceStart: number;
-  replaceEnd: number;
-  caretOffset: number;
-}
-
-interface FormulaValueProvider {
-  pluginName: 'FormulaService';
-  getEvaluatedCellValue: (rowId: number | string, columnId: number | string, currentValue?: unknown, fallbackValue?: unknown) => unknown;
-  getCustomFunction?: (functionName: string) => FormulaCallback | undefined;
-}
-
-interface SharedResourceRegistry {
-  externalRegisteredResources?: unknown[];
-}
+import { createCalculatedColumnValueExtractor } from './calculated-columns.js';
+import type {
+  CalculatedColumn,
+  CalculatedColumnOptions,
+  ColumnValueExtractor,
+  CommandListBuilder,
+  ExpressionChoice,
+  ExpressionSuggestion,
+  FormulaValueProvider,
+  SharedResourceRegistry,
+} from './interfaces/calculatedColumnsInternal.interface.js';
+import type {
+  CalculatedColumnReferenceParams,
+  CalculatedColumnsPluginOptions,
+  CalculatedColumnType,
+  CalculatedColumnValueExtractor,
+} from './interfaces/index.js';
 
 const headerClass = 'slick-calculated-column-header';
 const headerNoIconClass = 'slick-calculated-column-header-no-icon';
@@ -112,11 +96,11 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _bindingEventService: BindingEventService = new BindingEventService();
   protected _originalBuilders: WeakMap<CommandListBuilder, CommandListBuilder | undefined> = new WeakMap();
   protected _wrappedColumnMenus: Map<Column, HeaderMenu> = new Map();
-  protected _originalColumnOptions: Map<Column, ColumnOptions> = new Map();
+  protected _originalColumnOptions: Map<Column, CalculatedColumnOptions> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
   protected _sharedService?: SharedResourceRegistry;
   protected _getValue!: CalculatedColumnValueExtractor;
-  protected _extractValue: ValueExtractor = (item, column) => this._getValue(item, column);
+  protected _extractValue: ColumnValueExtractor = (item, column) => this._getValue(item, column);
   protected _dialog?: HTMLDialogElement;
   protected _nameInput!: HTMLInputElement;
   protected _typeInput!: HTMLSelectElement;

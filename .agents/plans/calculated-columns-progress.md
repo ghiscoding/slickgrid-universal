@@ -67,6 +67,7 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 - [ ] **C3 (Low)** Remove entries for columns that are no longer in the grid from `_wrappedColumnMenus` in `prepareColumns()`; otherwise, removed calculated columns stay referenced until disposal.
 - [x] **C4 (Test)** Make `calculated-columns-themes.spec.ts` work on Windows. `@use 'C:/…'` was parsed as a URL scheme ("Can't find stylesheet to import"). The test now uses a stylesheet path relative to its virtual Sass entry URL; all 27 theme tests pass on Windows.
 - [x] **C5 (Coverage)** Exclude Formula Editor's two re-export-only compatibility files and Formula Engine's type-only callback file from V8 coverage. Their executable engine implementations remain included. The focused formula run passes 139 tests, and none of the three 0% shims remains in the coverage report.
+- [x] **C6 (Types)** Move all production type and interface declarations into `src/interfaces/`, matching GraphQL, OData, SQL, Formula Editor, and Common conventions. Public column/header/plugin option types export through `interfaces/index.ts` and the package root; evaluator/cache/plugin helper types use a separate internal module that is not re-exported. All 64 package tests and TypeScript pass.
 - [ ] **Docs** Document `Column.valueGetter`, a new public Common API that affects local sort, filter, copy, and export but not backend queries, and `GridState.extensions` / `ExternalResource.getGridState` in the Grid State docs for every framework.
 
 ## Audit 2026-11-29

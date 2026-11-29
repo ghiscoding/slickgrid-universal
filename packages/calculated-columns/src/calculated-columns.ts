@@ -1,4 +1,3 @@
-import type { Column, SlickGrid } from '@slickgrid-universal/common';
 import {
   createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
@@ -13,68 +12,13 @@ import {
   unwrapFormulaReference,
 } from '@slickgrid-universal/formula-engine';
 import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
-
-export type CalculatedColumnType = 'number' | 'currency' | 'percentage' | 'text';
-
-export interface CalculatedColumnHeaderRendererArgs {
-  column: Column & CalculatedColumnDefinition;
-  grid: SlickGrid;
-}
-
-export type CalculatedColumnHeaderContent = string | HTMLElement | DocumentFragment | null;
-
-export interface CalculatedColumnHeaderRendererResult {
-  /** Replace the label content. Omit to keep SlickGrid's current label. */
-  content?: CalculatedColumnHeaderContent;
-  /** Override whether the default Fx icon is shown for this header render. */
-  showIcon?: boolean;
-}
-
-export type CalculatedColumnHeaderRenderer = (
-  args: CalculatedColumnHeaderRendererArgs
-) => CalculatedColumnHeaderContent | CalculatedColumnHeaderRendererResult;
-
-export interface CalculatedColumnDefinition {
-  id: string | number;
-  field?: string;
-  calculatedExpression?: string;
-  calculatedType?: CalculatedColumnType;
-  /** Locale used to format currency and percentage values. Defaults to `en-US`. */
-  calculatedLocale?: string;
-  /** ISO 4217 currency code used when `calculatedType` is `currency`. Defaults to `USD`. */
-  calculatedCurrency?: string;
-  /** Show the default Fx header icon. Defaults to true for calculated columns. */
-  calculatedHeaderIcon?: boolean;
-  /** Override the Fx header icon color with any valid CSS color. */
-  calculatedHeaderIconColor?: string;
-  /** Replace only the calculated header label content, leaving menu and sorting controls to SlickGrid. Return { showIcon: false } to hide Fx while keeping the current label. */
-  calculatedHeaderRenderer?: CalculatedColumnHeaderRenderer;
-}
-
-export interface CalculatedColumnReferenceParams {
-  /** The source column the expression would reference. */
-  column: Column & CalculatedColumnDefinition;
-  /** The calculated column being created or edited, when one already exists. */
-  calculatedColumn?: Column & CalculatedColumnDefinition;
-  grid: SlickGrid;
-}
-
-export interface CalculatedColumnsPluginOptions {
-  /** Return false to hide a source column from pickers and reject references typed into the expression. */
-  isColumnReferenceable?: (params: CalculatedColumnReferenceParams) => boolean;
-}
-
-export type CalculatedColumnValueExtractor = {
-  (item: object, column: CalculatedColumnDefinition): unknown;
-  clearCache: () => void;
-};
-type SourceValueExtractor = (item: object, column: CalculatedColumnDefinition) => unknown;
-type FormulaFunctionGetter = (functionName: string) => FormulaCallback | undefined;
-
-interface CompiledExpression {
-  expression: string;
-  references: Map<string, string>;
-}
+import type {
+  CalculatedColumnCacheEntry,
+  CompiledExpression,
+  FormulaFunctionGetter,
+  SourceValueExtractor,
+} from './interfaces/calculatedColumnsInternal.interface.js';
+import type { CalculatedColumnDefinition, CalculatedColumnValueExtractor } from './interfaces/index.js';
 
 const lazyIfPattern = `${FORMULA_QUOTED_STRING_PATTERN}|(?<![A-Za-z0-9_])IF\\s*\\(`;
 const maxEvaluationDepth = 64;
@@ -212,7 +156,7 @@ export function createCalculatedColumnValueExtractor(
     }
     return { functions, customFunctions };
   };
-  const isCacheEntryCurrent = (entry: CacheEntry, item: object) => {
+  const isCacheEntryCurrent = (entry: CalculatedColumnCacheEntry, item: object) => {
     if (entry.version !== customFunctionVersion) {
       return false;
     }
@@ -231,12 +175,7 @@ export function createCalculatedColumnValueExtractor(
     return true;
   };
 
-  type CacheEntry = {
-    version: number;
-    value: unknown;
-    dependencies: Map<string, unknown>;
-  };
-  let valueCache = new WeakMap<object, Map<string, CacheEntry>>();
+  let valueCache = new WeakMap<object, Map<string, CalculatedColumnCacheEntry>>();
   let cacheClearPending = false;
   const clearCache = () => {
     valueCache = new WeakMap();
@@ -320,7 +259,7 @@ export function createCalculatedColumnValueExtractor(
         }
       }
       const value = unwrapFormulaReference(results.get(columnId));
-      const updatedRowCache = valueCache.get(item) ?? new Map<string, CacheEntry>();
+      const updatedRowCache = valueCache.get(item) ?? new Map<string, CalculatedColumnCacheEntry>();
       updatedRowCache.set(columnId, { version: customFunctionVersion, value, dependencies });
       valueCache.set(item, updatedRowCache);
       return value;
