@@ -116,12 +116,12 @@ calculatedColumns.removeCalculatedColumn('grossAmount');
 
 The Edit and Remove methods only act on existing calculated columns. Add without a source column appends the new column. The Header Menu remains the normal user workflow.
 
-To include calculated values in a DataView group aggregation, wrap the aggregator with `createAggregator`:
+To include calculated values in a DataView group aggregation, wrap the aggregator with `createGroupingAggregator`:
 
 ```ts
 dataView.setGrouping({
   getter: 'category',
-  aggregators: [calculatedColumns.createAggregator(new Aggregators.Sum('grossAmount'))],
+  aggregators: [calculatedColumns.createGroupingAggregator(new Aggregators.Sum('grossAmount'))],
 });
 ```
 

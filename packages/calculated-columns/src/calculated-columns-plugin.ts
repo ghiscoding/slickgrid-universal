@@ -48,6 +48,10 @@ const formulaFunctions = FORMULA_BUILT_IN_FUNCTIONS;
 
 const generatedFormatters = new WeakSet<Formatter>();
 
+function getColumnLabel(column: Pick<Column, 'id' | 'name'>): string {
+  return (typeof column.name === 'string' ? column.name : column.name?.textContent) || String(column.id);
+}
+
 function createCalculatedFormatter(
   type: CalculatedColumnType,
   column: Pick<CalculatedColumn, 'calculatedLocale' | 'calculatedCurrency'>
@@ -164,7 +168,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
             ({
               id,
               field,
-              name: typeof name === 'string' ? name : (name?.textContent ?? String(id)),
+              name: getColumnLabel({ id, name }),
               calculatedExpression,
               calculatedType,
               calculatedLocale,
@@ -177,7 +181,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   }
 
   /** Wrap a DataView row aggregator to read a calculated value for its field. */
-  createAggregator(aggregator: Aggregator, columnId: string | number = aggregator.field): Aggregator {
+  createGroupingAggregator(aggregator: Aggregator, columnId: string | number = aggregator.field): Aggregator {
     return {
       get field() {
         return aggregator.field;
@@ -197,6 +201,11 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       },
       storeResult: (totals) => aggregator.storeResult(totals),
     };
+  }
+
+  /** Backward-compatible alias for createGroupingAggregator(). */
+  createAggregator(aggregator: Aggregator, columnId: string | number = aggregator.field): Aggregator {
+    return this.createGroupingAggregator(aggregator, columnId);
   }
 
   /** Open the Add Calculated Column dialog, optionally placing the new column after a source column. */
@@ -577,8 +586,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this.translateDialog(dialog);
     this._editingColumnId = column?.id;
     this._insertAfterColumnId = column ? undefined : sourceColumnId;
-    const name = column?.name;
-    this._nameInput.value = (typeof name === 'string' ? name : name?.textContent) ?? '';
+    this._nameInput.value = column ? getColumnLabel(column) : '';
     this._typeInput.value = column?.calculatedType ?? 'number';
     this._expressionInput.value = column?.calculatedExpression ?? '';
     this.renderExpressionMirror();
@@ -588,10 +596,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this.renderExpressionPicker(
       dialog,
       'columns',
-      this.getReferenceableColumns(column).map(({ name, id }) => [
-        (typeof name === 'string' ? name : name?.textContent) || String(id),
-        `[${id}]`,
-      ])
+      this.getReferenceableColumns(column).map((referenceColumn) => [getColumnLabel(referenceColumn), `[${referenceColumn.id}]`])
     );
     this.renderExpressionPicker(
       dialog,
@@ -823,11 +828,10 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       const query = expression.slice(openingBracket + 1, caret);
       if ((closingBracket < 0 || closingBracket >= caret) && !query.includes('[') && !/[\r\n]/.test(query)) {
         const calculatedColumn = ((this._grid?.getColumns() ?? []) as CalculatedColumn[]).find(({ id }) => id === this._editingColumnId);
-        const columnSuggestions = ((this._grid?.getColumns() ?? []) as CalculatedColumn[])
-          .filter((column) => column.id !== this._editingColumnId && this.isColumnReferenceable(column, calculatedColumn))
+        const columnSuggestions = this.getReferenceableColumns(calculatedColumn)
           .map((column) => ({
             id: column.id,
-            label: (typeof column.name === 'string' ? column.name : column.name?.textContent) || String(column.id),
+            label: getColumnLabel(column),
           }))
           .filter(
             ({ id, label }) =>

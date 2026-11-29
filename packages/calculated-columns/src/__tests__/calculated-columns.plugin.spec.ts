@@ -448,7 +448,7 @@ describe('CalculatedColumnsPlugin', () => {
     dataView.setGrid(grid);
     dataView.setItems(rows);
     start();
-    const aggregator = plugin.createAggregator(new Aggregators.Sum('margin'));
+    const aggregator = plugin.createGroupingAggregator(new Aggregators.Sum('margin'));
     dataView.setGrouping({ getter: 'profit', aggregators: [aggregator] });
     expect(aggregator.field).toBe('margin');
     expect(aggregator.type).toBe('sum');
@@ -494,7 +494,9 @@ describe('CalculatedColumnsPlugin', () => {
   it('uses the prepared column map during aggregation after column replacement', () => {
     const { plugin, start, grid, setColumns } = setup();
     const accumulate = vi.fn();
-    const aggregator = plugin.createAggregator({ field: 'margin', type: 'sum', accumulate } as Aggregator, 'margin');
+    const sourceAggregator = { field: 'margin', type: 'sum', accumulate } as Aggregator;
+    const aggregator = plugin.createGroupingAggregator(sourceAggregator, 'margin');
+    expect(plugin.createAggregator(sourceAggregator, 'margin')).not.toBe(aggregator);
     start();
     const getColumns = vi.spyOn(grid, 'getColumns');
     aggregator.accumulate!({ cost: 5 });

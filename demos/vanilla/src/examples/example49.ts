@@ -210,9 +210,9 @@ export default class Example49 {
       comparer: (a, b) => String(a.value).localeCompare(String(b.value)),
       aggregators: [
         new Aggregators.Sum('quantity'),
-        this.calculatedColumnsPlugin.createAggregator(new Aggregators.Sum('grossAmount')),
-        this.calculatedColumnsPlugin.createAggregator(new Aggregators.Sum('taxAmount')),
-        this.calculatedColumnsPlugin.createAggregator(new Aggregators.Sum('totalAmount')),
+        this.calculatedColumnsPlugin.createGroupingAggregator(new Aggregators.Sum('grossAmount')),
+        this.calculatedColumnsPlugin.createGroupingAggregator(new Aggregators.Sum('taxAmount')),
+        this.calculatedColumnsPlugin.createGroupingAggregator(new Aggregators.Sum('totalAmount')),
       ],
       aggregateCollapsed: false,
       lazyTotalsCalculation: false,
