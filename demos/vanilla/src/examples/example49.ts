@@ -1,43 +1,126 @@
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '@slickgrid-universal/calculated-columns';
-import { Editors, type Column, type Formatter } from '@slickgrid-universal/common';
+import { Editors, Filters, type Column, type Formatter } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { ExampleGridOptions } from './example-grid-options.js';
 
-interface SalesRow {
+interface OrderRow {
   id: number;
-  product: string;
-  revenue: number;
-  cost: number;
+  orderId: number;
+  productName: string;
+  category: string;
+  quantity: number;
+  unitPrice: number;
 }
 
-type SalesColumn = Column & CalculatedColumnDefinition;
+type OrderColumn = Column & CalculatedColumnDefinition;
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const currencyFormatter: Formatter<SalesRow> = (_row, _cell, value) => (typeof value === 'number' ? currency.format(value) : value);
+const currencyFormatter: Formatter<OrderRow> = (_row, _cell, value) => (typeof value === 'number' ? currency.format(value) : value);
+const orderCategories = ['Bakery', 'Beverages', 'Condiments', 'Dairy', 'Equipment', 'Pantry', 'Produce', 'Seafood'];
+const categoryFilterCollection = orderCategories.map((category) => ({ value: category, label: category }));
 
 export default class Example49 {
   private gridBundle?: SlickVanillaGridBundle;
 
   attached() {
-    const columns: SalesColumn[] = [
-      { id: 'product', name: 'Product', field: 'product', minWidth: 140 },
-      { id: 'revenue', name: 'Revenue', field: 'revenue', editor: { model: Editors.float }, formatter: currencyFormatter },
-      { id: 'cost', name: 'Cost', field: 'cost', editor: { model: Editors.float }, formatter: currencyFormatter },
+    const columns: OrderColumn[] = [
       {
-        id: 'profit',
-        name: 'Profit',
-        field: 'profit',
-        editor: { model: Editors.float }, // Calculated Columns suppresses the configured cell editor.
-        calculatedExpression: '[revenue] - [cost]',
-        calculatedType: 'currency',
+        id: 'orderId',
+        name: 'Order ID',
+        field: 'orderId',
+        type: 'number',
+        width: 100,
+        filterable: true,
       },
-      { id: 'margin', name: 'Margin', field: 'margin', calculatedExpression: '[profit] / [revenue]', calculatedType: 'percentage' },
+      {
+        id: 'productName',
+        name: 'Product Name',
+        field: 'productName',
+        minWidth: 170,
+        width: 190,
+        filterable: true,
+      },
+      {
+        id: 'category',
+        name: 'Category',
+        field: 'category',
+        width: 140,
+        filterable: true,
+        filter: { model: Filters.multipleSelect, collection: categoryFilterCollection },
+      },
+      {
+        id: 'quantity',
+        name: 'Quantity',
+        field: 'quantity',
+        type: 'number',
+        width: 100,
+        editor: { model: Editors.float },
+        filterable: true,
+        filter: { model: Filters.compoundInputNumber },
+      },
+      {
+        id: 'unitPrice',
+        name: 'Unit Price',
+        field: 'unitPrice',
+        type: 'number',
+        width: 140,
+        editor: { model: Editors.float, decimal: 2 },
+        formatter: currencyFormatter,
+        filterable: true,
+        filter: { model: Filters.compoundInputNumber },
+      },
+      {
+        id: 'grossAmount',
+        name: 'Gross Amount',
+        field: 'grossAmount',
+        calculatedExpression: '[quantity] * [unitPrice]',
+        calculatedType: 'currency',
+        width: 140,
+        filterable: true,
+        filter: { model: Filters.compoundInputNumber, type: 'number' },
+      },
+      {
+        id: 'taxAmount',
+        name: 'Tax Amount',
+        field: 'taxAmount',
+        calculatedExpression: '[grossAmount] * 0.15',
+        calculatedType: 'currency',
+        width: 130,
+        filterable: true,
+        filter: { model: Filters.compoundInputNumber, type: 'number' },
+      },
+      {
+        id: 'totalAmount',
+        name: 'Total Amount',
+        field: 'totalAmount',
+        calculatedExpression: '[grossAmount] + [taxAmount]',
+        calculatedType: 'currency',
+        width: 140,
+        filterable: true,
+        filter: { model: Filters.compoundInputNumber, type: 'number' },
+      },
     ];
-    const rows: SalesRow[] = [
-      { id: 1, product: 'Standing Desk', revenue: 1200, cost: 800 },
-      { id: 2, product: 'Office Chair', revenue: 850, cost: 500 },
-      { id: 3, product: 'Monitor Arm', revenue: 340, cost: 220 },
-      { id: 4, product: 'Desk Lamp', revenue: 160, cost: 175 },
+    const rows: OrderRow[] = [
+      { id: 1001, orderId: 1001, productName: 'Chai', category: 'Beverages', quantity: 3, unitPrice: 71.02 },
+      { id: 1002, orderId: 1002, productName: 'Green Tea', category: 'Beverages', quantity: 6, unitPrice: 15.25 },
+      { id: 1003, orderId: 1003, productName: 'Espresso Beans', category: 'Beverages', quantity: 4, unitPrice: 22.5 },
+      { id: 1004, orderId: 1004, productName: 'Lemon Cordial', category: 'Beverages', quantity: 2, unitPrice: 18.75 },
+      { id: 1005, orderId: 1005, productName: 'Spice Blend', category: 'Condiments', quantity: 9, unitPrice: 8.99 },
+      { id: 1006, orderId: 1006, productName: 'Chili Sauce', category: 'Condiments', quantity: 1, unitPrice: 12.49 },
+      { id: 1007, orderId: 1007, productName: 'Olive Oil', category: 'Condiments', quantity: 5, unitPrice: 14.4 },
+      { id: 1008, orderId: 1008, productName: 'Orchard Apples', category: 'Produce', quantity: 7, unitPrice: 3.25 },
+      { id: 1009, orderId: 1009, productName: 'Blue Cheese', category: 'Dairy', quantity: 3, unitPrice: 12.8 },
+      { id: 1010, orderId: 1010, productName: 'Sourdough Loaf', category: 'Bakery', quantity: 2, unitPrice: 6.75 },
+      { id: 1011, orderId: 1011, productName: 'Coffee Beans', category: 'Beverages', quantity: 8, unitPrice: 18.95 },
+      { id: 1012, orderId: 1012, productName: 'Tomato Relish', category: 'Condiments', quantity: 4, unitPrice: 5.5 },
+      { id: 1013, orderId: 1013, productName: 'Maple Syrup', category: 'Pantry', quantity: 2, unitPrice: 9.4 },
+      { id: 1014, orderId: 1014, productName: 'Smoked Salmon', category: 'Seafood', quantity: 1, unitPrice: 24.99 },
+      { id: 1015, orderId: 1015, productName: 'Yogurt Cups', category: 'Dairy', quantity: 12, unitPrice: 1.2 },
+      { id: 1016, orderId: 1016, productName: 'Pasta Shells', category: 'Pantry', quantity: 6, unitPrice: 2.8 },
+      { id: 1017, orderId: 1017, productName: 'Trail Mix', category: 'Pantry', quantity: 5, unitPrice: 7.95 },
+      { id: 1018, orderId: 1018, productName: 'Citrus Basket', category: 'Produce', quantity: 3, unitPrice: 11.75 },
+      { id: 1019, orderId: 1019, productName: 'Breakfast Oats', category: 'Pantry', quantity: 10, unitPrice: 4.25 },
+      { id: 1020, orderId: 1020, productName: 'Coffee Maker', category: 'Equipment', quantity: 1, unitPrice: 1299 },
     ];
 
     this.gridBundle = new Slicker.GridBundle(
@@ -49,10 +132,12 @@ export default class Example49 {
         editable: true,
         enableCellNavigation: true,
         enableExcelCopyBuffer: true,
+        enableFiltering: true,
         autoEdit: false,
         enableSorting: false,
         defaultColumnWidth: 120,
-        gridHeight: 250,
+        gridHeight: 500,
+        gridWidth: 1100,
         externalResources: [new CalculatedColumnsPlugin()],
       },
       rows

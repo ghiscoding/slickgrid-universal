@@ -43,10 +43,19 @@ describe('Example 49 - Calculated Columns', () => {
     it('shows the expected columns and an ƒx icon on calculated headers', () => {
       cy.contains('h3', 'Example 49 - Calculated Columns').should('be.visible');
       cy.get(`${grid} .slick-header-column .slick-column-name`).should(($names) => {
-        expect($names.toArray().map((name) => name.textContent)).to.deep.equal(['Product', 'Revenue', 'Cost', 'Profit', 'Margin']);
+        expect($names.toArray().map((name) => name.textContent)).to.deep.equal([
+          'Order ID',
+          'Product Name',
+          'Category',
+          'Quantity',
+          'Unit Price',
+          'Gross Amount',
+          'Tax Amount',
+          'Total Amount',
+        ]);
       });
       cy.get(`${grid} .slick-calculated-column-header`).should(($headers) => {
-        expect($headers.toArray().map((element) => element.dataset.id)).to.deep.equal(['profit', 'margin']);
+        expect($headers.toArray().map((element) => element.dataset.id)).to.deep.equal(['grossAmount', 'taxAmount', 'totalAmount']);
         for (const element of $headers.toArray()) {
           const label = element.querySelector('.slick-column-name')!;
           expect(element.ownerDocument.defaultView!.getComputedStyle(label, '::before').maskImage).to.contain('image/svg+xml');
@@ -54,46 +63,56 @@ describe('Example 49 - Calculated Columns', () => {
       });
     });
 
-    it('evaluates Profit and the chained Margin for every row', () => {
+    it('shows all 20 orders when scrolling through the grid', () => {
+      cy.get(`${grid} .slick-vertical-scroller`).scrollTo('bottom');
+      cell(19, 1).should('have.text', 'Coffee Maker');
+      cy.get(`${grid} .slick-vertical-scroller`).scrollTo('top');
+      cell(0, 1).should('have.text', 'Chai');
+    });
+
+    it('evaluates Gross Amount, Tax Amount and the chained Total Amount', () => {
       const values = [
-        ['$400.00', '33.3%'],
-        ['$350.00', '41.2%'],
-        ['$120.00', '35.3%'],
-        ['-$15.00', '-9.4%'],
+        ['$213.06', '$31.96', '$245.02'],
+        ['$91.50', '$13.73', '$105.23'],
+        ['$90.00', '$13.50', '$103.50'],
+        ['$37.50', '$5.63', '$43.13'],
       ];
-      values.forEach(([profit, margin], row) => {
-        cell(row, 3).should('have.text', profit);
-        cell(row, 4).should('have.text', margin);
+      values.forEach(([grossAmount, taxAmount, totalAmount], row) => {
+        cell(row, 5).should('have.text', grossAmount);
+        cell(row, 6).should('have.text', taxAmount);
+        cell(row, 7).should('have.text', totalAmount);
       });
     });
 
     it('leaves calculated cells read-only while source cells can be edited', () => {
-      cell(0, 3).dblclick().find('input').should('not.exist');
-      cell(0, 3).should('have.class', 'active');
+      cell(0, 5).dblclick().find('input').should('not.exist');
+      cell(0, 5).should('have.class', 'active');
       cy.press(Cypress.Keyboard.Keys.ENTER);
-      cell(0, 3).should('not.have.class', 'editable');
-      cell(0, 4).dblclick().find('input').should('not.exist');
-      cell(0, 2).dblclick().find('input').should('be.visible').type('{esc}');
+      cell(0, 5).should('not.have.class', 'editable');
+      cell(0, 7).dblclick().find('input').should('not.exist');
+      cell(0, 3).dblclick().find('input').should('be.visible').type('{esc}');
     });
 
-    it('recalculates Profit and Margin after a source edit and preserves the other rows', () => {
-      cell(0, 2).dblclick().find('input').clear().type('900{enter}');
-      cell(0, 3).should('have.text', '$300.00');
-      cell(0, 4).should('have.text', '25%');
-      cell(1, 3).should('have.text', '$350.00');
-      cell(1, 4).should('have.text', '41.2%');
-      cell(0, 2).dblclick().find('input').clear().type('800{enter}');
+    it('recalculates all amounts after a source edit and preserves other orders', () => {
+      cell(0, 3).dblclick().find('input').clear().type('5{enter}');
+      cell(0, 5).should('have.text', '$355.10');
+      cell(0, 6).should('have.text', '$53.26');
+      cell(0, 7).should('have.text', '$408.36');
+      cell(1, 5).should('have.text', '$91.50');
+      cell(1, 7).should('have.text', '$105.23');
+      cell(0, 3).dblclick().find('input').clear().type('3{enter}');
     });
 
-    it('shows a division error for zero revenue and recovers when revenue is corrected', () => {
-      cell(0, 1).dblclick().find('input').clear().type('0{enter}');
-      cell(0, 3).should('have.text', '-$800.00');
-      cell(0, 4).should('have.text', '#DIV/0!');
-      cell(0, 1).dblclick().find('input').clear().type('1200{enter}');
-      cell(0, 4).should('have.text', '33.3%');
+    it('updates each calculated amount when the quantity is zero and restores them', () => {
+      cell(0, 3).dblclick().find('input').clear().type('0{enter}');
+      cell(0, 5).should('have.text', '$0.00');
+      cell(0, 6).should('have.text', '$0.00');
+      cell(0, 7).should('have.text', '$0.00');
+      cell(0, 3).dblclick().find('input').clear().type('3{enter}');
+      cell(0, 7).should('have.text', '$245.02');
     });
 
-    it('pastes into Cost without writing to Profit or Margin', () => {
+    it('pastes source values without writing into calculated amount fields', () => {
       let pastedRow: Record<string, unknown> | undefined;
       cy.get(grid).then(($grid) => {
         $grid[0].addEventListener(
@@ -105,42 +124,136 @@ describe('Example 49 - Calculated Columns', () => {
         );
       });
       cy.window().then(({ navigator }) => {
-        const readClipboard = cy.stub(navigator.clipboard, 'readText').resolves('900\t9999\t9999');
+        const readClipboard = cy.stub(navigator.clipboard, 'readText').resolves('5\t99\t9999\t9999\t9999');
         cy.wrap(readClipboard).as('readClipboard');
       });
-      cell(0, 2).click();
+      cell(0, 3).click();
       // SlickGrid puts keyboard focus on a zero-sized element.
       cy.focused().trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'v', ctrlKey: true, force: true });
       cy.get('@readClipboard').should('have.been.calledOnce');
-      cell(0, 3).should('have.text', '$300.00');
-      cell(0, 4).should('have.text', '25%');
+      cell(0, 3).should('have.text', '5');
+      cell(0, 4).should('have.text', '99');
+      cell(0, 5).should('have.text', '$495.00');
+      cell(0, 6).should('have.text', '$74.25');
+      cell(0, 7).should('have.text', '$569.25');
       cy.then(() => {
-        expect(Number(pastedRow?.cost)).to.equal(900);
-        expect(pastedRow).not.to.have.property('profit');
-        expect(pastedRow).not.to.have.property('margin');
+        expect(Number(pastedRow?.quantity)).to.equal(5);
+        expect(Number(pastedRow?.unitPrice)).to.equal(99);
+        expect(pastedRow).not.to.have.property('grossAmount');
+        expect(pastedRow).not.to.have.property('taxAmount');
+        expect(pastedRow).not.to.have.property('totalAmount');
       });
-      // Later tests use the original values because Cypress leaves the page running between tests.
-      cell(0, 2).dblclick().find('input').clear().type('800{enter}');
-      cell(0, 3).should('have.text', '$400.00');
-      cell(0, 4).should('have.text', '33.3%');
+      // Later tests use the original order because Cypress leaves the page running between tests.
+      cell(0, 3).dblclick().find('input').clear().type('3{enter}');
+      cell(0, 4).dblclick().find('input').clear().type('71.02{enter}');
+      cell(0, 4).should('have.text', '$71.02');
+      cell(0, 5).should('have.text', '$213.06');
+      cell(0, 7).should('have.text', '$245.02');
     });
 
     it('refreshes calculated values after a source-only paste and undo', () => {
       cy.window().then(({ navigator }) => {
-        const readClipboard = cy.stub(navigator.clipboard, 'readText').resolves('900');
+        const readClipboard = cy.stub(navigator.clipboard, 'readText').resolves('5');
         cy.wrap(readClipboard).as('readClipboard');
       });
-      cell(0, 2).click();
+      cell(0, 3).click();
       cy.focused().trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'v', ctrlKey: true, force: true });
       cy.get('@readClipboard').should('have.been.calledOnce');
-      cell(0, 2).should('have.text', '900');
-      cell(0, 3).should('have.text', '$300.00');
-      cell(0, 4).should('have.text', '25%');
+      cell(0, 3).should('have.text', '5');
+      cell(0, 5).should('have.text', '$355.10');
+      cell(0, 6).should('have.text', '$53.26');
+      cell(0, 7).should('have.text', '$408.36');
 
       cy.get('body').trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'Z', ctrlKey: true });
-      cell(0, 2).should('have.text', '$800.00');
-      cell(0, 3).should('have.text', '$400.00');
-      cell(0, 4).should('have.text', '33.3%');
+      cell(0, 3).should('have.text', '3');
+      cell(0, 5).should('have.text', '$213.06');
+      cell(0, 6).should('have.text', '$31.96');
+      cell(0, 7).should('have.text', '$245.02');
+    });
+  });
+
+  describe('header filters', () => {
+    before(visitExample);
+
+    const filterInput = (id: string) => cy.get(`${grid} .slick-headerrow-column input[data-columnid="${id}"]`);
+    const expectFirstOrderRestored = () => cell(0, 1).should('have.text', 'Chai');
+    const setGreaterThanFilter = (id: string, value: string) => {
+      const operator = filterInput(id).parents('.slick-headerrow-column').find('select');
+      operator.select('>').should('have.value', '>');
+      filterInput(id).type(value).should('have.value', value);
+    };
+
+    it('filters source rows with the Product Name text filter and restores them when cleared', () => {
+      const productNameFilter = filterInput('productName');
+      productNameFilter.type('Coffee Maker');
+      cell(0, 1).should('have.text', 'Coffee Maker');
+
+      productNameFilter.clear();
+      expectFirstOrderRestored();
+    });
+
+    it('filters source rows with the Order ID numeric filter', () => {
+      filterInput('orderId').type('1020');
+      cell(0, 0).should('have.text', '1020');
+      cell(0, 1).should('have.text', 'Coffee Maker');
+
+      filterInput('orderId').clear();
+      expectFirstOrderRestored();
+    });
+
+    it('filters Gross Amount by its computed numeric value', () => {
+      setGreaterThanFilter('grossAmount', '1000');
+      cell(0, 1).should('have.text', 'Coffee Maker');
+      cell(0, 5).should('have.text', '$1,299.00');
+
+      filterInput('grossAmount').clear();
+      expectFirstOrderRestored();
+    });
+
+    it('filters Tax Amount by its computed numeric value', () => {
+      setGreaterThanFilter('taxAmount', '100');
+      cell(0, 1).should('have.text', 'Coffee Maker');
+      cell(0, 6).should('have.text', '$194.85');
+
+      filterInput('taxAmount').clear();
+      expectFirstOrderRestored();
+    });
+
+    it('filters Total Amount by its chained calculated value', () => {
+      setGreaterThanFilter('totalAmount', '1400');
+      cell(0, 1).should('have.text', 'Coffee Maker');
+      cell(0, 7).should('have.text', '$1,493.85');
+
+      filterInput('totalAmount').clear();
+      expectFirstOrderRestored();
+    });
+
+    it('offers every order category in a multi-select filter', () => {
+      cy.get('.ms-filter.filter-category:visible').click();
+      const categoryDropdown = '[data-name="filter-category"].ms-drop';
+      const expectedCategories = ['Bakery', 'Beverages', 'Condiments', 'Dairy', 'Equipment', 'Pantry', 'Produce', 'Seafood'];
+      cy.get(categoryDropdown)
+        .find('li:visible span')
+        .should(($options) => {
+          expect($options.toArray().map((option) => option.textContent?.trim())).to.deep.equal(expectedCategories);
+        });
+      cy.get(categoryDropdown)
+        .find('li:visible span')
+        .contains(/^Bakery$/)
+        .click();
+      cy.get(categoryDropdown).contains('button:visible', /^OK$/).click();
+      cell(0, 0).should('have.text', '1010');
+      cell(0, 1).should('have.text', 'Sourdough Loaf');
+      cell(0, 2).should('have.text', 'Bakery');
+
+      // Cypress keeps the SPA route mounted between tests, so restore the filter state explicitly.
+      cy.get('.ms-filter.filter-category:visible').click();
+      cy.get(categoryDropdown)
+        .find('li:visible span')
+        .contains(/^Bakery$/)
+        .click();
+      cy.get(categoryDropdown).contains('button:visible', /^OK$/).click();
+      expectFirstOrderRestored();
     });
   });
 
@@ -148,7 +261,7 @@ describe('Example 49 - Calculated Columns', () => {
     before(visitExample);
 
     it('offers Add, Edit and Remove in a source header submenu, disabling unavailable actions', () => {
-      openMenu('cost');
+      openMenu('quantity');
       menuGroupShouldBe();
       cy.get('.slick-header-menu:visible [data-command="calculated-columns"]').should('contain.text', 'Calculated Columns').click();
       cy.get('.slick-submenu:visible [data-command="add-calculated-column"]')
@@ -168,7 +281,7 @@ describe('Example 49 - Calculated Columns', () => {
     });
 
     it('places the Calculated Columns submenu between Pinning and Resize and enables all actions on calculated columns', () => {
-      openMenu('margin');
+      openMenu('totalAmount');
       menuGroupShouldBe();
       cy.get('.slick-header-menu:visible [data-command="calculated-columns"] .slick-menu-icon').should(($icons) => {
         expect(getComputedStyle($icons[0]).maskImage).to.contain('image/svg+xml');
@@ -187,33 +300,41 @@ describe('Example 49 - Calculated Columns', () => {
     });
 
     it('focuses the title of an empty Add dialog and rejects a missing expression', () => {
-      openEditor('cost', 'add');
+      openEditor('quantity', 'add');
       cy.get(title).should('have.value', '').and('be.focused').type('Incomplete');
       cy.get(type).should('have.value', 'number');
       cy.get(expression).should('have.value', '');
       save();
       cy.get(dialog).should('be.visible');
       cy.get(expression).should('be.focused');
-      cy.get(`${grid} .slick-header-column`).should('have.length', 5);
+      cy.get(`${grid} .slick-header-column`).should('have.length', 8);
       cancel();
     });
 
     it('prefills the existing expression and display type and omits a self-reference from the Columns picker', () => {
-      openEditor('margin', 'edit');
-      cy.get(title).should('have.value', 'Margin');
-      cy.get(type).should('have.value', 'percentage');
-      cy.get(expression).should('have.value', '[profit] / [revenue]');
+      openEditor('totalAmount', 'edit');
+      cy.get(title).should('have.value', 'Total Amount');
+      cy.get(type).should('have.value', 'currency');
+      cy.get(expression).should('have.value', '[grossAmount] + [taxAmount]');
       picker('columns').find('summary').click();
       picker('columns')
         .find('button')
         .should(($buttons) => {
-          expect($buttons.toArray().map((button) => button.textContent)).to.deep.equal(['Product', 'Revenue', 'Cost', 'Profit']);
+          expect($buttons.toArray().map((button) => button.textContent)).to.deep.equal([
+            'Order ID',
+            'Product Name',
+            'Category',
+            'Quantity',
+            'Unit Price',
+            'Gross Amount',
+            'Tax Amount',
+          ]);
         });
       cancel();
     });
 
     it('keeps only one picker open and closes it with Escape while leaving the dialog open', () => {
-      openEditor('cost', 'add');
+      openEditor('quantity', 'add');
       picker('columns').find('summary').click();
       picker('columns').should('have.attr', 'open');
       picker('functions').find('summary').click();
@@ -230,7 +351,7 @@ describe('Example 49 - Calculated Columns', () => {
     });
 
     it('inserts functions, column references and operators at the caret', () => {
-      openEditor('cost', 'add');
+      openEditor('quantity', 'add');
       picker('functions').contains('button', /^SUM$/).should('not.be.visible');
       picker('functions').find('summary').click();
       picker('functions').contains('button', /^SUM$/).click();
@@ -240,26 +361,26 @@ describe('Example 49 - Calculated Columns', () => {
         .and(($input) => expect($input[0].selectionStart).to.equal(4));
       picker('columns').find('summary').click();
       picker('columns')
-        .contains('button', /^Profit$/)
+        .contains('button', /^Gross Amount$/)
         .click();
-      cy.get(expression).should('have.value', 'SUM([profit])');
+      cy.get(expression).should('have.value', 'SUM([grossAmount])');
       picker('operators').find('summary').click();
       picker('operators').contains('button', '+').click();
-      cy.get(expression).type('10').should('have.value', 'SUM([profit] + 10)');
+      cy.get(expression).type('10').should('have.value', 'SUM([grossAmount] + 10)');
       cancel();
     });
 
     it('discards edits when the dialog is closed', () => {
-      openEditor('profit', 'edit');
+      openEditor('grossAmount', 'edit');
       cy.get(title).clear().type('Discard this');
       cy.get(expression).clear().type('0');
       cy.get(type).select('number');
       cy.get(`${dialog} button[aria-label="Close"]`).click();
       cy.get(dialog).should('not.be.visible');
-      header('profit').should('contain.text', 'Profit');
-      cell(0, 3).should('have.text', '$400.00');
-      openEditor('profit', 'edit');
-      cy.get(expression).should('have.value', '[revenue] - [cost]');
+      header('grossAmount').should('contain.text', 'Gross Amount');
+      cell(0, 5).should('have.text', '$213.06');
+      openEditor('grossAmount', 'edit');
+      cy.get(expression).should('have.value', '[quantity] * [unitPrice]');
       cy.get(type).should('have.value', 'currency');
       cancel();
     });
@@ -270,54 +391,56 @@ describe('Example 49 - Calculated Columns', () => {
 
     // Each step uses the column created in the preceding test.
     it('adds a column from a source header and evaluates it for multiple rows', () => {
-      openEditor('cost', 'add');
-      cy.get(title).type('Adjusted Profit');
-      cy.get(expression).type('SUM([profit] + 10)');
+      openEditor('quantity', 'add');
+      cy.get(title).type('Order Total Estimate');
+      cy.get(expression).type('SUM([totalAmount] + 10)');
+      cy.get(type).select('currency');
       save();
       cy.get(dialog).should('not.be.visible');
-      header('calculated-1').should('have.class', 'slick-calculated-column-header').and('contain.text', 'Adjusted Profit');
-      cell(0, 5).should('have.text', '410');
-      cell(1, 5).should('have.text', '360');
+      header('calculated-1').should('have.class', 'slick-calculated-column-header').and('contain.text', 'Order Total Estimate');
+      cell(0, 8).should('have.text', '$255.02');
+      cell(1, 8).should('have.text', '$115.23');
     });
 
     it('edits the existing name, formula and display format without adding another column', () => {
       openEditor('calculated-1', 'edit');
-      cy.get(title).should('have.value', 'Adjusted Profit').clear().type('Adjusted');
-      cy.get(expression).should('have.value', 'SUM([profit] + 10)').clear().type('[profit] + 20');
+      cy.get(title).should('have.value', 'Order Total Estimate').clear().type('Adjusted');
+      cy.get(expression).should('have.value', 'SUM([totalAmount] + 10)').clear().type('[totalAmount] + 20');
       cy.get(type).select('currency');
       save();
       header('calculated-1').should('contain.text', 'Adjusted');
-      cy.get(`${grid} .slick-header-column`).should('have.length', 6);
-      cell(0, 5).should('have.text', '$420.00');
-      cell(1, 5).should('have.text', '$370.00');
+      cy.get(`${grid} .slick-header-column`).should('have.length', 9);
+      cell(0, 8).should('have.text', '$265.02');
+      cell(1, 8).should('have.text', '$125.23');
     });
 
     it('shows a missing-reference error and recovers after the expression is fixed', () => {
       openEditor('calculated-1', 'edit');
       cy.get(expression).clear().type('[unknown]');
       save();
-      cell(0, 5).should('have.text', '#REF!');
+      cell(0, 8).should('have.text', '#REF!');
       openEditor('calculated-1', 'edit');
-      cy.get(expression).clear().type('[profit] + 20');
+      cy.get(expression).clear().type('[totalAmount] + 20');
       save();
-      cell(0, 5).should('have.text', '$420.00');
+      cell(0, 8).should('have.text', '$265.02');
     });
 
     it('removes a runtime column without affecting the declared calculated columns', () => {
       openMenu('calculated-1');
       chooseCommand('remove');
       header('calculated-1').should('not.exist');
-      cy.get(`${grid} .slick-header-column`).should('have.length', 5);
-      cell(0, 3).should('have.text', '$400.00');
-      cell(0, 4).should('have.text', '33.3%');
+      cy.get(`${grid} .slick-header-column`).should('have.length', 8);
+      cell(0, 5).should('have.text', '$213.06');
+      cell(0, 7).should('have.text', '$245.02');
     });
 
     it('recalculates dependents when a referenced column is removed', () => {
-      openMenu('profit');
+      openMenu('grossAmount');
       chooseCommand('remove');
-      header('profit').should('not.exist');
-      header('margin').should('be.visible');
-      cell(0, 3).should('have.text', '#REF!');
+      header('grossAmount').should('not.exist');
+      header('taxAmount').should('be.visible');
+      cell(0, 5).should('have.text', '#REF!');
+      cell(0, 6).should('have.text', '#REF!');
     });
   });
 });

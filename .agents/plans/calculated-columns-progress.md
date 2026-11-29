@@ -24,14 +24,13 @@ Use this checklist for the rest of the feature. Mark completed items and record 
   - [x] Verify lazy `IF`, string and date values, live source edits, deep chains and cycles, and Formula Editor references to calculated columns. All 218 focused tests passed with 100% statement and line coverage for the changed implementations.
   - [x] Resolve Formula Editor formula cells as source values when Calculated Columns references them, through the registered FormulaService and without adding a package dependency or Common code. All 16 focused tests passed; the changed plugin has 100% statement and line coverage.
 - [x] Move Add, Edit, and Remove under a "Calculated Columns" Header Menu submenu between Pinning and Resize. Keep all actions visible, disable Edit/Remove on source columns, and use the header's Fx SVG for the submenu root. All 19 Example 49 Cypress tests passed; the plugin unit tests pass with 100% statement and line coverage.
-- [ ] Add Filters to vanilla example 49 but only on the column that aren't calculated columns.
-  - [ ] Can we actually filter on calculated columns? I assume we should be able to and it should be against the calculated final value. If that works, add filters to calculated columns as well.
+- [x] Expand Vanilla Example 49 to 20 sample orders with distinct Order, Product, and Amount columns. Use the default filters for Order ID and Product Name, a category multi-select from the fixture values, and numeric filters for calculated Gross, Tax, and Total Amount values through the existing FilterService.
 - [ ] Verify that the header menu is also valid for other styling themes like Fluent Theme.
+- [ ] Verify themes, dark mode, accessibility, keyboard operation, multiple grids, and lifecycle behavior with changing column definitions.
+- [ ] We also need to verify that the new feature has all the necessary Dark Mode SASS/CSS variables, we should also add Dark Mode button toggle in the new vanilla example 49.
 - [ ] Complete expression editing and validation. Decide when invalid expressions can be saved and address autocomplete, highlighting, errors, and picker keyboard behavior.
 - [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations.
 - [ ] Persist and restore definitions and order through grid state and presets. Cover rename, removal, hidden and reordered columns, and dependent references.
-- [ ] Verify themes, dark mode, accessibility, keyboard operation, multiple grids, and lifecycle behavior with changing column definitions.
-- [ ] We also need to verify that the new feature has all the necessary Dark Mode SASS/CSS variables, we should also add Dark Mode button toggle in the new vanilla example 49.
 - [ ] Verify that the header menu commands and modal dialog has all the necessary localization and translation keys necessary.
 - [ ] Port Example 49 to Angular, React, Vue, Aurelia, and Svelte. Add serial Cypress coverage for each wrapper.
 - [ ] Publish Calculated Columns documentation for Vanilla, Angular, React, Vue, Aurelia, and Svelte. Add it to each documentation index and cover installation, registration, styling, Header Menu commands, expressions and types, supported grid operations, and backend limitations.
