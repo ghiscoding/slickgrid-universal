@@ -17,7 +17,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [x] Suppress configured cell editors and clipboard paste writes for calculated columns. Keep formula editing in the Header Menu and restore caller settings on disposal. Covered by focused unit tests in `cecaeab6a`.
 - [x] Refresh displayed formulas outside a source-only paste range on paste and undo. All 9 Calculated Columns unit tests passed with 100% statement and line coverage for the plugin, including chained formulas and cleanup on disposal.
 - [ ] Run and confirm Example 49 browser regressions for double-click, Enter, and mixed paste ranges. Cover source-only paste and undo in the browser.
-- [ ] Integrate calculated values into client-side sorting and filtering. Define and document backend behavior.
+- [x] Integrate calculated values into client-side sorting and filtering. The package README documents backend field requirements. All 187 focused tests passed with 100% statement and line coverage for the changed services and plugin.
 - [ ] Integrate calculated values into grouping and aggregations.
 - [ ] Integrate calculated values into clipboard copy and text, Excel, and PDF export.
 - [ ] Audit evaluation and Formula Editor interoperability. Cover lazy `IF`, custom functions, strings, dates, missing references, cycles, deep chains, references between features, and performance during edits and data or column updates.

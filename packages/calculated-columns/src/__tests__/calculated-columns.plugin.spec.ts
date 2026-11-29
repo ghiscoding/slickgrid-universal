@@ -1,13 +1,16 @@
 import {
   Editors,
+  FilterService,
   SlickCellExternalCopyManager,
   SlickEvent,
+  SortService,
   type Column,
   type ContainerService,
   type GridOption,
   type MenuCommandItem,
   type OnBeforeEditCellEventArgs,
   type OnCellChangeEventArgs,
+  type SlickDataView,
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -76,6 +79,42 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('sorts and filters computed values through the local grid services', () => {
+    const { plugin, start, grid } = setup();
+    const [cost, profit] = grid.getColumns();
+    const originalGetter = vi.fn(() => -1);
+    profit.valueGetter = originalGetter;
+    const sort = new SortService(null!, null!, null!);
+    const filter = new FilterService(null!, null!, null!);
+    const rows = [{ cost: 50 }, { cost: 2 }, { cost: 5 }];
+    start();
+
+    expect(profit.type).toBe('number');
+    expect(cost.valueGetter).toBeUndefined();
+    const sortColumn = { columnId: profit.id, sortCol: profit, sortAsc: true };
+    expect([...rows].sort((a, b) => sort.sortComparers([sortColumn], a, b))).toEqual([rows[1], rows[2], rows[0]]);
+    const args = {
+      grid,
+      dataView: null as unknown as SlickDataView,
+      columnFilters: {
+        profit: { columnId: 'profit', columnDef: profit, type: 'number' as const, operator: '>' as const, searchTerms: ['8'] },
+      },
+    };
+    expect(rows.filter((item) => filter.customLocalFilter(item, args))).toEqual([rows[0], rows[2]]);
+
+    profit.queryField = 'other.rank';
+    const first = { cost: 50, other: { rank: 1 } };
+    const second = { cost: 2, other: { rank: 9 } };
+    expect(sort.sortComparer(sortColumn, first, second)).toBeLessThan(0);
+    expect(filter.customLocalFilter(first, args)).toBe(false);
+    expect(filter.customLocalFilter(second, args)).toBe(true);
+
+    plugin.dispose();
+    expect(profit.valueGetter).toBe(originalGetter);
+    expect(profit.type).toBeUndefined();
+    expect(rows.every((item) => !Object.hasOwn(item, 'profit'))).toBe(true);
+  });
+
   it('refreshes calculated cells outside a source-only paste range on paste and undo', () => {
     const { plugin, start, grid, options, updateCell } = setup();
     const item = { cost: 5 };

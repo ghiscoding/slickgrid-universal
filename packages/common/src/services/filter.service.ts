@@ -505,12 +505,12 @@ export class FilterService {
       queryFieldName = columnDef.queryFieldNameGetterFn(item);
     }
     const fieldType = columnDef.filter?.type ?? columnDef.type ?? 'string';
-    let cellValue = item[queryFieldName];
-
-    // when item is a complex object (dot "." notation), we need to filter the value contained in the object tree
-    if (queryFieldName?.indexOf('.') >= 0) {
-      cellValue = getDescendantProperty(item, queryFieldName);
-    }
+    let cellValue =
+      columnDef.valueGetter && queryFieldName === columnDef.field
+        ? columnDef.valueGetter(item, columnDef)
+        : queryFieldName?.indexOf('.') >= 0
+          ? getDescendantProperty(item, queryFieldName)
+          : item[queryFieldName];
 
     const operator = columnFilter.operator;
     const searchValues = columnFilter.searchTerms || [];
