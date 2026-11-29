@@ -221,6 +221,13 @@ describe('CalculatedColumnsPlugin', () => {
       { id: 'profit', calculatedExpression: '[cost] * 2', calculatedType: 'currency' },
       { id: 'margin', calculatedExpression: '[profit] / 100', calculatedType: 'percentage' },
     ]);
+    plugin.openCalculatedColumnDialog('profit');
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = '<b>Profit</b>';
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * 4';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    const savedState = plugin.getGridState();
+    expect(savedState.find(({ id }) => id === 'profit')?.name).toBe('<b>Profit</b>');
     plugin.dispose();
 
     const columns = [
@@ -231,15 +238,15 @@ describe('CalculatedColumnsPlugin', () => {
     restoredPlugin.create(columns, {
       presets: {
         extensions: {
-          CalculatedColumnsPlugin: [
-            { id: 'profit', field: 'profit', name: 'Profit', calculatedExpression: '[cost] * 4', calculatedType: 'currency' },
-            { id: 'margin', field: 'margin', name: 'Margin', calculatedExpression: '[profit] / 100' },
-          ],
+          CalculatedColumnsPlugin: savedState,
         },
       },
     });
     expect(columns.map(({ id }) => id)).toEqual(['cost', 'profit', 'margin']);
     expect((columns[1] as TestColumn).calculatedExpression).toBe('[cost] * 4');
+    expect((columns[1].name as HTMLElement).textContent).toBe('<b>Profit</b>');
+    expect((columns[1].name as HTMLElement).querySelector('b')).toBeNull();
+    expect((columns[1].name as HTMLElement).innerHTML).toBe('&lt;b&gt;Profit&lt;/b&gt;');
     restoredPlugin.create(columns, { presets: {} });
     expect(columns).toHaveLength(3);
   });

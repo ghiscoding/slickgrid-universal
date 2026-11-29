@@ -53,6 +53,12 @@ function getColumnLabel(column: Pick<Column, 'id' | 'name'>): string {
   return (typeof column.name === 'string' ? column.name : column.name?.textContent) || String(column.id);
 }
 
+function createColumnLabel(text: string): HTMLSpanElement {
+  const label = document.createElement('span');
+  label.textContent = text;
+  return label;
+}
+
 function createCalculatedFormatter(
   type: CalculatedColumnType,
   column: Pick<CalculatedColumn, 'calculatedLocale' | 'calculatedCurrency'>
@@ -137,7 +143,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     for (const saved of savedDefinitions) {
       if (saved && saved.id != null && saved.calculatedExpression !== undefined) {
         const existing = byId.get(String(saved.id));
-        const restored = { ...existing, ...saved };
+        const restored = {
+          ...existing,
+          ...saved,
+          name:
+            typeof saved.name === 'string'
+              ? createColumnLabel(saved.name)
+              : (saved.name ?? existing?.name ?? createColumnLabel(String(saved.id))),
+        };
         if (existing) {
           columns.splice(columns.indexOf(existing), 1, restored);
         } else {
@@ -726,10 +739,8 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     }
     this.clearExpressionError();
 
-    const headerName = document.createElement('span');
-    headerName.textContent = name;
     const updates = {
-      name: headerName,
+      name: createColumnLabel(name),
       calculatedExpression,
       calculatedType,
       formatter: createCalculatedFormatter(calculatedType, existingColumn ?? {}),
