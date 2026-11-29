@@ -13,7 +13,12 @@ import {
   type SlickDataView,
   type SlickGrid,
 } from '@slickgrid-universal/common';
-import { createFormulaFunctionRegistry } from '@slickgrid-universal/formula-engine';
+import {
+  createFormulaFunctionRegistry,
+  evaluateFormulaWithParser,
+  isFormulaErrorCode,
+  transformFormulaOutsideQuotedStrings,
+} from '@slickgrid-universal/formula-engine';
 import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
 import { createCalculatedColumnValueExtractor, type CalculatedColumnDefinition, type CalculatedColumnType } from './calculated-columns.js';
@@ -39,6 +44,7 @@ const headerNoIconClass = 'slick-calculated-column-header-no-icon';
 const headerIconColorProperty = '--slick-calculated-column-header-icon-color';
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const percentage = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+const formulaFunctions = createFormulaFunctionRegistry(new Map());
 
 const formatters: Record<CalculatedColumnType, Formatter | undefined> = {
   number: undefined,
@@ -50,8 +56,18 @@ const formatters: Record<CalculatedColumnType, Formatter | undefined> = {
     return text;
   },
 };
-const functions = [...createFormulaFunctionRegistry(new Map()).keys()].sort();
+const functions = [...formulaFunctions.keys()].sort();
 const operators = ['+', '-', '*', '/', '^', '&', '%', '=', '<>', '<', '<=', '>', '>='];
+
+function isExpressionSyntaxValid(expression: string): boolean {
+  const normalizedExpression = transformFormulaOutsideQuotedStrings(expression, (segment) =>
+    segment
+      .replace(/\[[^\[\]]+\]/g, ' 1 ')
+      .replace(/<>/g, '!=')
+      .replace(/(?<![<>=!])=(?!=)/g, '==')
+  );
+  return !isFormulaErrorCode(evaluateFormulaWithParser(normalizedExpression, formulaFunctions, { syntaxOnly: true }));
+}
 
 export class CalculatedColumnsPlugin implements ExternalResource {
   readonly pluginName = 'CalculatedColumnsPlugin';
@@ -69,6 +85,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _nameInput!: HTMLInputElement;
   protected _typeInput!: HTMLSelectElement;
   protected _expressionInput!: HTMLTextAreaElement;
+  protected _expressionError!: HTMLParagraphElement;
   protected _editingColumnId?: string | number;
   protected _nextColumnId = 1;
   protected _pendingGroupRefresh?: () => void;
@@ -356,10 +373,12 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._nameInput = dialog.querySelector<HTMLInputElement>('[name="columnName"]')!;
     this._typeInput = dialog.querySelector<HTMLSelectElement>('[name="columnType"]')!;
     this._expressionInput = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    this._expressionError = dialog.querySelector<HTMLParagraphElement>('[data-expression-error]')!;
     this._bindingEventService.bind(dialog.querySelector('form')!, 'submit', (event) => {
       event.preventDefault();
       this.saveCalculatedColumn();
     });
+    this._bindingEventService.bind(this._expressionInput, 'input', () => this.clearExpressionError());
     this._bindingEventService.bind(dialog, 'keydown', (event) => {
       const picker = dialog.querySelector<HTMLDetailsElement>('details[open]');
       if ((event as KeyboardEvent).key === 'Escape' && picker) {
@@ -391,6 +410,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._nameInput.value = (typeof name === 'string' ? name : name?.textContent) ?? '';
     this._typeInput.value = column?.calculatedType ?? 'number';
     this._expressionInput.value = column?.calculatedExpression ?? '';
+    this.clearExpressionError();
     this._bindingEventService.unbindAll('expression-picker');
     this.renderExpressionPicker(
       dialog,
@@ -458,6 +478,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       (name ? this._expressionInput : this._nameInput).focus();
       return;
     }
+    if (!isExpressionSyntaxValid(calculatedExpression)) {
+      this._expressionError.textContent = 'Check the expression syntax.';
+      this._expressionError.hidden = false;
+      this._expressionInput.setAttribute('aria-invalid', 'true');
+      this._expressionInput.focus();
+      return;
+    }
+    this.clearExpressionError();
 
     const headerName = document.createElement('span');
     headerName.textContent = name;
@@ -483,6 +511,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       );
     }
     this._dialog?.close();
+  }
+
+  protected clearExpressionError(): void {
+    if (this._expressionError) {
+      this._expressionError.textContent = '';
+      this._expressionError.hidden = true;
+      this._expressionInput.setAttribute('aria-invalid', 'false');
+    }
   }
 
   protected removeCalculatedColumn(columnId: string | number): void {

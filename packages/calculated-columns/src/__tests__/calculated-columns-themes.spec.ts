@@ -126,6 +126,10 @@ describe.each(themeVariants)('Calculated Columns %s theme styling', (theme) => {
     expect(declaration(css, `${dialog} .slick-calculated-column-field :is(input,select,textarea)`, 'background')).toBe(
       'var(--slick-form-control-bg-color, var(--slick-calculated-column-surface))'
     );
+    expect(declaration(css, `${dialog} .slick-calculated-column-expression-error`, 'color')).toBe('var(--color-danger,#dc3545)');
+    expect(declaration(css, `${dialog} .slick-calculated-column-field textarea[aria-invalid=true]`, 'border-color')).toBe(
+      'var(--color-danger,#dc3545)'
+    );
     expect(declaration(css, `${dialog} :is(input,select,textarea,button,summary):focus-visible`, 'outline')).toBe(
       '2px solid var(--slick-calculated-column-accent)'
     );

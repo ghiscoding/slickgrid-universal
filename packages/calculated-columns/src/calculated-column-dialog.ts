@@ -36,9 +36,12 @@ export function createCalculatedColumnDialog(): HTMLDialogElement {
         rows="4"
         spellcheck="false"
         placeholder="[revenue] - [cost]"
+        aria-invalid="false"
+        aria-describedby="${prefix}-expression-error"
         required
       ></textarea>
     </div>
+    <p id="${prefix}-expression-error" class="slick-calculated-column-expression-error" data-expression-error hidden aria-live="polite" aria-atomic="true"></p>
     <div class="slick-calculated-column-pickers" role="group" aria-label="Insert into expression">
       <span>Insert</span>
       <details name="calculated-expression-picker" data-expression-picker="columns">

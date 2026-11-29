@@ -504,6 +504,39 @@ describe('CalculatedColumnsPlugin', () => {
     expect(dialog.isConnected).toBe(false);
   });
 
+  it('rejects invalid expression syntax, reports it accessibly, and accepts a correction', () => {
+    const { plugin, start, grid, run, options } = setup({}, true);
+    start();
+    run('profit', 'edit-calculated-column');
+    const dialog = document.querySelector<HTMLDialogElement>('dialog')!;
+    const expression = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    const error = dialog.querySelector<HTMLParagraphElement>('[data-expression-error]')!;
+    const submit = () => dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    expression.value = '[cost] +';
+    submit();
+    expect(dialog.open).toBe(true);
+    expect(expression.getAttribute('aria-invalid')).toBe('true');
+    expect(error.hidden).toBe(false);
+    expect(error.textContent).toBe('Check the expression syntax.');
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, grid.getColumns()[1])).toBe(10);
+
+    expression.value = '[cost][profit]';
+    submit();
+    expect(dialog.open).toBe(true);
+    expect(expression.getAttribute('aria-invalid')).toBe('true');
+    expect(error.hidden).toBe(false);
+
+    expression.value = '[cost] * 3';
+    expression.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(expression.getAttribute('aria-invalid')).toBe('false');
+    expect(error.hidden).toBe(true);
+    submit();
+    expect(dialog.open).toBe(false);
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, grid.getColumns()[1])).toBe(15);
+    plugin.dispose();
+  });
+
   it('applies column commands through the core grid when no wrapper service is registered', () => {
     const { plugin, start, grid, run, setColumns } = setup();
     start();

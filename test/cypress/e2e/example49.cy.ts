@@ -85,9 +85,11 @@ describe('Example 49 - Calculated Columns', () => {
     });
 
     it('shows all 20 orders when scrolling through the grid', () => {
-      cy.get(`${grid} .slick-vertical-scroller`).scrollTo('bottom');
+      const verticalScroller = `${grid} .slick-vertical-scroller`;
+      cy.get(verticalScroller).scrollTo('0%', '100%').trigger('scroll');
+      cy.get(verticalScroller).should(($scroller) => expect($scroller[0].scrollTop).to.be.greaterThan(0));
       cell(19, 1).should('have.text', 'Coffee Maker');
-      cy.get(`${grid} .slick-vertical-scroller`).scrollTo('top');
+      cy.get(verticalScroller).scrollTo('top').trigger('scroll');
       cell(0, 1).should('have.text', 'Chai');
     });
 
@@ -392,6 +394,29 @@ describe('Example 49 - Calculated Columns', () => {
       cancel();
     });
 
+    it('rejects invalid expression syntax and saves after the expression is corrected', () => {
+      openEditor('grossAmount', 'edit');
+      cy.get(expression).clear().type('[quantity] +');
+      save();
+      cy.get(dialog).should('be.visible');
+      cy.get(expression).should('have.attr', 'aria-invalid', 'true');
+      cy.get(`${dialog} [data-expression-error]`).should('be.visible').and('contain.text', 'syntax');
+      cell(0, 5).should('have.text', '$213.06');
+
+      cy.get(expression).clear().type('[quantity][unitPrice]');
+      save();
+      cy.get(expression).should('have.attr', 'aria-invalid', 'true');
+      cy.get(`${dialog} [data-expression-error]`).should('be.visible');
+      cell(0, 5).should('have.text', '$213.06');
+
+      cy.get(expression).clear().type('[quantity] * [unitPrice]');
+      cy.get(expression).should('have.attr', 'aria-invalid', 'false');
+      cy.get(`${dialog} [data-expression-error]`).should('not.be.visible');
+      save();
+      cy.get(dialog).should('not.be.visible');
+      cell(0, 5).should('have.text', '$213.06');
+    });
+
     it('prefills the existing expression and display type and omits a self-reference from the Columns picker', () => {
       openEditor('totalAmount', 'edit');
       cy.get(title).should('have.value', 'Total Amount');
@@ -507,22 +532,38 @@ describe('Example 49 - Calculated Columns', () => {
       cell(0, 9).should('have.text', '$265.02');
     });
 
-    it('removes a runtime column without affecting the declared calculated columns', () => {
+    it('adds a runtime calculated column that depends on another runtime column', () => {
+      openEditor('quantity', 'add');
+      cy.get(title).type('Dependent Estimate');
+      cy.get(expression).type('[calculated-1] + 10');
+      cy.get(type).select('currency');
+      save();
+      header('calculated-2').should('have.class', 'slick-calculated-column-header').and('contain.text', 'Dependent Estimate');
+      cy.get(`${grid} .slick-header-column`).should('have.length', 11);
+      cell(0, 10).should('have.text', '$275.02');
+      cell(1, 10).should('have.text', '$135.23');
+    });
+
+    it('shows reference errors when a runtime dependency is removed and leaves declared columns intact', () => {
       openMenu('calculated-1');
       chooseCommand('remove');
       header('calculated-1').should('not.exist');
+      header('calculated-2').should('be.visible');
+      cell(0, 9).should('have.text', '#REF!');
+      cy.get(`${grid} .slick-header-column`).should('have.length', 10);
+      cell(0, 5).should('have.text', '$213.06');
+      cell(0, 6).should('have.text', '$31.96');
+      cell(0, 7).should('have.text', '$245.02');
+      cell(0, 8).should('have.text', 'Over Budget');
+
+      openMenu('calculated-2');
+      chooseCommand('remove');
+      header('calculated-2').should('not.exist');
       cy.get(`${grid} .slick-header-column`).should('have.length', 9);
       cell(0, 5).should('have.text', '$213.06');
+      cell(0, 6).should('have.text', '$31.96');
       cell(0, 7).should('have.text', '$245.02');
-    });
-
-    it('recalculates dependents when a referenced column is removed', () => {
-      openMenu('grossAmount');
-      chooseCommand('remove');
-      header('grossAmount').should('not.exist');
-      header('taxAmount').should('be.visible');
-      cell(0, 5).should('have.text', '#REF!');
-      cell(0, 6).should('have.text', '#REF!');
+      cell(0, 8).should('have.text', 'Over Budget');
     });
   });
 });

@@ -119,6 +119,16 @@ $calculated-column-fx-mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.
     }
   }
 
+  .slick-calculated-column-expression-error {
+    margin: -0.5rem 0 0;
+    color: var(--color-danger, #dc3545);
+    font-size: 0.875em;
+  }
+
+  .slick-calculated-column-field textarea[aria-invalid='true'] {
+    border-color: var(--color-danger, #dc3545);
+  }
+
   :is(input, select, textarea, button, summary):focus-visible {
     outline: 2px solid var(--slick-calculated-column-accent);
     outline-offset: 1px;
