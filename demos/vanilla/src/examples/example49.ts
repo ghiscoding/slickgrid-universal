@@ -124,13 +124,31 @@ export default class Example49 {
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
         groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
+        formatter: (_row, _cell, value) => {
+          const formattedValue = document.createElement('span');
+          formattedValue.className = 'example49-total-amount-value';
+          if (typeof value === 'number' && value > 200) {
+            formattedValue.classList.add('example49-total-amount-value--high');
+          }
+          formattedValue.textContent = typeof value === 'number' ? currency.format(value) : String(value ?? '');
+          return formattedValue;
+        },
         calculatedHeaderRenderer: ({ column }) => {
           const label = document.createElement('span');
           label.className = 'example49-total-amount-title';
-          label.style.color = 'var(--slick-primary-color, #d97706)';
+          label.style.color = 'MediumSeaGreen';
           label.textContent = typeof column.name === 'string' ? column.name : (column.name?.textContent ?? String(column.id));
           return label;
         },
+      },
+      {
+        id: 'budgetStatus',
+        name: 'Budget Status',
+        field: 'budgetStatus',
+        calculatedExpression: 'IF([totalAmount] > 200, "Over Budget", "Within Budget")',
+        calculatedType: 'text',
+        width: 155,
+        filterable: true,
       },
     ];
     const rows: OrderRow[] = [
@@ -171,7 +189,6 @@ export default class Example49 {
         enableSorting: false,
         defaultColumnWidth: 120,
         gridHeight: 500,
-        gridWidth: 1100,
         externalResources: [this.calculatedColumnsPlugin, this.formulaService],
       },
       rows

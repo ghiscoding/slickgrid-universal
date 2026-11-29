@@ -10,6 +10,14 @@
   gap: 0.5rem;
 }
 
+.example49-total-amount-value {
+  font-weight: 700;
+}
+
+.example49-total-amount-value--high {
+  color: var(--color-alt-warning, #d97706);
+}
+
 @media (max-width: 700px) {
   .example49-controls {
     flex-wrap: wrap;

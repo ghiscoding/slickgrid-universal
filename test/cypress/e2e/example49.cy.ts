@@ -64,17 +64,23 @@ describe('Example 49 - Calculated Columns', () => {
           'Gross Amount',
           'Tax Amount',
           'Total Amount',
+          'Budget Status',
         ]);
       });
       cy.get(`${grid} .slick-calculated-column-header`).should(($headers) => {
-        expect($headers.toArray().map((element) => element.dataset.id)).to.deep.equal(['grossAmount', 'taxAmount', 'totalAmount']);
+        expect($headers.toArray().map((element) => element.dataset.id)).to.deep.equal([
+          'grossAmount',
+          'taxAmount',
+          'totalAmount',
+          'budgetStatus',
+        ]);
         for (const element of $headers.toArray()) {
           const label = element.querySelector('.slick-column-name')!;
           expect(element.ownerDocument.defaultView!.getComputedStyle(label, '::before').maskImage).to.contain('image/svg+xml');
         }
         const totalAmountLabel = $headers.toArray()[2].querySelector('.example49-total-amount-title');
         expect(totalAmountLabel?.textContent).to.equal('Total Amount');
-        expect((totalAmountLabel as HTMLElement).style.color).to.contain('--slick-primary-color');
+        expect((totalAmountLabel as HTMLElement).style.color.toLowerCase()).to.equal('mediumseagreen');
       });
     });
 
@@ -139,6 +145,24 @@ describe('Example 49 - Calculated Columns', () => {
         cell(row, 6).should('have.text', taxAmount);
         cell(row, 7).should('have.text', totalAmount);
       });
+    });
+
+    it('bolds Total Amount and highlights values over $200', () => {
+      cell(0, 7)
+        .find('.example49-total-amount-value')
+        .should('have.text', '$245.02')
+        .and('have.css', 'font-weight', '700')
+        .and('have.class', 'example49-total-amount-value--high');
+      cell(1, 7)
+        .find('.example49-total-amount-value')
+        .should('have.text', '$105.23')
+        .and('have.css', 'font-weight', '700')
+        .and('not.have.class', 'example49-total-amount-value--high');
+    });
+
+    it('uses IF to show whether each order is over budget', () => {
+      cell(0, 8).should('have.text', 'Over Budget');
+      cell(1, 8).should('have.text', 'Within Budget');
     });
 
     it('leaves calculated cells read-only while source cells can be edited', () => {
@@ -364,7 +388,7 @@ describe('Example 49 - Calculated Columns', () => {
       save();
       cy.get(dialog).should('be.visible');
       cy.get(expression).should('be.focused');
-      cy.get(`${grid} .slick-header-column`).should('have.length', 8);
+      cy.get(`${grid} .slick-header-column`).should('have.length', 9);
       cancel();
     });
 
@@ -385,6 +409,7 @@ describe('Example 49 - Calculated Columns', () => {
             'Unit Price',
             'Gross Amount',
             'Tax Amount',
+            'Budget Status',
           ]);
         });
       cancel();
@@ -455,8 +480,8 @@ describe('Example 49 - Calculated Columns', () => {
       save();
       cy.get(dialog).should('not.be.visible');
       header('calculated-1').should('have.class', 'slick-calculated-column-header').and('contain.text', 'Order Total Estimate');
-      cell(0, 8).should('have.text', '$255.02');
-      cell(1, 8).should('have.text', '$115.23');
+      cell(0, 9).should('have.text', '$255.02');
+      cell(1, 9).should('have.text', '$115.23');
     });
 
     it('edits the existing name, formula and display format without adding another column', () => {
@@ -466,27 +491,27 @@ describe('Example 49 - Calculated Columns', () => {
       cy.get(type).select('currency');
       save();
       header('calculated-1').should('contain.text', 'Adjusted');
-      cy.get(`${grid} .slick-header-column`).should('have.length', 9);
-      cell(0, 8).should('have.text', '$265.02');
-      cell(1, 8).should('have.text', '$125.23');
+      cy.get(`${grid} .slick-header-column`).should('have.length', 10);
+      cell(0, 9).should('have.text', '$265.02');
+      cell(1, 9).should('have.text', '$125.23');
     });
 
     it('shows a missing-reference error and recovers after the expression is fixed', () => {
       openEditor('calculated-1', 'edit');
       cy.get(expression).clear().type('[unknown]');
       save();
-      cell(0, 8).should('have.text', '#REF!');
+      cell(0, 9).should('have.text', '#REF!');
       openEditor('calculated-1', 'edit');
       cy.get(expression).clear().type('[totalAmount] + 20');
       save();
-      cell(0, 8).should('have.text', '$265.02');
+      cell(0, 9).should('have.text', '$265.02');
     });
 
     it('removes a runtime column without affecting the declared calculated columns', () => {
       openMenu('calculated-1');
       chooseCommand('remove');
       header('calculated-1').should('not.exist');
-      cy.get(`${grid} .slick-header-column`).should('have.length', 8);
+      cy.get(`${grid} .slick-header-column`).should('have.length', 9);
       cell(0, 5).should('have.text', '$213.06');
       cell(0, 7).should('have.text', '$245.02');
     });

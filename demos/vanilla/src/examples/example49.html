@@ -19,8 +19,9 @@
 
 <p class="content">
   Explore 20 sample orders. Gross Amount (<code>[quantity] * [unitPrice]</code>), Tax Amount (<code>[grossAmount] * TAX_RATE()</code>), and
-  Total Amount (<code>[grossAmount] + [taxAmount]</code>) recalculate from each row's source values. Tax Amount uses the rate below through
-  a FormulaService custom function. Use the header filters to narrow rows by source or calculated values, and the calculated columns' Header
+  Total Amount (<code>[grossAmount] + [taxAmount]</code>) recalculate from each row's source values. Budget Status uses
+  <code>IF([totalAmount] &gt; 200, "Over Budget", "Within Budget")</code> to classify each order. Tax Amount uses the rate below through a
+  FormulaService custom function. Use the header filters to narrow rows by source or calculated values, and the calculated columns' Header
   Menu commands to add, edit, or remove calculated columns.
 </p>
 

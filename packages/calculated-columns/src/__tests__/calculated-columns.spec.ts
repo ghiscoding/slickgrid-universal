@@ -70,6 +70,17 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getSourceValue).toHaveBeenCalledOnce();
   });
 
+  it('evaluates IF conditions with comparisons against other calculated columns', () => {
+    const revenue = { id: 'revenue' };
+    const profit = { id: 'profit' };
+    const margin = { id: 'margin', calculatedExpression: '[profit] / [revenue]' };
+    const health = { id: 'health', calculatedExpression: 'IF([margin] >= 0.25, "Healthy", "Review")' };
+    const getValue = createCalculatedColumnValueExtractor([revenue, profit, margin, health]);
+
+    expect(getValue({ revenue: 100, profit: 30 }, health)).toBe('Healthy');
+    expect(getValue({ revenue: 100, profit: 20 }, health)).toBe('Review');
+  });
+
   it('allows Formula Editor custom functions to override built-in functions', () => {
     const customIf = vi.fn(() => 'custom');
     let useCustomIf = true;
