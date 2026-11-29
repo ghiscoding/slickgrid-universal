@@ -30,16 +30,19 @@ export function createCalculatedColumnDialog(): HTMLDialogElement {
     </div>
     <div class="slick-calculated-column-field">
       <label for="${prefix}-expression">Expression</label>
-      <textarea
-        id="${prefix}-expression"
-        name="expression"
-        rows="4"
-        spellcheck="false"
-        placeholder="[revenue] - [cost]"
-        aria-invalid="false"
-        aria-describedby="${prefix}-expression-error"
-        required
-      ></textarea>
+      <div class="slick-calculated-column-expression-input">
+        <div class="slick-calculated-column-expression-mirror" data-expression-mirror aria-hidden="true"></div>
+        <textarea
+          id="${prefix}-expression"
+          name="expression"
+          rows="4"
+          spellcheck="false"
+          placeholder="[revenue] - [cost]"
+          aria-invalid="false"
+          aria-describedby="${prefix}-expression-error"
+          required
+        ></textarea>
+      </div>
     </div>
     <p id="${prefix}-expression-error" class="slick-calculated-column-expression-error" data-expression-error hidden aria-live="polite" aria-atomic="true"></p>
     <div class="slick-calculated-column-pickers" role="group" aria-label="Insert into expression">

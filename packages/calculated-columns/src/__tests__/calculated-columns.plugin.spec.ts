@@ -439,6 +439,23 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('renders header content from a renderer result object', () => {
+    const { plugin, start, grid, onHeaderCellRendered } = setup();
+    const [, profit] = grid.getColumns() as TestColumn[];
+    profit.calculatedHeaderRenderer = () => ({ content: 'Rendered Profit' });
+    start();
+
+    const header = document.createElement('div');
+    const label = document.createElement('span');
+    label.className = 'slick-column-name';
+    label.textContent = 'Original title';
+    header.appendChild(label);
+    onHeaderCellRendered.notify({ node: header, column: profit });
+
+    expect(label.textContent).toBe('Rendered Profit');
+    plugin.dispose();
+  });
+
   it('opens its own dialog and adds, edits, and removes columns', async () => {
     const { plugin, start, grid, run, renderColumnHeaders, options, editorLock } = setup({ darkMode: true }, true);
     start();
@@ -534,6 +551,33 @@ describe('CalculatedColumnsPlugin', () => {
     submit();
     expect(dialog.open).toBe(false);
     expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, grid.getColumns()[1])).toBe(15);
+    plugin.dispose();
+  });
+
+  it('highlights column references and operators without styling references inside quoted text', () => {
+    const { plugin, start, run } = setup({}, true);
+    start();
+    run('profit', 'edit-calculated-column');
+    const dialog = document.querySelector<HTMLDialogElement>('dialog')!;
+    const expression = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    const mirror = dialog.querySelector<HTMLDivElement>('[data-expression-mirror]')!;
+
+    expression.value = '[cost] + "literal [profit]" / 2';
+    expression.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(mirror.getAttribute('aria-hidden')).toBe('true');
+    expect(mirror.textContent).toBe(expression.value);
+    expect([...mirror.querySelectorAll('.slick-calculated-column-token-reference')].map((token) => token.textContent)).toEqual(['[cost]']);
+    expect([...mirror.querySelectorAll('.slick-calculated-column-token-operator')].map((token) => token.textContent)).toEqual(['+', '/']);
+
+    expression.scrollTop = 12;
+    expression.scrollLeft = 6;
+    expression.dispatchEvent(new Event('scroll'));
+    expect(mirror.scrollTop).toBe(12);
+    expect(mirror.scrollLeft).toBe(6);
+
+    (plugin as any)._expressionMirror = undefined;
+    expect(() => (plugin as any).renderExpressionMirror()).not.toThrow();
     plugin.dispose();
   });
 

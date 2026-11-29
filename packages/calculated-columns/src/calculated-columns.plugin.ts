@@ -17,6 +17,7 @@ import {
   createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
   isFormulaErrorCode,
+  skipFormulaString,
   transformFormulaOutsideQuotedStrings,
 } from '@slickgrid-universal/formula-engine';
 import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
@@ -62,7 +63,7 @@ const operators = ['+', '-', '*', '/', '^', '&', '%', '=', '<>', '<', '<=', '>',
 function isExpressionSyntaxValid(expression: string): boolean {
   const normalizedExpression = transformFormulaOutsideQuotedStrings(expression, (segment) =>
     segment
-      .replace(/\[[^\[\]]+\]/g, ' 1 ')
+      .replace(/\[(?:(?!\[|\])[\s\S])+\]/g, ' 1 ')
       .replace(/<>/g, '!=')
       .replace(/(?<![<>=!])=(?!=)/g, '==')
   );
@@ -85,6 +86,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _nameInput!: HTMLInputElement;
   protected _typeInput!: HTMLSelectElement;
   protected _expressionInput!: HTMLTextAreaElement;
+  protected _expressionMirror!: HTMLDivElement;
   protected _expressionError!: HTMLParagraphElement;
   protected _editingColumnId?: string | number;
   protected _nextColumnId = 1;
@@ -373,12 +375,17 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._nameInput = dialog.querySelector<HTMLInputElement>('[name="columnName"]')!;
     this._typeInput = dialog.querySelector<HTMLSelectElement>('[name="columnType"]')!;
     this._expressionInput = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    this._expressionMirror = dialog.querySelector<HTMLDivElement>('[data-expression-mirror]')!;
     this._expressionError = dialog.querySelector<HTMLParagraphElement>('[data-expression-error]')!;
     this._bindingEventService.bind(dialog.querySelector('form')!, 'submit', (event) => {
       event.preventDefault();
       this.saveCalculatedColumn();
     });
-    this._bindingEventService.bind(this._expressionInput, 'input', () => this.clearExpressionError());
+    this._bindingEventService.bind(this._expressionInput, 'input', () => {
+      this.renderExpressionMirror();
+      this.clearExpressionError();
+    });
+    this._bindingEventService.bind(this._expressionInput, 'scroll', () => this.syncExpressionMirrorScroll());
     this._bindingEventService.bind(dialog, 'keydown', (event) => {
       const picker = dialog.querySelector<HTMLDetailsElement>('details[open]');
       if ((event as KeyboardEvent).key === 'Escape' && picker) {
@@ -410,6 +417,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._nameInput.value = (typeof name === 'string' ? name : name?.textContent) ?? '';
     this._typeInput.value = column?.calculatedType ?? 'number';
     this._expressionInput.value = column?.calculatedExpression ?? '';
+    this.renderExpressionMirror();
     this.clearExpressionError();
     this._bindingEventService.unbindAll('expression-picker');
     this.renderExpressionPicker(
@@ -456,6 +464,8 @@ export class CalculatedColumnsPlugin implements ExternalResource {
           const input = this._expressionInput;
           const start = input.selectionStart;
           input.setRangeText(token, start, input.selectionEnd, 'end');
+          this.renderExpressionMirror();
+          this.clearExpressionError();
           picker.open = false;
           input.focus();
           const caret = start + token.length + caretOffset;
@@ -518,6 +528,72 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       this._expressionError.textContent = '';
       this._expressionError.hidden = true;
       this._expressionInput.setAttribute('aria-invalid', 'false');
+    }
+  }
+
+  protected renderExpressionMirror(): void {
+    const input = this._expressionInput;
+    const mirror = this._expressionMirror;
+    if (!input || !mirror) {
+      return;
+    }
+
+    const expression = input.value;
+    const fragment = document.createDocumentFragment();
+    let textStart = 0;
+
+    const appendText = (end: number) => {
+      if (end > textStart) {
+        fragment.appendChild(document.createTextNode(expression.slice(textStart, end)));
+      }
+    };
+
+    for (let index = 0; index < expression.length;) {
+      const character = expression[index];
+      if (character === '"' || character === "'") {
+        const stringEnd = skipFormulaString(expression, index);
+        index = stringEnd < 0 ? expression.length : stringEnd;
+        continue;
+      }
+
+      let token: string | undefined;
+      let className: string | undefined;
+      if (character === '[') {
+        const closingIndex = expression.indexOf(']', index + 1);
+        if (closingIndex > index + 1 && !expression.slice(index + 1, closingIndex).includes('[')) {
+          token = expression.slice(index, closingIndex + 1);
+          className = 'slick-calculated-column-token-reference';
+        }
+      } else {
+        const operator = expression.slice(index).match(/^(?:<>|<=|>=|!=|==|[+\-*/^&%=<>])/);
+        if (operator) {
+          token = operator[0];
+          className = 'slick-calculated-column-token-operator';
+        }
+      }
+
+      if (token && className) {
+        appendText(index);
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = token;
+        fragment.appendChild(span);
+        index += token.length;
+        textStart = index;
+      } else {
+        index++;
+      }
+    }
+
+    appendText(expression.length);
+    mirror.replaceChildren(fragment);
+    this.syncExpressionMirrorScroll();
+  }
+
+  protected syncExpressionMirrorScroll(): void {
+    if (this._expressionMirror && this._expressionInput) {
+      this._expressionMirror.scrollTop = this._expressionInput.scrollTop;
+      this._expressionMirror.scrollLeft = this._expressionInput.scrollLeft;
     }
   }
 

@@ -119,6 +119,43 @@ $calculated-column-fx-mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.
     }
   }
 
+  .slick-calculated-column-expression-input {
+    position: relative;
+    min-inline-size: 0;
+
+    textarea {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      color: transparent;
+      caret-color: var(--slick-calculated-column-text);
+      -webkit-text-fill-color: transparent;
+
+      &::placeholder {
+        color: var(--slick-calculated-column-text);
+        opacity: 0.55;
+        -webkit-text-fill-color: currentColor;
+      }
+    }
+  }
+
+  .slick-calculated-column-expression-mirror {
+    position: absolute;
+    z-index: 0;
+    inset: 1px;
+    overflow: hidden;
+    padding: 0.35rem 0.55rem;
+    color: inherit;
+    font-family: ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+
+  .slick-calculated-column-token-reference {
+    color: var(--slick-calculated-column-accent);
+  }
+
   .slick-calculated-column-expression-error {
     margin: -0.5rem 0 0;
     color: var(--color-danger, #dc3545);
@@ -251,6 +288,18 @@ $calculated-column-fx-mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.
 
     &:hover {
       background: color-mix(in srgb, var(--slick-calculated-column-accent) 85%, #000);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .slick-calculated-column-expression-mirror {
+      display: none;
+    }
+
+    .slick-calculated-column-expression-input textarea {
+      background: Field;
+      color: CanvasText;
+      -webkit-text-fill-color: CanvasText;
     }
   }
 }

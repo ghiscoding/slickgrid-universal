@@ -6,8 +6,8 @@ Handoff for development of `@slickgrid-universal/calculated-columns` on `feat/ca
 
 - An optional external resource registers a value extractor, calculated-header icon and Header Menu commands. Example 49 demonstrates declared columns and runtime add, edit and remove.
 - Same-row `[columnId]` references can chain calculated columns. The evaluator returns errors for missing and circular references and uses `@slickgrid-universal/formula-engine`, extracted from the Formula Editor.
-- The dialog includes title, number/currency/percentage/text formatting, expression input and column/function/operator pickers. Syntactically invalid expressions are rejected with an accessible inline error; unresolved references can still be saved and corrected from the grid. Styles use SlickGrid theme variables.
-- Latest validation: 32 Example 49 Vanilla Cypress tests passed; the 15-test Calculated Columns plugin spec passed before the Vitest run stalled during theme-matrix startup; the package TypeScript check passed.
+- The dialog includes title, number/currency/percentage/text formatting, expression input and column/function/operator pickers. Invalid syntax is rejected accessibly; unresolved references can be saved and corrected from the grid. The expression mirror highlights references and operators while preserving normal textarea editing. Styles use SlickGrid theme variables.
+- Latest validation: 32 Example 49 Vanilla Cypress tests and 52 focused Calculated Columns unit/theme tests passed. Package source coverage is 100% for statements and lines. Package TypeScript, OXLint, and `git diff --check` passed.
 
 ## Delivery checklist
 
@@ -35,6 +35,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [x] Verify IF conditions with comparisons between calculated columns; a focused evaluator test covers the `IF([margin] >= 0.25, "Healthy", "Review")` pattern. Example 49 includes a Budget Status column using `IF([totalAmount] > 200, "Over Budget", "Within Budget")`; Total Amount values are bold and values over $200 are orange. Cypress coverage checks both examples. All 8 focused evaluator tests and Vanilla TypeScript pass; Cypress runner exits with code 133 before starting the spec.
 - [ ] Complete expression editing and validation. Decide when invalid expressions can be saved and address autocomplete, highlighting, errors, and picker keyboard behavior.
   - [x] Reject syntactically invalid expressions with an accessible inline error while allowing unresolved references to be saved and corrected from the grid. Plugin unit and Cypress coverage exercise rejection, correction, and the retained calculated value.
+  - [x] Highlight column references and operators in an aria-hidden mirror, excluding quoted text and synchronizing textarea scrolling. Focused plugin coverage remains at 100% statements and lines; theme and Example 49 Cypress checks pass.
 - [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations.
 - [ ] Persist and restore definitions and order through grid state and presets. Cover rename, removal, hidden and reordered columns, and dependent references.
 - [ ] Verify that the header menu commands and modal dialog has all the necessary localization and translation keys necessary.

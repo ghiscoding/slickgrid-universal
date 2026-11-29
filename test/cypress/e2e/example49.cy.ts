@@ -422,6 +422,12 @@ describe('Example 49 - Calculated Columns', () => {
       cy.get(title).should('have.value', 'Total Amount');
       cy.get(type).should('have.value', 'currency');
       cy.get(expression).should('have.value', '[grossAmount] + [taxAmount]');
+      cy.get(`${dialog} [data-expression-mirror]`).should(($mirror) => {
+        expect($mirror.text()).to.equal('[grossAmount] + [taxAmount]');
+        expect(
+          [...$mirror[0].querySelectorAll('.slick-calculated-column-token-reference')].map((token) => token.textContent)
+        ).to.deep.equal(['[grossAmount]', '[taxAmount]']);
+      });
       picker('columns').find('summary').click();
       picker('columns')
         .find('button')
