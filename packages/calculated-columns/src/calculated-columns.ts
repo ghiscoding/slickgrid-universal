@@ -135,26 +135,28 @@ export function createCalculatedColumnValueExtractor(
       });
     }
   }
-  let customFunctions = new Map<string, FormulaCallback>();
-  let functions = createFormulaFunctionRegistry(customFunctions);
+  const builtInFunctions = createFormulaFunctionRegistry(new Map());
+  const functions = new Map(builtInFunctions);
+  const customFunctions = new Map<string, FormulaCallback>();
   const getFormulaFunctions = () => {
-    if (!getCustomFunction || customFunctionNames.size === 0) {
-      return { functions, customFunctions };
-    }
-
-    const resolvedCustomFunctions = new Map<string, FormulaCallback>();
-    for (const functionName of customFunctionNames) {
-      const callback = getCustomFunction(functionName);
-      if (callback) {
-        resolvedCustomFunctions.set(functionName, callback);
+    if (getCustomFunction) {
+      for (const functionName of customFunctionNames) {
+        const callback = getCustomFunction(functionName);
+        if (callback === customFunctions.get(functionName)) {
+          continue;
+        }
+        if (callback) {
+          customFunctions.set(functionName, callback);
+          functions.set(functionName, callback);
+        } else if (customFunctions.delete(functionName)) {
+          const builtInFunction = builtInFunctions.get(functionName);
+          if (builtInFunction) {
+            functions.set(functionName, builtInFunction);
+          } else {
+            functions.delete(functionName);
+          }
+        }
       }
-    }
-    const hasChanged =
-      resolvedCustomFunctions.size !== customFunctions.size ||
-      [...resolvedCustomFunctions].some(([functionName, callback]) => customFunctions.get(functionName) !== callback);
-    if (hasChanged) {
-      customFunctions = resolvedCustomFunctions;
-      functions = createFormulaFunctionRegistry(customFunctions);
     }
     return { functions, customFunctions };
   };

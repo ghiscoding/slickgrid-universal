@@ -72,11 +72,16 @@ describe('createCalculatedColumnValueExtractor', () => {
 
   it('allows Formula Editor custom functions to override built-in functions', () => {
     const customIf = vi.fn(() => 'custom');
+    let useCustomIf = true;
     const calculated = { id: 'calculated', calculatedExpression: 'IF(TRUE, "built-in", "fallback")' };
-    const getValue = createCalculatedColumnValueExtractor([calculated], undefined, (functionName) => (functionName === 'IF' ? customIf : undefined));
+    const getValue = createCalculatedColumnValueExtractor([calculated], undefined, (functionName) =>
+      functionName === 'IF' && useCustomIf ? customIf : undefined
+    );
 
     expect(getValue({}, calculated)).toBe('custom');
     expect(customIf).toHaveBeenCalledOnce();
+    useCustomIf = false;
+    expect(getValue({}, calculated)).toBe('built-in');
   });
 
   it('handles deep dependency chains and cycles across deferred columns', () => {
