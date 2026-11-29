@@ -216,6 +216,20 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('uses calculated column locale and currency options for formatting', () => {
+    const { plugin, start, grid } = setup();
+    const [, profit, margin] = grid.getColumns() as TestColumn[];
+    profit.calculatedLocale = 'de-DE';
+    profit.calculatedCurrency = 'EUR';
+    margin.calculatedLocale = 'fr-FR';
+    start();
+
+    expect(profit.formatter?.(0, 0, 1234.5, profit, {}, grid)).toBe(new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(1234.5));
+    expect(margin.formatter?.(0, 0, 0.25, margin, {}, grid)).toBe(new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1 }).format(0.25));
+
+    plugin.dispose();
+  });
+
   it('regroups and recomputes totals after source changes or formula edits without writing calculated fields', async () => {
     const dataView = new SlickDataView();
     const { plugin, start, grid, run } = setup({}, false, dataView);

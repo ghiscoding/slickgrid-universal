@@ -51,20 +51,36 @@ interface SharedResourceRegistry {
 const headerClass = 'slick-calculated-column-header';
 const headerNoIconClass = 'slick-calculated-column-header-no-icon';
 const headerIconColorProperty = '--slick-calculated-column-header-icon-color';
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const percentage = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 const formulaFunctions = createFormulaFunctionRegistry(new Map());
 
-const formatters: Record<CalculatedColumnType, Formatter | undefined> = {
-  number: undefined,
-  currency: (_row, _cell, value) => (typeof value === 'number' ? currency.format(value) : value),
-  percentage: (_row, _cell, value) => (typeof value === 'number' ? percentage.format(value) : value),
-  text: (_row, _cell, value) => {
-    const text = document.createElement('span');
-    text.textContent = value == null ? '' : String(value);
-    return text;
-  },
-};
+const generatedFormatters = new WeakSet<Formatter>();
+
+function createCalculatedFormatter(
+  type: CalculatedColumnType,
+  column: Pick<CalculatedColumn, 'calculatedLocale' | 'calculatedCurrency'>
+): Formatter | undefined {
+  let formatter: Formatter | undefined;
+  if (type === 'currency') {
+    const numberFormat = new Intl.NumberFormat(column.calculatedLocale ?? 'en-US', {
+      style: 'currency',
+      currency: column.calculatedCurrency ?? 'USD',
+    });
+    formatter = (_row, _cell, value) => (typeof value === 'number' ? numberFormat.format(value) : value);
+  } else if (type === 'percentage') {
+    const numberFormat = new Intl.NumberFormat(column.calculatedLocale ?? 'en-US', { style: 'percent', maximumFractionDigits: 1 });
+    formatter = (_row, _cell, value) => (typeof value === 'number' ? numberFormat.format(value) : value);
+  } else if (type === 'text') {
+    formatter = (_row, _cell, value) => {
+      const text = document.createElement('span');
+      text.textContent = value == null ? '' : String(value);
+      return text;
+    };
+  }
+  if (formatter) {
+    generatedFormatters.add(formatter);
+  }
+  return formatter;
+}
 const functions = [...formulaFunctions.keys()].sort();
 const operators = ['+', '-', '*', '/', '^', '&', '%', '=', '<>', '<', '<=', '>', '>='];
 
@@ -227,7 +243,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       }
       this._wrappedColumnMenus.clear();
       for (const column of grid.getColumns()) {
-        if (column.formatter && Object.values(formatters).includes(column.formatter)) {
+        if (column.formatter && generatedFormatters.has(column.formatter)) {
           delete column.formatter;
         }
       }
@@ -279,7 +295,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
         column.valueGetter = this._extractValue;
         if (column.calculatedType) {
           column.type ??= column.calculatedType === 'text' ? 'string' : 'number';
-          column.formatter ??= formatters[column.calculatedType];
+          column.formatter ??= createCalculatedFormatter(column.calculatedType, column);
         }
       }
       const header = (column.header ??= {});
@@ -543,7 +559,13 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     const headerName = document.createElement('span');
     headerName.textContent = name;
     const columns: CalculatedColumn[] = grid.getColumns();
-    const updates = { name: headerName, calculatedExpression, calculatedType, formatter: formatters[calculatedType] };
+    const existingColumn = columns.find(({ id }) => id === this._editingColumnId);
+    const updates = {
+      name: headerName,
+      calculatedExpression,
+      calculatedType,
+      formatter: createCalculatedFormatter(calculatedType, existingColumn ?? {}),
+    };
     if (this._editingColumnId === undefined) {
       let id: string;
       do {
@@ -557,8 +579,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
           if (column.id !== this._editingColumnId) {
             return column;
           }
-          const formatter =
-            column.formatter && !Object.values(formatters).includes(column.formatter) ? column.formatter : updates.formatter;
+          const formatter = column.formatter && !generatedFormatters.has(column.formatter) ? column.formatter : updates.formatter;
           return { ...column, ...this._originalColumnOptions.get(column), ...updates, formatter };
         })
       );

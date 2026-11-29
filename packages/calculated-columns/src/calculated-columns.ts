@@ -39,6 +39,10 @@ export interface CalculatedColumnDefinition {
   field?: string;
   calculatedExpression?: string;
   calculatedType?: CalculatedColumnType;
+  /** Locale used to format currency and percentage values. Defaults to `en-US`. */
+  calculatedLocale?: string;
+  /** ISO 4217 currency code used when `calculatedType` is `currency`. Defaults to `USD`. */
+  calculatedCurrency?: string;
   /** Show the default Fx header icon. Defaults to true for calculated columns. */
   calculatedHeaderIcon?: boolean;
   /** Override the Fx header icon color with any valid CSS color. */

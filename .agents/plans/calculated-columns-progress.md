@@ -7,7 +7,7 @@ Handoff for development of `@slickgrid-universal/calculated-columns` on `feat/ca
 - An optional external resource registers a value extractor, calculated-header icon and Header Menu commands. Example 49 demonstrates declared columns and runtime add, edit and remove.
 - Same-row `[columnId]` references can chain calculated columns. The evaluator returns errors for missing and circular references and uses `@slickgrid-universal/formula-engine`, extracted from the Formula Editor.
 - The dialog includes title, number/currency/percentage/text formatting, expression input and column/function/operator pickers. Invalid syntax is rejected accessibly; unresolved references can be saved and corrected from the grid. The expression mirror highlights references and operators, and the accessible autocomplete suggests columns and functions while preserving normal textarea editing. Styles use SlickGrid theme variables.
-- Latest validation: 34 Example 49 Vanilla Cypress tests and 55 focused Calculated Columns unit/theme tests passed. Package source coverage is 100% for statements and lines. Package TypeScript, OXLint, and `git diff --check` passed.
+- Latest validation: 34 Example 49 Vanilla Cypress tests and 56 focused Calculated Columns unit/theme tests passed. Package source coverage is 100% for statements and lines. Package TypeScript, OXLint, and `git diff --check` passed.
 
 ## Delivery checklist
 
@@ -38,14 +38,14 @@ Use this checklist for the rest of the feature. Mark completed items and record 
   - [x] Highlight column references and operators in an aria-hidden mirror, excluding quoted text and synchronizing textarea scrolling. Focused plugin coverage remains at 100% statements and lines; theme and Example 49 Cypress checks pass.
   - [x] Suggest available columns and built-in functions as the user types, with listbox semantics, keyboard and pointer selection, caret-aware insertion, quoted-text exclusion, and self-reference filtering. The 55 focused tests pass with 100% statement and line coverage; Example 49 passes 34 Cypress tests.
   - [x] Verify keyboard operation for all three expression pickers: Enter opens each picker and activates its focused option; Escape closes the picker and returns focus to its summary. Example 49 passes all 34 Cypress tests.
-- [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations.
+- [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations. Per-column `calculatedLocale` and `calculatedCurrency` options now customize currency and percentage formatting; 56 focused tests pass with 100% statement and line coverage. The remaining API surface still needs review.
 - [ ] Persist and restore definitions and order through grid state and presets. Cover rename, removal, hidden and reordered columns, and dependent references.
 - [ ] Verify that the header menu commands and modal dialog has all the necessary localization and translation keys necessary.
-- [ ] Verify that Excel export (maybe other services too) work as intended with this new feature. I assume in Excel export, we'll probably have to do something similar to what we've done with cell formula editor plugin with hooks.
+- [ ] Verify that Excel export (maybe other export services too) work as intended with this new feature. I assume in Excel export, we'll probably have to do something similar to what we've done with cell formula editor plugin to retain the formulas.
+- [ ] Verify against Ag-Grid feature and documentation.
 - [ ] Port Example 49 to Angular, React, Vue, Aurelia, and Svelte. Add serial Cypress coverage for each wrapper.
 - [ ] Publish Calculated Columns documentation for Vanilla, Angular, React, Vue, Aurelia, and Svelte. Add it to each documentation index and cover installation, registration, styling, Header Menu commands, expressions and types, supported grid operations, and backend limitations.
 - [ ] Verify package builds, release metadata, dependency cycles and bundle size, and Formula Editor compatibility. Run final coverage, Cypress, TypeScript, lint, and formatting checks.
-- [ ] Verify against Ag-Grid feature and documentation.
 
 ## References
 
