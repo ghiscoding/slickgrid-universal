@@ -749,7 +749,13 @@ export class CalculatedColumnsPlugin implements ExternalResource {
             return column;
           }
           const formatter = column.formatter && !generatedFormatters.has(column.formatter) ? column.formatter : updates.formatter;
-          return { ...column, ...this._originalColumnOptions.get(column), ...updates, formatter };
+          return {
+            ...column,
+            ...this._originalColumnOptions.get(column),
+            ...updates,
+            formatter,
+            ...(name !== getColumnLabel(column) ? { nameKey: undefined, columnPickerLabel: undefined } : {}),
+          };
         })
       );
     }

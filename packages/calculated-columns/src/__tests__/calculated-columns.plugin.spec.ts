@@ -1034,4 +1034,30 @@ describe('CalculatedColumnsPlugin', () => {
     expect(edited.editor?.model).toBe(Editors.float);
     expect(edited.denyPaste).toBe(false);
   });
+
+  it('clears stale translated picker metadata only when the title changes', () => {
+    const { plugin, start, grid } = setup();
+    const profit = grid.getColumns()[1];
+    profit.nameKey = 'PROFIT';
+    profit.columnPickerLabel = 'Old picker title';
+    start();
+
+    plugin.openCalculatedColumnDialog(profit.id);
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * 3';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    let edited = grid.getColumns()[1];
+    expect(edited.nameKey).toBe('PROFIT');
+    expect(edited.columnPickerLabel).toBe('Old picker title');
+
+    plugin.openCalculatedColumnDialog(edited.id);
+    dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = 'Gross Profit';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    edited = grid.getColumns()[1];
+    expect(edited.nameKey).toBeUndefined();
+    expect(edited.columnPickerLabel).toBeUndefined();
+    expect(edited.name instanceof HTMLElement ? edited.name.textContent : edited.name).toBe('Gross Profit');
+    plugin.dispose();
+  });
 });
