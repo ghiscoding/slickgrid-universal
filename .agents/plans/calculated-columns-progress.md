@@ -7,7 +7,7 @@ Handoff for development of `@slickgrid-universal/calculated-columns` on `feat/ca
 - An optional external resource registers a value extractor, calculated-header icon and Header Menu commands. Example 49 demonstrates declared columns and runtime add, edit and remove.
 - Same-row `[columnId]` references can chain calculated columns. The evaluator returns errors for missing and circular references and uses `@slickgrid-universal/formula-engine`, extracted from the Formula Editor.
 - The dialog includes title, number/currency/percentage/text formatting, expression input and column/function/operator pickers. Invalid syntax is rejected accessibly; unresolved references can be saved and corrected from the grid. Optional `isColumnReferenceable` callback restrictions apply to the Columns picker, autocomplete, and manually entered references. The expression mirror highlights references and operators, and the accessible autocomplete suggests columns and functions while preserving normal textarea editing. Styles use SlickGrid theme variables.
-- Latest recorded full Example 49 run: 35 Vanilla Cypress tests passed. The current focused Calculated Columns plugin spec passes 25 tests with 100% statement and line coverage; package TypeScript and `git diff --check` pass.
+- Latest recorded full Example 49 run: 35 Vanilla Cypress tests passed. The current focused Calculated Columns plugin spec passes 30 tests with 100% statement and line coverage; package TypeScript and `git diff --check` pass.
 
 ## Delivery checklist
 
@@ -71,6 +71,24 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 - [x] **C7 (Dead code)** Remove Formula Editor's obsolete `parseFormulaFunctionArguments` re-export after consumers moved to Formula Engine. The test imports the engine directly. `pnpm fallow:dead-code` reports no issues.
 - [x] **Docs** Document `Column.valueGetter` and `GridState.extensions` / `ExternalResource.getGridState` in the Vanilla and Angular, Aurelia, React, Svelte, and Vue Grid State guides. The docs distinguish local read operations from backend sorting/filtering and assign extension restoration to the owning resource.
 
+### Re-audit follow-ups (2026-11-29)
+
+See [Re-audit 2026-11-29](#re-audit-2026-11-29) for evidence. Each item marked "Reproduced" was confirmed with a temporary Vitest spec, which was then deleted.
+
+- [ ] **R1 (Medium, i18n)** Translate the Header Menu submenu. Reproduced: with `enableTranslate` and a TranslaterService, the "Calculated Columns" root item and its Add, Edit, and Remove items keep their English titles. `SlickHeaderMenu` translates `titleKey` only on `column.header.menu.commandItems` (`translateMenuItemsFromTitleKey`), not on items returned by `commandListBuilder`. Set `title` in `buildCommandList()` through the same path as the dialog, or call `ExtensionUtility.translateMenuItemsFromTitleKey`. Respect the `translationNamespace` prefix and the `TEXT_*` locales fallback. Add a unit test; the existing test covers only dialog translation.
+- [ ] **R2 (Medium)** Clear `nameKey` when Edit changes a column title. Reproduced: renaming a column with `nameKey: 'TOTAL'` to "Grand Total" keeps `nameKey`, so a language change, `translateColumnHeaders()`, and translated export headers (`getExportColumnHeaders`) bring back the old translated title. Also review `columnPickerLabel`, which takes precedence over `name` in the Column Picker and Grid Menu.
+- [ ] **R3 (Medium)** Exclude internal or hidden-from-UI columns from the Columns picker and autocomplete. Reproduced: `_checkbox_selector` appears as a referenceable column. The Row Selection, Row Move, and Row Detail columns set `excludeFromHeaderMenu` and `excludeFromColumnPicker`, but `getReferenceableColumns()` filters only the edited column itself and `isColumnReferenceable`. Also skip wrapping `header.menu` for `excludeFromHeaderMenu` columns. Manually entered references can still resolve; they are only hidden from the pickers.
+- [ ] **R4 (Medium, security and consistency)** Keep calculated titles as plain text after GridState restore. Add and Edit store the title as a text-only `<span>`, but `getGridState()` saves it as a string and `create()` restores that string. `applyHtmlToElement` then renders it as HTML in the header, and the grid sanitizer applies only when one is configured. A title typed as `<b>x</b>` therefore displays literally until a reload and as bold HTML afterward. Untrusted presets from shared storage could also inject markup. Wrap restored names as text, matching the dialog, and add a round-trip test.
+- [ ] **R5 (Low)** Prevent generated column IDs from silently rebinding stale references. Reproduced: after restoring `calculated-1` and `calculated-3`, where `calculated-3` references the removed `[calculated-2]` and shows `#REF!`, the next Add creates `calculated-2`, and `calculated-3` silently evaluates to a value. `_nextColumnId` restarts with each plugin instance and skips only existing column IDs. Also skip IDs referenced by any expression, or use non-reusable IDs.
+- [ ] **R6 (Low, API)** Expose public cache invalidation, such as `refresh()` or `clearCache()`. Reproduced: when a custom function reads app state (`TAX_RATE()`) and that state changes after a read in the same task, the cached value stays stale because the cache revalidates only source columns and callback identity. Example 49 works only because its reads happen in an earlier task. `_getValue` is protected, so the documented `clearCache()` is unreachable through the plugin. Document when to call it.
+- [ ] **R7 (Low, UX)** Warn or confirm before removing a calculated column that other expressions reference. Dependent columns currently become `#REF!` without notice. Track this with the AG Grid lifecycle and validation parity item.
+- [ ] **R8 (Low, perf)** Reduce per-read overhead not covered by P1 to P5:
+  - `getFormulaFunctions()` calls `getCustomFunction()` for every function name in every expression, including built-ins such as `SUM` and `IF`, on every read, even cache hits. Consider a FormulaService custom-function version counter.
+  - Nested `IF` branches use the string path and are re-parsed with `rewriteFormulaLazyIfCalls` on each uncached read.
+  - Intermediate chained results, such as Gross and Tax computed while reading Total, are not stored in the per-column cache.
+  - Measure before changing anything; the P1 numbers were not re-measured in this re-audit.
+- [ ] **R9 (Test)** Add an Example 49 reload/preset Cypress regression for C1: add a column, save GridState, reload, and verify order, visibility, and values. While porting the wrappers, verify that rebinding `columns` (such as Angular inputs, React re-renders, or Vue reactive updates) does not drop runtime-added calculated columns. Restore currently depends on `grid.getColumns()` and `sharedService.allColumns` being the same array, which holds in Vanilla.
+
 ## Audit 2026-11-29
 
 Scope: only the Calculated Columns PR (#2963) diff against `feat/cell-formula-plugin` (`ffac4351a`), including the `formula-engine` extraction and changes to `packages/common`. The Formula Editor feature was audited previously.
@@ -83,7 +101,7 @@ All changes are additive, contain no Calculated Columns–specific logic, and ad
 | --- | --- |
 | `Column.valueGetter` + Sort/Filter/formatter-export/copy managers | Needed because Common cannot depend on an optional package. Backend `queryField*` paths are preserved. Document it as a public API, and see P6. |
 | `SlickDataView` skips the formatted-data cache when `valueGetter` is set | Needed because computed values depend on other fields. Grids without the plugin are unaffected. |
-| `GridState.extensions` + `ExternalResource.getGridState` + `GridStateService` | Generic and reusable by other plugins. Saving works, but restore isn't wired (C1). |
+| `GridState.extensions` + `ExternalResource.getGridState` + `GridStateService` | Generic and reusable by other plugins. Saving works; restore is now handled by the plugin's `init()` (C1 complete). |
 | `slickCellExternalCopyManager` `val != null` branch | Needed so a calculated `0` is copied. |
 
 ### Bundle size (esbuild, minified, Common and Binding external)
@@ -117,6 +135,35 @@ The completed source-validated cache changes the measured arithmetic sort to 87 
 - Formula compile/DRY: 270 Formula Engine, Formula Editor, and Calculated Columns tests pass. Formula Parser and Syntax, Formula Editor, and the changed Calculated Columns production files have 100% statement and line coverage. TypeScript, package builds, OXLint, and Prettier pass.
 - Source extraction fast path: 40 focused evaluator/plugin tests pass with 100% statement, function, and line coverage for the changed production files. Ordinary cells bypass FormulaService, while calculated dependencies still resolve Formula Editor values.
 - Common sort allocation: 76 SortService tests pass with 100% statement, function, and line coverage. Formula range coverage passes, and Fallow dead-code reports no issues.
+
+## Re-audit 2026-11-29
+
+Scope: an independent review of the audit above and its follow-ups (C1 to C7, P1 to P6, D1 to D8, Docs) at `a8ac616a2`. I read the full `calculated-columns` and `formula-engine` sources, the Common diff since `ffac4351a`, and the relevant Common consumers.
+
+### Previous findings verified
+
+| Item | Result |
+| --- | --- |
+| C1 preset restore | Confirmed. `init()` calls `create()` on the live columns and calls `setColumns()` only when they changed. External resources never receive a second `create()` call, because `ExtensionService` calls `create()` only for built-in extensions. In Vanilla, the grid columns and `sharedService.allColumns` are the same array, so `applyColumnLayout()` finds restored columns. End-to-end and wrapper coverage remain open (R9). |
+| P1/P2 memoization | Confirmed correct. Cache entries revalidate primitive and date source values, treat mutable object values as cache misses, and clear on the next microtask and on row, row-count, cell, and column changes. Lazy `IF` records only evaluated sources, which is enough because a branch change requires a condition-source change. Custom functions that read external state are not revalidated (R6). |
+| Deep chains and cycles | Confirmed. Deferred evaluation at depth 64 keeps pending columns in `visiting`, so cycles longer than the depth limit still resolve to `#CIRCREF!`. |
+| P3/D1 to D4 sharing | Confirmed. One quote-aware scanner, `normalizeFormulaOperators()`, the shared lazy-`IF` compiler, and `FORMULA_BUILT_IN_FUNCTIONS` are used throughout. Neither package uses `eval` or `new Function`. The dialog uses `innerHTML` only for a static template. |
+| P4/C2 fast path | Confirmed. Non-calculated columns bypass the evaluator and use `Reflect.get` or the caller's extractor. |
+| P5/C3 lifecycle | Confirmed. The calculated lookup map is rebuilt in `prepareColumns()`. Removed columns release their menu builders and caller options, and generated formatters are removed on disposal. |
+| P6 and Common changes | Confirmed generic and additive. Sort, filter, the copy managers, the export cell reader (`formatCellOutput`), resize-by-content, and grouping (`getGroupingValue`) all read calculated values. `updateCell()` indexes all columns, hidden ones included, so the paste refresh targets the correct cells. |
+| C4 to C7, D8 | Confirmed. The theme spec runs on Windows, the interfaces live in `src/interfaces/`, and TypeScript and OXLint are clean. |
+| Bundle and performance numbers | Not re-measured. |
+
+### New findings
+
+R1 to R9 are listed under [Re-audit follow-ups](#re-audit-follow-ups-2026-11-29). R1, R2, R3, R5, and R6 were reproduced with a temporary spec, since deleted. R4 follows from reading `applyHtmlToElement` alongside the plugin's save and restore code, and R7 to R9 come from code review.
+
+### Validation run during re-audit
+
+- `pnpm exec vitest run --config test/vitest.config.mts packages/calculated-columns packages/formula-engine packages/formula-editor packages/common/src/services/__tests__/{sort,filter,gridState}.service.spec.ts --coverage.enabled`: 13 files and 529 tests passed. `calculated-columns` and `formula-engine` have 100% statement, function, and line coverage and 96.86% branch coverage.
+- `tsc --noEmit -p packages/calculated-columns/tsconfig.json` and `tsc --noEmit -p packages/formula-engine/tsconfig.json`: pass.
+- `oxlint packages/calculated-columns/src packages/formula-engine/src`: pass.
+- Cypress Example 49 was not re-run.
 
 ## References
 
