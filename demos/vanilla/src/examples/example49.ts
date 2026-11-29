@@ -1,5 +1,13 @@
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '@slickgrid-universal/calculated-columns';
-import { Editors, Filters, type Column, type Formatter } from '@slickgrid-universal/common';
+import {
+  Aggregators,
+  Editors,
+  Filters,
+  GroupTotalFormatters,
+  type Column,
+  type Formatter,
+  type Grouping,
+} from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { ExampleGridOptions } from './example-grid-options.js';
 
@@ -22,6 +30,7 @@ const categoryFilterCollection = orderCategories.map((category) => ({ value: cat
 export default class Example49 {
   private gridBundle?: SlickVanillaGridBundle;
   private _darkMode = false;
+  private calculatedColumnsPlugin = new CalculatedColumnsPlugin();
 
   attached() {
     const columns: OrderColumn[] = [
@@ -58,6 +67,7 @@ export default class Example49 {
         editor: { model: Editors.float },
         filterable: true,
         filter: { model: Filters.compoundInputNumber },
+        groupTotalsFormatter: GroupTotalFormatters.sumTotalsBold,
       },
       {
         id: 'unitPrice',
@@ -79,6 +89,7 @@ export default class Example49 {
         width: 140,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
+        groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
       },
       {
         id: 'taxAmount',
@@ -89,6 +100,7 @@ export default class Example49 {
         width: 130,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
+        groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
       },
       {
         id: 'totalAmount',
@@ -99,6 +111,7 @@ export default class Example49 {
         width: 140,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
+        groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
       },
     ];
     const rows: OrderRow[] = [
@@ -140,10 +153,31 @@ export default class Example49 {
         defaultColumnWidth: 120,
         gridHeight: 500,
         gridWidth: 1100,
-        externalResources: [new CalculatedColumnsPlugin()],
+        externalResources: [this.calculatedColumnsPlugin],
       },
       rows
     );
+  }
+
+  groupByCategory() {
+    this.gridBundle?.dataView?.setGrouping({
+      getter: 'category',
+      formatter: (group) => `Category: ${group.value} <span class="color-primary">(${group.count} orders)</span>`,
+      comparer: (a, b) => String(a.value).localeCompare(String(b.value)),
+      aggregators: [
+        new Aggregators.Sum('quantity'),
+        this.calculatedColumnsPlugin.createAggregator(new Aggregators.Sum('grossAmount')),
+        this.calculatedColumnsPlugin.createAggregator(new Aggregators.Sum('taxAmount')),
+        this.calculatedColumnsPlugin.createAggregator(new Aggregators.Sum('totalAmount')),
+      ],
+      aggregateCollapsed: false,
+      lazyTotalsCalculation: false,
+    } as Grouping);
+    this.gridBundle?.dataView?.refresh();
+  }
+
+  clearGrouping() {
+    this.gridBundle?.dataView?.setGrouping([]);
   }
 
   dispose() {

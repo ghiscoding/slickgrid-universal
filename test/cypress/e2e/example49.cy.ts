@@ -80,6 +80,25 @@ describe('Example 49 - Calculated Columns', () => {
       cy.get(dialog).should('have.class', 'slick-dark-mode');
     });
 
+    it('groups by Category and aggregates the calculated amounts', () => {
+      cy.get('[data-test="group-by-category-btn"]').click();
+      cy.contains(`${grid} .slick-group`, 'Category: Beverages').should('be.visible');
+
+      cy.get(`${grid} .slick-group-totals`)
+        .eq(1)
+        .within(() => {
+          cy.get('.slick-cell').eq(3).should('have.text', '15');
+          cy.get('.slick-cell').eq(5).should('have.text', '$432.06');
+          cy.get('.slick-cell').eq(6).should('have.text', '$64.81');
+          cy.get('.slick-cell').eq(7).should('have.text', '$496.87');
+        });
+
+      cy.get('[data-test="clear-grouping-btn"]').click();
+      cy.get(`${grid} .slick-group`).should('not.exist');
+      cy.get(`${grid} .slick-group-totals`).should('not.exist');
+      cell(0, 1).should('have.text', 'Chai');
+    });
+
     it('evaluates Gross Amount, Tax Amount and the chained Total Amount', () => {
       const values = [
         ['$213.06', '$31.96', '$245.02'],
