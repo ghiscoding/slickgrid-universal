@@ -152,7 +152,8 @@ export class SlickCellExcelCopyManager {
           // prettier-ignore
           const isEvaluatingFormatter = (columnDef.exportWithFormatter !== undefined) ? columnDef.exportWithFormatter : (this.gridOptions.textExportOptions?.exportWithFormatter);
           if (columnDef.formatter && isEvaluatingFormatter) {
-            const formattedOutput = columnDef.formatter(row, cell, item[columnDef.field], columnDef, item, this._grid);
+            const value = columnDef.valueGetter ? columnDef.valueGetter(item, columnDef) : item[columnDef.field];
+            const formattedOutput = columnDef.formatter(row, cell, value, columnDef, item, this._grid);
             // prettier-ignore
             const cellResult = isPrimitiveOrHTML(formattedOutput) ? formattedOutput : (formattedOutput as FormatterResultWithHtml).html || (formattedOutput as FormatterResultWithText).text;
             if (columnDef.sanitizeDataExport || this.gridOptions.textExportOptions?.sanitizeDataExport) {

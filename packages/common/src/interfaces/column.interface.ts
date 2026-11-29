@@ -377,7 +377,7 @@ export interface Column<T = any> {
   /** What is the Field Type, this could be used by Formatters/Editors/Filters/... */
   type?: FieldType;
 
-  /** Read a value for local sorting and filtering when using this column's field. Alternate query fields retain their own lookup. */
+  /** Read a computed value for local sorting, filtering, clipboard copy and export. Alternate query fields retain their own lookup. */
   valueGetter?: (item: T, column: Column<T>) => unknown;
 
   /** Defaults to false, when enabled it will lead to the column being unselected in the UI */

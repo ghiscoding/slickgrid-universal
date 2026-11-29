@@ -198,6 +198,17 @@ describe('CellExternalCopyManager', () => {
       expect(output).toEqual('serialized output');
     });
 
+    it('copies a computed raw value and preserves a deliberately empty custom clipboard value', () => {
+      const column = { id: 'computed', field: 'computed', valueGetter: (item: { amount: number }) => item.amount * 2 };
+      const item = { amount: 0, computed: 99 };
+      const event = new SlickEventData();
+      const extractClipboardValue = vi.fn();
+      plugin.init(gridStub, { dataItemColumnValueExtractor: extractClipboardValue });
+      expect(plugin.getDataItemValueForColumn(item, column, 0, 0, event)).toBe('0');
+      extractClipboardValue.mockReturnValue('');
+      expect(plugin.getDataItemValueForColumn(item, column, 0, 0, event)).toBe('');
+    });
+
     it('should call "getDataItemValueForColumn" and expect the column "field" value returned when there is no Editor provided', () => {
       plugin.init(gridStub);
       const output = plugin.getDataItemValueForColumn({ firstName: 'John', lastName: 'Doe' }, mockColumns[1], 0, 0, new SlickEventData());

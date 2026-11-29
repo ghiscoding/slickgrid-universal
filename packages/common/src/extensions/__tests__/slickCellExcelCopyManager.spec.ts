@@ -340,6 +340,18 @@ describe('CellExcelCopyManager', () => {
       expect(output).toBe('<b>John</b>');
     });
 
+    it('passes the computed value to the clipboard formatter', () => {
+      plugin.init(gridStub);
+      const output = plugin.addonOptions!.dataItemColumnValueExtractor!(
+        { cost: 7, total: 99 },
+        { id: 'total', field: 'total', valueGetter: (item) => item.cost * 2, formatter: myBoldFormatter, exportWithFormatter: true }
+      );
+      expect(output).toBe('<b>14</b>');
+      plugin.dispose();
+      expect(mockCellSelectionModel.dispose).toHaveBeenCalledOnce();
+      expect(mockCellExternalCopyManager.dispose).toHaveBeenCalledOnce();
+    });
+
     it('should expect a sanitized formatted and empty output after calling "dataItemColumnValueExtractor" callback', () => {
       gridOptionsMock.textExportOptions = { sanitizeDataExport: true };
       vi.spyOn(SharedService.prototype, 'gridOptions', 'get').mockReturnValue(gridOptionsMock);

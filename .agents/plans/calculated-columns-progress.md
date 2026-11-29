@@ -19,13 +19,14 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [ ] Run and confirm Example 49 browser regressions for double-click, Enter, and mixed paste ranges. Cover source-only paste and undo in the browser.
 - [x] Integrate calculated values into client-side sorting and filtering. The package README documents backend field requirements. All 187 focused tests passed with 100% statement and line coverage for the changed services and plugin.
 - [x] Integrate calculated values into DataView grouping and row aggregations. Grouping uses the existing value extractor, and calculated totals use the optional plugin's aggregator adapter. All 11 focused tests passed with 100% statement and line coverage for the plugin.
-- [ ] Integrate calculated values into clipboard copy and text, Excel, and PDF export.
+- [x] Integrate calculated values into clipboard copy and text, Excel, and PDF export through the existing column value getter. Computed cells are read live. All 957 focused tests passed with 100% statement and line coverage for the changed implementations.
 - [ ] Audit evaluation and Formula Editor interoperability. Cover lazy `IF`, custom functions, strings, dates, missing references, cycles, deep chains, references between features, and performance during edits and data or column updates.
 - [ ] Complete expression editing and validation. Decide when invalid expressions can be saved and address autocomplete, highlighting, errors, and picker keyboard behavior.
 - [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations.
 - [ ] Persist and restore definitions and order through grid state and presets. Cover rename, removal, hidden and reordered columns, and dependent references.
 - [ ] Verify themes, dark mode, accessibility, keyboard operation, multiple grids, and lifecycle behavior with changing column definitions.
-- [ ] Port Example 49 to Angular, React, Vue, Aurelia, and Svelte. Add wrapper documentation and serial Cypress coverage.
+- [ ] Port Example 49 to Angular, React, Vue, Aurelia, and Svelte. Add serial Cypress coverage for each wrapper.
+- [ ] Publish Calculated Columns documentation for Vanilla, Angular, React, Vue, Aurelia, and Svelte. Add it to each documentation index and cover installation, registration, styling, Header Menu commands, expressions and types, supported grid operations, and backend limitations.
 - [ ] Verify package builds, release metadata, dependency cycles and bundle size, and Formula Editor compatibility. Run final coverage, Cypress, TypeScript, lint, and formatting checks.
 
 ## References

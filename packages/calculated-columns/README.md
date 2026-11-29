@@ -19,6 +19,8 @@ dataView.setGrouping({
 
 The adapter uses the current expression and passes a copy of the row with the computed field to the aggregator. Use it for grouping configurations that aggregate data rows.
 
+Clipboard copy and text, Excel, and PDF export use the computed value. Existing export options still control whether to use a formatter. For example, with no export formatter applied, an exported percentage is the underlying numeric ratio.
+
 A reference such as `[revenue]` resolves the column with that ID in the current row. Expressions can also reference other calculated columns. The extractor leaves the row object intact and computes fresh results when the grid redraws a row.
 
 [Vanilla Example 49](../../demos/vanilla/src/examples/example49.ts) shows editable source columns and two calculated columns.

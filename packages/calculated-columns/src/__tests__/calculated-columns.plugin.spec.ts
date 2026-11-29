@@ -1,5 +1,6 @@
 import {
   Aggregators,
+  createExportCellReader,
   Editors,
   FilterService,
   SlickCellExternalCopyManager,
@@ -82,6 +83,22 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('exports fresh calculated values as raw numbers or formatted text', () => {
+    const { plugin, start, grid } = setup();
+    start();
+    const [, profit, margin] = grid.getColumns();
+    const item = { cost: 5 };
+    const readProfit = createExportCellReader(profit, grid);
+    const readMargin = createExportCellReader(margin, grid, { exportWithFormatter: true });
+    expect(readProfit(0, 1, item)).toBe(10);
+    expect(readMargin(0, 2, item)).toBe('10%');
+    item.cost = 0;
+    expect(readProfit(0, 1, item)).toBe(0);
+    expect(readMargin(0, 2, item)).toBe('0%');
+    expect(item).toEqual({ cost: 0 });
+    plugin.dispose();
+  });
+
   it('regroups and recomputes totals after source changes or formula edits without writing calculated fields', async () => {
     const dataView = new SlickDataView();
     const { plugin, start, grid, run } = setup({}, false, dataView);
