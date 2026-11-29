@@ -15,6 +15,7 @@ const FORMULA_NUMBER_TOKEN_REGEX = /(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/iy;
 const FORMULA_IDENTIFIER_TOKEN_REGEX = /[A-Za-z_][A-Za-z0-9_]*/y;
 
 export interface FormulaParserOptions {
+  additionalFunctions?: ReadonlyMap<string, FormulaCallback>;
   customFunctions?: ReadonlyMap<string, FormulaCallback>;
   syntaxOnly?: boolean;
   references?: ReadonlyMap<string, unknown>;
@@ -27,7 +28,14 @@ export interface FormulaParserOptions {
 export function evaluateFormulaWithParser(
   expression: string,
   formulaFunctions: ReadonlyMap<string, FormulaCallback>,
-  { customFunctions, syntaxOnly = false, references = new Map(), resolveReference, preserveLiteral = false }: FormulaParserOptions = {}
+  {
+    additionalFunctions,
+    customFunctions,
+    syntaxOnly = false,
+    references = new Map(),
+    resolveReference,
+    preserveLiteral = false,
+  }: FormulaParserOptions = {}
 ): unknown {
   type TokenType = 'number' | 'string' | 'identifier' | 'operator' | 'paren' | 'bracket' | 'comma' | 'eof';
   interface Token {
@@ -427,7 +435,7 @@ export function evaluateFormulaWithParser(
           return 1;
         }
 
-        const fn = formulaFunctions.get(upperIdent);
+        const fn = additionalFunctions?.get(upperIdent) ?? formulaFunctions.get(upperIdent);
         if (typeof fn !== 'function') {
           return FORMULA_ERROR.NAME;
         }

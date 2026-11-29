@@ -217,6 +217,23 @@ describe('CalculatedColumnsPlugin', () => {
     expect(columns).toHaveLength(3);
   });
 
+  it('returns empty state before initialization and supports a FormulaService without custom functions', () => {
+    const plugin = new CalculatedColumnsPlugin();
+    expect(plugin.getGridState()).toEqual([]);
+
+    const formulaService = {
+      pluginName: 'FormulaService' as const,
+      getEvaluatedCellValue: vi.fn((_rowId, _columnId, value) => value),
+    };
+    const container = {
+      get: (key: string) => (key === 'SharedService' ? { externalRegisteredResources: [formulaService] } : undefined),
+    } as unknown as ContainerService;
+    const { grid, options } = setup();
+    plugin.init(grid, container);
+    expect(options.dataItemColumnValueExtractor?.({ id: 1, cost: 5 }, grid.getColumns()[1])).toBe(10);
+    plugin.dispose();
+  });
+
   it('restores preset calculated definitions during plugin initialization', () => {
     const { start, grid, setColumns } = setup({
       presets: {

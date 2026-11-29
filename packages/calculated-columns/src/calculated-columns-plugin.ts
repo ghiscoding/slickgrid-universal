@@ -18,6 +18,7 @@ import {
   createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
   isFormulaErrorCode,
+  normalizeFormulaOperators,
   skipFormulaString,
   transformFormulaOutsideQuotedStrings,
 } from '@slickgrid-universal/formula-engine';
@@ -77,11 +78,8 @@ const functions = [...formulaFunctions.keys()].sort();
 const operators = ['+', '-', '*', '/', '^', '&', '%', '=', '<>', '<', '<=', '>', '>='];
 
 function isExpressionSyntaxValid(expression: string): boolean {
-  const normalizedExpression = transformFormulaOutsideQuotedStrings(expression, (segment) =>
-    segment
-      .replace(/\[(?:(?!\[|\])[\s\S])+\]/g, ' 1 ')
-      .replace(/<>/g, '!=')
-      .replace(/(?<![<>=!])=(?!=)/g, '==')
+  const normalizedExpression = normalizeFormulaOperators(
+    transformFormulaOutsideQuotedStrings(expression, (segment) => segment.replace(/\[(?:(?!\[|\])[\s\S])+\]/g, ' 1 '))
   );
   return !isFormulaErrorCode(evaluateFormulaWithParser(normalizedExpression, formulaFunctions, { syntaxOnly: true }));
 }

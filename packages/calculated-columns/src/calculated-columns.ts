@@ -1,13 +1,15 @@
 import {
+  compileFormulaLazyIfCalls,
   createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
   FORMULA_ERROR,
   FORMULA_QUOTED_STRING_PATTERN,
   formulaLiteralText,
-  formulaLogicalCondition,
   formulaReference,
   isFormulaErrorCode,
-  parseFormulaFunctionArguments,
+  normalizeFormulaOperators,
+  registerFormulaLazyIfCalls,
+  rewriteFormulaLazyIfCalls,
   transformFormulaOutsideQuotedStrings,
   unwrapFormulaReference,
 } from '@slickgrid-universal/formula-engine';
@@ -20,7 +22,6 @@ import type {
 } from './interfaces/calculatedColumnsInternal.interface.js';
 import type { CalculatedColumnDefinition, CalculatedColumnValueExtractor } from './interfaces/index.js';
 
-const lazyIfPattern = `${FORMULA_QUOTED_STRING_PATTERN}|(?<![A-Za-z0-9_])IF\\s*\\(`;
 const maxEvaluationDepth = 64;
 
 class DeferredColumn {
@@ -29,48 +30,29 @@ class DeferredColumn {
 
 /** Built-in IF evaluates its condition and the selected branch only. */
 function evaluateExpression(
-  expression: string,
-  functions: ReadonlyMap<string, FormulaCallback>,
+  expression: string | CompiledExpression,
+  functions: Map<string, FormulaCallback>,
   customFunctions: ReadonlyMap<string, FormulaCallback>,
   resolveReference: (identifier: string) => unknown
 ): unknown {
-  const tokens = new RegExp(customFunctions.has('IF') ? FORMULA_QUOTED_STRING_PATTERN : lazyIfPattern, 'gi');
   let lazyFunctions: Map<string, FormulaCallback> | undefined;
-  let transformed = '';
-  let previous = 0;
-  let sequence = 0;
-  for (let match = tokens.exec(expression); match; match = tokens.exec(expression)) {
-    if (/^["']/.test(match[0])) {
-      continue;
-    }
-    const parsed = parseFormulaFunctionArguments(expression, tokens.lastIndex - 1);
-    if (!parsed || parsed.args.length < 2 || parsed.args.length > 3 || parsed.args.some((arg) => !arg.trim())) {
-      continue;
-    }
-    const { args, end } = parsed;
-    let name: string;
-    do {
-      name = `__CALCULATED_IF_${sequence++}`;
-    } while (expression.toUpperCase().includes(name));
-    lazyFunctions ??= new Map(functions);
-    lazyFunctions.set(name, () => {
-      if (args.some((arg) => isFormulaErrorCode(evaluateFormulaWithParser(arg, functions, { syntaxOnly: true, customFunctions })))) {
-        return FORMULA_ERROR.PARSE;
-      }
-      const condition = evaluateExpression(args[0], functions, customFunctions, resolveReference);
-      if (isFormulaErrorCode(condition)) {
-        return condition;
-      }
-      const logical = formulaLogicalCondition(condition);
-      return typeof logical === 'boolean'
-        ? evaluateExpression(logical ? args[1] : (args[2] ?? 'FALSE'), functions, customFunctions, resolveReference)
-        : logical;
-    });
-    transformed += expression.slice(previous, match.index) + `${name}()`;
-    previous = end + 1;
-    tokens.lastIndex = previous;
+  const sourceExpression = typeof expression === 'string' ? expression : expression.expression;
+  let normalizedExpression = sourceExpression;
+  if (!customFunctions.has('IF')) {
+    lazyFunctions = new Map();
+    const options = {
+      evaluate: (branch: string) => evaluateExpression(branch, functions, customFunctions, resolveReference),
+    };
+    normalizedExpression =
+      typeof expression === 'string'
+        ? rewriteFormulaLazyIfCalls(sourceExpression, lazyFunctions, { ...options, functionPrefix: '__CALCULATED_IF_' })
+        : registerFormulaLazyIfCalls(expression.lazyIf, lazyFunctions, {
+            ...options,
+            invalidCallNames: expression.invalidLazyIfCalls,
+          });
   }
-  return evaluateFormulaWithParser(transformed + expression.slice(previous), lazyFunctions ?? functions, {
+  return evaluateFormulaWithParser(normalizedExpression, functions, {
+    additionalFunctions: lazyFunctions,
     customFunctions,
     resolveReference,
     preserveLiteral: true,
@@ -93,10 +75,17 @@ function compileExpression(expression: string): CompiledExpression {
     references.set(name, columnId);
     return name;
   });
+  const normalizedExpression = normalizeFormulaOperators(compiled);
+  const lazyIf = compileFormulaLazyIfCalls(normalizedExpression, '__CALCULATED_IF_');
+  const invalidLazyIfCalls = new Set(
+    lazyIf.calls
+      .filter(({ args }) => args.some((arg) => isFormulaErrorCode(evaluateFormulaWithParser(arg, new Map(), { syntaxOnly: true }))))
+      .map(({ name }) => name)
+  );
   return {
-    expression: transformFormulaOutsideQuotedStrings(compiled, (segment) =>
-      segment.replace(/<>/g, '!=').replace(/(?<![<>=!])=(?!=)/g, '==')
-    ),
+    expression: normalizedExpression,
+    invalidLazyIfCalls,
+    lazyIf,
     references,
   };
 }
@@ -231,7 +220,7 @@ export function createCalculatedColumnValueExtractor(
       }
       visiting.add(id);
       try {
-        const result = evaluateExpression(compiled.expression, formulaFunctions.functions, formulaFunctions.customFunctions, (name) => {
+        const result = evaluateExpression(compiled, formulaFunctions.functions, formulaFunctions.customFunctions, (name) => {
           const reference = compiled.references.get(name);
           return reference === undefined ? undefined : formulaReference(evaluateColumn(reference, depth + 1));
         });

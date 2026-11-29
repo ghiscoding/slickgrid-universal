@@ -1,3 +1,7 @@
+import type { FormulaCallback } from './formula-callback.js';
+import { FORMULA_ERROR, isFormulaErrorCode } from './formula-errors.js';
+import { formulaLogicalCondition } from './formula-functions.js';
+
 /** Quoted formula string literal with backslash escapes (doubled delimiters match as adjacent literals). */
 export const FORMULA_QUOTED_STRING_PATTERN: string = String.raw`"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'`;
 
@@ -29,6 +33,90 @@ export function transformFormulaOutsideQuotedStrings(formula: string, transform:
     previousEnd = match.index + match[0].length;
   }
   return result + transform(formula.slice(previousEnd));
+}
+
+/** Normalize spreadsheet comparison/equality operators into the parser's JavaScript-style tokens. */
+export function normalizeFormulaOperators(formula: string): string {
+  return transformFormulaOutsideQuotedStrings(formula, (segment) => segment.replace(/<>/g, '!=').replace(/(?<![<>=!])=(?!=)/g, '=='));
+}
+
+export interface FormulaLazyIfOptions {
+  evaluate: (expression: string) => unknown;
+  functionPrefix?: string;
+  invalidCallNames?: ReadonlySet<string>;
+  validateArguments?: (args: string[]) => boolean;
+}
+
+export interface FormulaLazyIfCall {
+  args: string[];
+  name: string;
+}
+
+export interface CompiledFormulaLazyIf {
+  calls: FormulaLazyIfCall[];
+  expression: string;
+}
+
+/** Compile built-in IF calls to uniquely named placeholders for lazy registration. */
+export function compileFormulaLazyIfCalls(
+  formula: string,
+  functionPrefix = '__FORMULA_LAZY_IF_',
+  occupiedNames: Iterable<string> = []
+): CompiledFormulaLazyIf {
+  const pattern = new RegExp(String.raw`${FORMULA_QUOTED_STRING_PATTERN}|(?<![A-Za-z0-9_])IF\s*\(`, 'gi');
+  const reservedNames = new Set([...occupiedNames, ...((formula.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) as string[])]);
+  let result = '';
+  let previous = 0;
+  let sequence = 0;
+  const calls: FormulaLazyIfCall[] = [];
+  for (let match = pattern.exec(formula); match; match = pattern.exec(formula)) {
+    if (/^["']/.test(match[0])) {
+      continue;
+    }
+    const parsed = parseFormulaFunctionArguments(formula, pattern.lastIndex - 1);
+    if (!parsed || parsed.args.length < 2 || parsed.args.length > 3 || parsed.args.some((arg) => !arg.trim())) {
+      continue;
+    }
+    let name = `${functionPrefix}${sequence++}`;
+    while (reservedNames.has(name) || reservedNames.has(name.toUpperCase())) {
+      name = `${functionPrefix}${sequence++}`;
+    }
+    reservedNames.add(name);
+    calls.push({ args: parsed.args, name });
+    result += formula.slice(previous, match.index) + `${name}()`;
+    previous = parsed.end + 1;
+    pattern.lastIndex = previous;
+  }
+  return { calls, expression: result + formula.slice(previous) };
+}
+
+/** Register the callbacks for compiled built-in IF placeholders. */
+export function registerFormulaLazyIfCalls(
+  compiled: CompiledFormulaLazyIf,
+  functions: Map<string, FormulaCallback>,
+  { evaluate, invalidCallNames, validateArguments }: FormulaLazyIfOptions
+): string {
+  for (const { args, name } of compiled.calls) {
+    const validSyntax = invalidCallNames ? !invalidCallNames.has(name) : (validateArguments?.(args) ?? true);
+    functions.set(name, () => {
+      if (!validSyntax) {
+        return FORMULA_ERROR.PARSE;
+      }
+      const condition = evaluate(args[0]);
+      if (isFormulaErrorCode(condition)) {
+        return condition;
+      }
+      const logical = formulaLogicalCondition(condition);
+      return typeof logical === 'boolean' ? evaluate(logical ? args[1] : (args[2] ?? 'FALSE')) : logical;
+    });
+  }
+  return compiled.expression;
+}
+
+/** Rewrite built-in IF calls so conditions and the selected branch are evaluated lazily. */
+export function rewriteFormulaLazyIfCalls(formula: string, functions: Map<string, FormulaCallback>, options: FormulaLazyIfOptions): string {
+  const compiled = compileFormulaLazyIfCalls(formula, options.functionPrefix, functions.keys());
+  return registerFormulaLazyIfCalls(compiled, functions, options);
 }
 
 export function parseFormulaFunctionArguments(formula: string, openIndex: number): { args: string[]; end: number } | undefined {

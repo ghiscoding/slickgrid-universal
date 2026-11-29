@@ -53,13 +53,13 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 
 - [x] **C1 (High)** Restore preset definitions at runtime during plugin initialization. `init()` now calls the plugin's `create()` hook with the live grid options and columns before any wrapper applies `presets.columns`, prepares the restored definitions, and calls `grid.setColumns()` only when columns changed. Focused unit coverage verifies an existing definition is replaced and a removed calculated definition is reintroduced. Example 49 reload coverage can still be added later as an end-to-end regression.
 - [x] **P1/P2 (High)** Memoize calculated values per item and column. Cache hits re-read and compare primitive/date source dependencies to preserve live export values, while mutable object inputs bypass caching. The cache clears on the next microtask and is invalidated by cell, row, row-count, and column changes. Sorting 10k rows fell from 666 ms to 87 ms for arithmetic and 1,887 ms to 131 ms for `IF`, at a cost of about 337 gzip bytes; no Common change was needed. Focused coverage is 100% statements and lines.
-- [ ] **P1/P3 (High)** Compile once per expression. Tokenize or parse once in `compileExpression()` and precompute the lazy-`IF` rewrite and argument syntax checks. Stop copying the full function registry with `new Map(functions)` and rebuilding the `RegExp` on every evaluation. Limit `getFormulaFunctions()` to names absent from the built-in registry so it doesn't call `getCustomFunction` for every built-in on each read. Current cost per read is 2.3 µs for arithmetic, 4.9 µs for a three-column chain, and 8.5 µs for `IF`.
+- [x] **P1/P3 (High)** Compile lazy `IF` calls and validate their argument syntax once per calculated expression. Formula Parser now accepts a small generated-function overlay, so neither Formula Editor nor Calculated Columns copies the full function registry for `IF`. Dynamic custom-function lookup remains per uncached read so FormulaService overrides can change immediately.
 - [ ] **P4 (Medium)** Add a fast path for non-calculated columns in the grid-wide `dataItemColumnValueExtractor`. Every rendered cell in every column currently goes through the plugin. When FormulaService is registered, each cell also calls `getEvaluatedCellValue()`, so formula cells are evaluated twice because the formula formatter evaluates them again. Return `originalExtractor ?? item[field]` for source columns and use FormulaService only to resolve expression references.
 - [ ] **C2 (Medium)** Read source values as `item[field]` to match SlickGrid's default extractor. The current `hasOwnProperty` check returns `undefined` for prototype getters, such as class-instance rows, in every column while the plugin is installed.
 - [ ] **P6 (Low, Common affects everyone)** `SortService.sortComparer` now creates a `getSortValue` closure for each comparison, even when no column uses `valueGetter`. Inline the branch or move it to a `protected` method so grids without the plugin pay nothing extra.
 - [ ] **P5 (Low)** Resolve the column in `createAggregator()` once in `init()` instead of calling `getColumns().find()` for each accumulated row.
-- [ ] **D1 (DRY)** Move the lazy-`IF` rewrite into `formula-engine`. `FormulaService.replaceLazyIfCalls()` and the Calculated Columns `evaluateExpression()` duplicate it, along with `FORMULA_LAZY_IF_PATTERN` and `lazyIfPattern`. Use an API such as `rewriteLazyIfCalls(expression, functions, evaluateBranch, isArgValid)`.
-- [ ] **D2 (DRY)** Add `normalizeFormulaOperators()` to `formula-engine` for the `<>` to `!=` and `=` to `==` rewrite. The rewrite is repeated four times: `isExpressionSyntaxValid`, `compileExpression`, and twice in `formula.service.ts`.
+- [x] **D1 (DRY)** Move lazy-`IF` compilation and registration into `formula-engine`. Formula Editor and Calculated Columns now share the compiler/registrar; the duplicate FormulaService method and both lazy patterns were removed. Calculated Columns precomputes its lazy plan during expression compilation.
+- [x] **D2 (DRY)** Add `normalizeFormulaOperators()` to `formula-engine` for the `<>` to `!=` and `=` to `==` rewrite. Calculated Columns syntax validation/compilation and Formula Editor validation/evaluation now share it.
 - [ ] **D3 (DRY)** Use one reference scanner. `getRestrictedReference()`, `isExpressionSyntaxValid()`, and `compileExpression()` each scan `[columnId]` with their own regex. Reuse `compileExpression(expr).references` for restriction checks and syntax validation.
 - [ ] **D4 (DRY or size)** Share one built-in function registry. The plugin creates `formulaFunctions` at module load, and each extractor rebuilds it in `prepareColumns()`. Expose a lazily created read-only registry from the engine.
 - [ ] **D5 to D7 (DRY)** Add a `getColumnLabel(column)` helper for the five `typeof name === 'string' ? … : name?.textContent` branches. Reuse `getReferenceableColumns()` in `updateExpressionAutocomplete()`. Align the aggregator adapter names before release: FormulaService uses `createGroupingAggregator()`, while this plugin uses `createAggregator()`.
@@ -90,10 +90,10 @@ All changes are additive, contain no Calculated Columns–specific logic, and ad
 | Entry | Minified | Gzip |
 | --- | --- | --- |
 | `formula-engine` | 14.1 KB | 5.2 KB |
-| `calculated-columns` (including engine) | 41.1 KB | 13.0 KB |
-| `formula-editor` (including engine) | 77.5 KB | 23.6 KB |
+| `calculated-columns` (including engine) | 41.8 KB | 13.3 KB |
+| `formula-editor` (including engine) | 77.8 KB | 23.8 KB |
 
-The engine extraction removed about 560 lines from `formula.service.ts` without duplicating code, and the Formula Editor's `formula-errors` and `formula-functions` modules are thin re-exports. The remaining size savings come from D1 to D4. Importing the plugin also creates the function registry and sorted function list at module load; making that lazy also covers D4.
+The engine extraction removed about 560 lines from `formula.service.ts` without duplicating code, and the Formula Editor's `formula-errors` and `formula-functions` modules are thin re-exports. Shared lazy-`IF` and operator helpers add about 291 gzip bytes to Calculated Columns and 201 gzip bytes to Formula Editor versus the pre-DRY standalone bundles because each feature carries the shared engine implementation. A consumer loading both features downloads that engine helper only once. D4 remains the primary registry-related size opportunity.
 
 ### Performance (Node 24, built `dist`, 10k rows)
 
@@ -106,13 +106,14 @@ The engine extraction removed about 560 lines from `formula.service.ts` without 
 | Sort 10k rows, arithmetic (about 236k reads) | 666 ms live, compared with 37 ms using precomputed keys |
 | Sort 10k rows, `IF` | 1,887 ms live, compared with 80 ms using precomputed keys |
 
-The completed source-validated cache changes the measured arithmetic sort to 87 ms and the `IF` sort to 131 ms. Remaining costs are re-tokenizing uncached expressions on every read, per-read allocations (`Set`, `Map`, `RegExp`, and a registry copy for `IF`), and eager custom-function lookup (P1/P3).
+The completed source-validated cache changes the measured arithmetic sort to 87 ms and the `IF` sort to 131 ms. The completed compile/DRY pass removes per-read lazy-`IF` scanning, syntax validation, and full registry copying; 10k first reads of `IF` complete in 77.9 ms. Parser tokenization on each uncached cell and dynamic custom-function lookup remain.
 
 ### Validation run during audit
 
 - `pnpm exec vitest run --config test/vitest.config.mts packages/calculated-columns/src/__tests__/calculated-columns-themes.spec.ts`: 27 tests passed on Windows after fixing C4. The other three focused files previously passed with 51 tests.
 - Memoization: 37 focused Calculated Columns tests pass with 100% statement and line coverage for `calculated-columns.ts` and `calculated-columns-plugin.ts`. Package build and TypeScript pass. Re-measured bundle: 41.1 KB minified / 13.0 KB gzip, including Formula Engine (+337 gzip bytes from memoization).
 - Coverage configuration: 139 Formula Engine/Editor tests pass. V8 no longer reports the three re-export/type-only shims as 0%; the Formula Engine implementation files remain in coverage.
+- Formula compile/DRY: 270 Formula Engine, Formula Editor, and Calculated Columns tests pass. Formula Parser and Syntax, Formula Editor, and the changed Calculated Columns production files have 100% statement and line coverage. TypeScript, package builds, OXLint, and Prettier pass.
 
 ## References
 

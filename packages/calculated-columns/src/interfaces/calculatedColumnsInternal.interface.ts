@@ -1,5 +1,5 @@
 import type { Column, GridOption, HeaderMenu } from '@slickgrid-universal/common';
-import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
+import type { CompiledFormulaLazyIf, FormulaCallback } from '@slickgrid-universal/formula-engine';
 import type { CalculatedColumnDefinition } from './calculatedColumn.interface.js';
 
 export type SourceValueExtractor = (item: object, column: CalculatedColumnDefinition) => unknown;
@@ -7,6 +7,8 @@ export type FormulaFunctionGetter = (functionName: string) => FormulaCallback | 
 
 export interface CompiledExpression {
   expression: string;
+  invalidLazyIfCalls: Set<string>;
+  lazyIf: CompiledFormulaLazyIf;
   references: Map<string, string>;
 }
 

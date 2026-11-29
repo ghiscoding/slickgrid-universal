@@ -18,6 +18,8 @@ import {
   addDays,
   addFormulaValues,
   evaluateFormulaWithParser,
+  normalizeFormulaOperators,
+  rewriteFormulaLazyIfCalls,
   subtractFormulaValues,
   toArithmeticNumber,
 } from '@slickgrid-universal/formula-engine';
@@ -25,7 +27,6 @@ import { FORMULA_ERROR, isFormulaErrorCode } from './formula-errors.js';
 import {
   createFormulaFunctionRegistry,
   formulaLiteralText,
-  formulaLogicalCondition,
   formulaReference,
   isFormulaLiteralText,
   unwrapFormulaReference,
@@ -36,7 +37,6 @@ import {
   getFormulaRangeWidth,
   mapFormulaRanges,
   normalizeExcelFormulaStrings,
-  parseFormulaFunctionArguments,
   rewriteExcelHelperCounta,
 } from './formula-range.js';
 import {
@@ -94,7 +94,6 @@ const FORMULA_A1_RANGE_VALUE_REGEX = quotedOr(
   String.raw`(?<![A-Za-z0-9_])\$?([A-Z]{1,3})\$?(\d+)\s*:\s*\$?([A-Z]{1,3})\$?(\d+)(?![A-Za-z0-9_])`
 );
 const FORMULA_A1_CELL_VALUE_REGEX = quotedOr(String.raw`(?<![A-Za-z0-9_])\$?([A-Z]{1,3})\$?(\d+)(?![A-Za-z0-9_]|\s*\()`);
-const FORMULA_LAZY_IF_PATTERN = `${FORMULA_QUOTED_STRING_PATTERN}|(?<![A-Za-z0-9_])IF\\s*\\(`;
 const FORMULA_STABLE_REF_RANGE_REGEX = quotedOr(
   String.raw`REF\(COLUMN\("[^"]+"\),ROW\("[^"]+"\)\)\s*:\s*REF\(COLUMN\("[^"]+"\),ROW\("[^"]+"\)\)`
 );
@@ -1196,8 +1195,24 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
     // the registry is only copied when lazy IF wrappers are registered for this expression
     const registry = this.getFormulaFunctionRegistry();
     const hasLazyIf = !this._customFunctions.has('IF') && /(?<![A-Za-z0-9_])IF\s*\(/i.test(normalized);
-    const formulaFunctions = hasLazyIf ? new Map(registry) : registry;
-    const lazyExpression = hasLazyIf ? this.replaceLazyIfCalls(normalized, context, formulaFunctions) : normalized;
+    const lazyFunctions = hasLazyIf ? new Map<string, FormulaCallback>() : undefined;
+    const lazyExpression = hasLazyIf
+      ? rewriteFormulaLazyIfCalls(normalized, lazyFunctions!, {
+          validateArguments: (args) =>
+            args.every((arg) => {
+              const syntax = normalizeFormulaOperators(
+                transformFormulaOutsideQuotedStrings(this.normalizeFormulaSyntax(arg), (segment) =>
+                  segment
+                    .replace(createFormulaA1RangeRegex(), '1')
+                    .replace(createFormulaA1ReferenceRegex(), '1')
+                    .replace(/#(?:CIRCREF!|PARSE!|REF!|DIV\/0!|VALUE!|NAME\?|NUM!|NULL!|ERROR!|N\/A)/gi, '1')
+                )
+              );
+              return !isFormulaErrorCode(this.evaluateExpressionWithParser(syntax, registry, true));
+            }),
+          evaluate: (branch) => this.evaluateFormulaExpression(branch, { ...context, preserveLiteral: true }),
+        })
+      : normalized;
     const normalizedSyntax = this.normalizeFormulaSyntax(
       this.replaceRefFunctionsWithA1Refs(
         lazyExpression,
@@ -1260,19 +1275,22 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
       return referenceLiteral(resolved);
     });
 
-    const jsExpression = transformFormulaOutsideQuotedStrings(expressionWithValues, (segment) =>
-      segment
-        .replace(/<>/g, '!=')
-        .replace(/\bTRUE\b/gi, 'true')
-        .replace(/\bFALSE\b/gi, 'false')
-        .replace(/(?<![<>=!])=(?!=)/g, '==')
+    const jsExpression = transformFormulaOutsideQuotedStrings(normalizeFormulaOperators(expressionWithValues), (segment) =>
+      segment.replace(/\bTRUE\b/gi, 'true').replace(/\bFALSE\b/gi, 'false')
     );
 
     try {
       // The recursive-descent parser below implements the full supported grammar (operators, ranges,
       // whitelisted functions); it is used exclusively so no formula text is ever passed to a dynamic
       // code evaluator (e.g. `Function`/`eval`), which would otherwise be an unnecessary injection surface.
-      const result = this.evaluateExpressionWithParser(jsExpression, formulaFunctions, false, references, context.preserveLiteral === true);
+      const result = this.evaluateExpressionWithParser(
+        jsExpression,
+        registry,
+        false,
+        references,
+        context.preserveLiteral === true,
+        lazyFunctions
+      );
       const normalizedResult = result === null ? 0 : result;
       return context.preserveLiteral ? normalizedResult : unwrapFormulaReference(normalizedResult);
     } catch (error) {
@@ -1283,71 +1301,20 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
     }
   }
 
-  /** Defer built-in IF branches until the parser evaluates the containing expression. */
-  protected replaceLazyIfCalls(expression: string, context: FormulaEvaluationContext, functions: Map<string, FormulaCallback>): string {
-    const token = new RegExp(FORMULA_LAZY_IF_PATTERN, 'gi');
-    let result = '';
-    let previous = 0;
-    let match: RegExpExecArray | null;
-    let sequence = 0;
-    while ((match = token.exec(expression)) !== null) {
-      if (/^["']/.test(match[0])) {
-        continue;
-      }
-      const parsed = parseFormulaFunctionArguments(expression, token.lastIndex - 1);
-      if (!parsed || parsed.args.length < 2 || parsed.args.length > 3 || parsed.args.some((arg) => !arg.trim())) {
-        continue;
-      }
-      const { args, end } = parsed;
-      let name = `__FORMULA_LAZY_IF_${sequence++}`;
-      while (functions.has(name) || expression.toUpperCase().includes(name)) {
-        name = `__FORMULA_LAZY_IF_${sequence++}`;
-      }
-      const validSyntax = args.every((arg) => {
-        const syntax = transformFormulaOutsideQuotedStrings(this.normalizeFormulaSyntax(arg), (segment) =>
-          segment
-            .replace(createFormulaA1RangeRegex(), '1')
-            .replace(createFormulaA1ReferenceRegex(), '1')
-            .replace(/#(?:CIRCREF!|PARSE!|REF!|DIV\/0!|VALUE!|NAME\?|NUM!|NULL!|ERROR!|N\/A)/gi, '1')
-            .replace(/<>/g, '!=')
-            .replace(/(?<![<>=!])=(?!=)/g, '==')
-        );
-        return !isFormulaErrorCode(this.evaluateExpressionWithParser(syntax, functions, true));
-      });
-      functions.set(name, () => {
-        if (!validSyntax) {
-          return FORMULA_ERROR.PARSE;
-        }
-        const condition = this.evaluateFormulaExpression(args[0], { ...context, preserveLiteral: true });
-        if (isFormulaErrorCode(condition)) {
-          return condition;
-        }
-        const logicalCondition = formulaLogicalCondition(condition);
-        if (typeof logicalCondition !== 'boolean') {
-          return logicalCondition;
-        }
-        const selected = logicalCondition ? args[1] : (args[2] ?? 'FALSE');
-        return this.evaluateFormulaExpression(selected, { ...context, preserveLiteral: true });
-      });
-      result += expression.slice(previous, match.index) + `${name}()`;
-      previous = end + 1;
-      token.lastIndex = previous;
-    }
-    return result + expression.slice(previous);
-  }
-
   protected evaluateExpressionWithParser(
     expression: string,
     formulaFunctions: Map<string, FormulaCallback>,
     syntaxOnly = false,
     references: Map<string, unknown> = new Map<string, unknown>(),
-    preserveLiteral = false
+    preserveLiteral = false,
+    additionalFunctions?: ReadonlyMap<string, FormulaCallback>
   ): unknown {
     return evaluateFormulaWithParser(expression, formulaFunctions, {
       customFunctions: this._customFunctions,
       syntaxOnly,
       references,
       preserveLiteral,
+      additionalFunctions,
     });
   }
 

@@ -1,6 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FORMULA_ERROR } from '../formula-errors.js';
 import { createFormulaFunctionRegistry, formulaDateToSerial, formulaReference } from '../formula-functions.js';
+import { normalizeFormulaOperators, rewriteFormulaLazyIfCalls } from '../formula-syntax.js';
+
+describe('formula syntax helpers', () => {
+  it('normalizes operators outside quoted text', () => {
+    expect(normalizeFormulaOperators(`1 <> 2 & "a=b" & '=b'`)).toBe(`1 != 2 & "a=b" & '=b'`);
+  });
+
+  it('rewrites valid IF calls lazily and leaves malformed calls intact', () => {
+    const functions = new Map([['__TEST_0', () => 'occupied']]);
+    const evaluate = vi.fn((expression: string) => (expression === 'TRUE' ? true : Number(expression)));
+    const expression = rewriteFormulaLazyIfCalls('IF(TRUE, 2, 3) + IF("unterminated, 4, 5)', functions, {
+      functionPrefix: '__TEST_',
+      evaluate,
+    });
+    expect(expression).toContain('__TEST_1()');
+    expect(expression).toContain('IF("unterminated, 4, 5)');
+    expect(functions.get('__TEST_1')?.()).toBe(2);
+    expect(evaluate).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe('createFormulaFunctionRegistry', () => {
   it('supports spreadsheet math functions and function aliases', () => {
