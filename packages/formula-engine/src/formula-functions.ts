@@ -89,8 +89,10 @@ export function calculateFormulaPower(base: number, exponent: number): number | 
   return Number.isFinite(result) ? result : FORMULA_ERROR.NUM;
 }
 
+export const FORMULA_BUILT_IN_FUNCTIONS: ReadonlyMap<string, FormulaCallback> = createBuiltInFormulaFunctions();
+
 export function createFormulaFunctionRegistry(customFunctions: ReadonlyMap<string, FormulaCallback>): Map<string, FormulaCallback> {
-  const registry = createBuiltInFormulaFunctions();
+  const registry = new Map(FORMULA_BUILT_IN_FUNCTIONS);
 
   // Custom functions can extend or override built-ins by name.
   for (const [functionName, callback] of customFunctions.entries()) {

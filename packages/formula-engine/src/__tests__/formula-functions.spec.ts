@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FORMULA_ERROR } from '../formula-errors.js';
-import { createFormulaFunctionRegistry, formulaDateToSerial, formulaReference } from '../formula-functions.js';
+import { createFormulaFunctionRegistry, FORMULA_BUILT_IN_FUNCTIONS, formulaDateToSerial, formulaReference } from '../formula-functions.js';
 import { normalizeFormulaOperators, rewriteFormulaLazyIfCalls } from '../formula-syntax.js';
 
 describe('formula syntax helpers', () => {
@@ -23,6 +23,16 @@ describe('formula syntax helpers', () => {
 });
 
 describe('createFormulaFunctionRegistry', () => {
+  it('reuses one built-in registry without leaking custom overrides', () => {
+    const builtIns = FORMULA_BUILT_IN_FUNCTIONS;
+    const custom = createFormulaFunctionRegistry(new Map([['ABS', () => 42]]));
+
+    expect(FORMULA_BUILT_IN_FUNCTIONS).toBe(builtIns);
+    expect(custom).not.toBe(builtIns);
+    expect(custom.get('ABS')?.(-1)).toBe(42);
+    expect(builtIns.get('ABS')?.(-1)).toBe(1);
+  });
+
   it('supports spreadsheet math functions and function aliases', () => {
     const registry = createFormulaFunctionRegistry(new Map());
     expect(registry.get('ABS')?.(-4)).toBe(4);

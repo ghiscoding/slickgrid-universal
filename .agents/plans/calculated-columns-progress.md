@@ -61,7 +61,7 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 - [x] **D1 (DRY)** Move lazy-`IF` compilation and registration into `formula-engine`. Formula Editor and Calculated Columns now share the compiler/registrar; the duplicate FormulaService method and both lazy patterns were removed. Calculated Columns precomputes its lazy plan during expression compilation.
 - [x] **D2 (DRY)** Add `normalizeFormulaOperators()` to `formula-engine` for the `<>` to `!=` and `=` to `==` rewrite. Calculated Columns syntax validation/compilation and Formula Editor validation/evaluation now share it.
 - [x] **D3 (DRY)** Use one quote-aware reference scanner for compilation, expression syntax validation, and restricted-reference checks. The scanner preserves quoted bracket text, returns referenced IDs plus transformed text, and supports the repeated-reference compile mapping. 42 focused evaluator/plugin tests retain 100% statement/function/line coverage.
-- [ ] **D4 (DRY or size)** Share one built-in function registry. The plugin creates `formulaFunctions` at module load, and each extractor rebuilds it in `prepareColumns()`. Expose a lazily created read-only registry from the engine.
+- [x] **D4 (DRY or size)** Share one `ReadonlyMap` of built-in formula functions. Formula Editor uses it directly when no custom overrides exist; Calculated Columns reuses it for syntax validation and every extractor, while dynamic custom functions stay in isolated per-plugin maps. The direct constant avoids a helper-wrapper bundle cost; final measured delta versus the prior compile pass is about +15 gzip bytes for Calculated Columns and +39 for Formula Editor. 184 focused tests retain 100% statements and lines, and custom override removal restores built-ins.
 - [ ] **D5 to D7 (DRY)** Add a `getColumnLabel(column)` helper for the five `typeof name === 'string' ? … : name?.textContent` branches. Reuse `getReferenceableColumns()` in `updateExpressionAutocomplete()`. Align the aggregator adapter names before release: FormulaService uses `createGroupingAggregator()`, while this plugin uses `createAggregator()`.
 - [ ] **D8 (Cleanup)** Remove the `presets` cast in `create()` because `GridOption.presets` is `GridState` and now includes `extensions`. Simplify the `GridStateService` type guard because `ExternalResource` declares `getGridState`.
 - [ ] **C3 (Low)** Remove entries for columns that are no longer in the grid from `_wrappedColumnMenus` in `prepareColumns()`; otherwise, removed calculated columns stay referenced until disposal.
@@ -91,10 +91,10 @@ All changes are additive, contain no Calculated Columns–specific logic, and ad
 | Entry | Minified | Gzip |
 | --- | --- | --- |
 | `formula-engine` | 14.1 KB | 5.2 KB |
-| `calculated-columns` (including engine) | 41.8 KB | 13.3 KB |
-| `formula-editor` (including engine) | 77.8 KB | 23.8 KB |
+| `calculated-columns` (including engine) | 41.9 KB | 13.3 KB |
+| `formula-editor` (including engine) | 77.9 KB | 23.8 KB |
 
-The engine extraction removed about 560 lines from `formula.service.ts` without duplicating code, and the Formula Editor's `formula-errors` and `formula-functions` modules are thin re-exports. Shared lazy-`IF` and operator helpers add about 291 gzip bytes to Calculated Columns and 201 gzip bytes to Formula Editor versus the pre-DRY standalone bundles because each feature carries the shared engine implementation. A consumer loading both features downloads that engine helper only once. D4 remains the primary registry-related size opportunity.
+The engine extraction removed about 560 lines from `formula.service.ts` without duplicating code, and the Formula Editor's `formula-errors` and `formula-functions` modules are thin re-exports. Shared lazy-`IF`, operator, and registry exports add about 306 gzip bytes to Calculated Columns and 240 gzip bytes to Formula Editor versus the original standalone bundles because each feature carries the shared engine implementation. A consumer loading both features downloads that engine implementation once.
 
 ### Performance (Node 24, built `dist`, 10k rows)
 

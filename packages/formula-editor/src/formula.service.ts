@@ -26,6 +26,7 @@ import {
 import { FORMULA_ERROR, isFormulaErrorCode } from './formula-errors.js';
 import {
   createFormulaFunctionRegistry,
+  FORMULA_BUILT_IN_FUNCTIONS,
   formulaLiteralText,
   formulaReference,
   isFormulaLiteralText,
@@ -148,7 +149,7 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
   protected _isBulkLoading = false;
   protected _nestedDepth = 0;
   protected _columnById: Map<string, Column> = new Map<string, Column>();
-  protected _formulaFunctionRegistry?: Map<string, FormulaCallback>;
+  protected _formulaFunctionRegistry?: ReadonlyMap<string, FormulaCallback>;
   protected _isLoadingFormulaDataSource = false;
   protected _formulaRefreshGeneration = 0;
   protected _formulaRefreshScheduled = false;
@@ -1303,7 +1304,7 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
 
   protected evaluateExpressionWithParser(
     expression: string,
-    formulaFunctions: Map<string, FormulaCallback>,
+    formulaFunctions: ReadonlyMap<string, FormulaCallback>,
     syntaxOnly = false,
     references: Map<string, unknown> = new Map<string, unknown>(),
     preserveLiteral = false,
@@ -1606,8 +1607,10 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
     return rangeValues;
   }
 
-  protected getFormulaFunctionRegistry(): Map<string, FormulaCallback> {
-    return (this._formulaFunctionRegistry ??= createFormulaFunctionRegistry(this._customFunctions));
+  protected getFormulaFunctionRegistry(): ReadonlyMap<string, FormulaCallback> {
+    return (this._formulaFunctionRegistry ??= this._customFunctions.size
+      ? createFormulaFunctionRegistry(this._customFunctions)
+      : FORMULA_BUILT_IN_FUNCTIONS);
   }
 
   protected static toArithmeticNumber: typeof toArithmeticNumber = toArithmeticNumber;

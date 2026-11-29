@@ -1,7 +1,7 @@
 import {
   compileFormulaLazyIfCalls,
-  createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
+  FORMULA_BUILT_IN_FUNCTIONS,
   FORMULA_ERROR,
   formulaLiteralText,
   formulaReference,
@@ -31,7 +31,7 @@ class DeferredColumn {
 /** Built-in IF evaluates its condition and the selected branch only. */
 function evaluateExpression(
   expression: string | CompiledExpression,
-  functions: Map<string, FormulaCallback>,
+  functions: ReadonlyMap<string, FormulaCallback>,
   customFunctions: ReadonlyMap<string, FormulaCallback>,
   resolveReference: (identifier: string) => unknown
 ): unknown {
@@ -51,8 +51,16 @@ function evaluateExpression(
             invalidCallNames: expression.invalidLazyIfCalls,
           });
   }
+  let additionalFunctions: ReadonlyMap<string, FormulaCallback> = customFunctions;
+  if (lazyFunctions) {
+    const combinedFunctions = new Map(customFunctions);
+    for (const [name, callback] of lazyFunctions) {
+      combinedFunctions.set(name, callback);
+    }
+    additionalFunctions = combinedFunctions;
+  }
   return evaluateFormulaWithParser(normalizedExpression, functions, {
-    additionalFunctions: lazyFunctions,
+    additionalFunctions,
     customFunctions,
     resolveReference,
     preserveLiteral: true,
@@ -114,8 +122,7 @@ export function createCalculatedColumnValueExtractor(
       });
     }
   }
-  const builtInFunctions = createFormulaFunctionRegistry(new Map());
-  const functions = new Map(builtInFunctions);
+  const functions = FORMULA_BUILT_IN_FUNCTIONS;
   const customFunctions = new Map<string, FormulaCallback>();
   let customFunctionVersion = 0;
   const getFormulaFunctions = () => {
@@ -128,14 +135,8 @@ export function createCalculatedColumnValueExtractor(
         customFunctionVersion++;
         if (callback) {
           customFunctions.set(functionName, callback);
-          functions.set(functionName, callback);
-        } else if (customFunctions.delete(functionName)) {
-          const builtInFunction = builtInFunctions.get(functionName);
-          if (builtInFunction) {
-            functions.set(functionName, builtInFunction);
-          } else {
-            functions.delete(functionName);
-          }
+        } else {
+          customFunctions.delete(functionName);
         }
       }
     }

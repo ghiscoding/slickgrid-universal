@@ -15,8 +15,8 @@ import {
 } from '@slickgrid-universal/common';
 import type { TranslaterService } from '@slickgrid-universal/common';
 import {
-  createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
+  FORMULA_BUILT_IN_FUNCTIONS,
   isFormulaErrorCode,
   normalizeFormulaOperators,
   skipFormulaString,
@@ -44,7 +44,7 @@ import type {
 const headerClass = 'slick-calculated-column-header';
 const headerNoIconClass = 'slick-calculated-column-header-no-icon';
 const headerIconColorProperty = '--slick-calculated-column-header-icon-color';
-const formulaFunctions = createFormulaFunctionRegistry(new Map());
+const formulaFunctions = FORMULA_BUILT_IN_FUNCTIONS;
 
 const generatedFormatters = new WeakSet<Formatter>();
 
