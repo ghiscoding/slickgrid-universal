@@ -251,6 +251,33 @@ describe('CalculatedColumnsPlugin', () => {
     expect(columns).toHaveLength(3);
   });
 
+  it('does not reuse generated IDs reserved by existing or newly entered references', () => {
+    const { plugin, start, grid, options } = setup({
+      presets: {
+        extensions: {
+          CalculatedColumnsPlugin: [
+            { id: 'calculated-1', field: 'calculated-1', name: 'Stored One', calculatedExpression: '[cost] * 2' },
+            { id: 'calculated-3', field: 'calculated-3', name: 'Stored Three', calculatedExpression: '[calculated-2] + 1' },
+          ],
+        },
+      },
+    });
+    start();
+    const dependent = grid.getColumns().find(({ id }) => id === 'calculated-3')!;
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, dependent)).toBe('#REF!');
+
+    plugin.openAddCalculatedColumnDialog();
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = 'Reserved Four';
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * [calculated-4]';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    const added = grid.getColumns().at(-1)!;
+    expect(added.id).toBe('calculated-5');
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, dependent)).toBe('#REF!');
+    plugin.dispose();
+  });
+
   it('returns empty state before initialization and supports a FormulaService without custom functions', () => {
     const plugin = new CalculatedColumnsPlugin();
     expect(plugin.getGridState()).toEqual([]);

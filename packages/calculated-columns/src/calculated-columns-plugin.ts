@@ -746,10 +746,18 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       formatter: createCalculatedFormatter(calculatedType, existingColumn ?? {}),
     };
     if (this._editingColumnId === undefined) {
+      const reservedIds = new Set(
+        columns.flatMap((column) => [String(column.id), ...(column.field !== undefined ? [String(column.field)] : [])])
+      );
+      for (const columnExpression of [...columns.map(({ calculatedExpression }) => calculatedExpression), calculatedExpression]) {
+        if (columnExpression !== undefined) {
+          scanCalculatedColumnReferences(columnExpression).referenceIds.forEach((referenceId) => reservedIds.add(referenceId));
+        }
+      }
       let id: string;
       do {
         id = `calculated-${this._nextColumnId++}`;
-      } while (columns.some((column) => column.id === id));
+      } while (reservedIds.has(id));
       const updatedColumns = [...columns];
       const sourceColumnIndex =
         this._insertAfterColumnId === undefined ? -1 : columns.findIndex(({ id: columnId }) => columnId === this._insertAfterColumnId);
