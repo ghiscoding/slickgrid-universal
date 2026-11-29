@@ -13,6 +13,7 @@ import {
   type SlickDataView,
   type SlickGrid,
 } from '@slickgrid-universal/common';
+import type { TranslaterService } from '@slickgrid-universal/common';
 import {
   createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
@@ -98,6 +99,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   readonly pluginName = 'CalculatedColumnsPlugin';
   protected _grid?: SlickGrid;
   protected _extensionService?: ExtensionService | null;
+  protected _translaterService?: TranslaterService;
   protected _eventHandler: SlickEventHandler = new SlickEventHandler();
   protected _bindingEventService: BindingEventService = new BindingEventService();
   protected _originalBuilders: WeakMap<CommandListBuilder, CommandListBuilder | undefined> = new WeakMap();
@@ -202,6 +204,8 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   init(grid: SlickGrid, container?: ContainerService): void {
     this._grid = grid;
     this._extensionService = container?.get<ExtensionService>('ExtensionService');
+    const translaterService = container?.get<TranslaterService>('TranslaterService');
+    this._translaterService = typeof translaterService?.translate === 'function' ? translaterService : undefined;
     this._sharedService = container?.get<SharedResourceRegistry>('SharedService') ?? undefined;
     const options = grid.getOptions();
     this._originalExtractor = options.dataItemColumnValueExtractor;
@@ -311,6 +315,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     }
     this._grid = undefined;
     this._extensionService = undefined;
+    this._translaterService = undefined;
     this._sharedService = undefined;
   }
 
@@ -527,6 +532,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       return;
     }
     const dialog = (this._dialog ??= this.createDialog());
+    this.translateDialog(dialog);
     this._editingColumnId = column?.id;
     const name = column?.name;
     this._nameInput.value = (typeof name === 'string' ? name : name?.textContent) ?? '';
@@ -554,7 +560,10 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       'operators',
       operators.map((operator) => [operator, operator === '%' ? '%' : ` ${operator} `])
     );
-    dialog.querySelector('h4')!.textContent = column ? 'Edit Calculated Column' : 'Add Calculated Column';
+    dialog.querySelector('h4')!.textContent = this.translateText(
+      column ? 'CALCULATED_COLUMN_EDIT_TITLE' : 'CALCULATED_COLUMN_ADD_TITLE',
+      column ? 'Edit Calculated Column' : 'Calculated Column'
+    );
     dialog.classList.toggle('slick-dark-mode', !!grid.getOptions().darkMode);
     dialog.showModal();
     // The Header Menu restores focus to its trigger after running the command.
@@ -596,6 +605,24 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     picker.querySelector('.slick-calculated-column-options')!.replaceChildren(...buttons);
   }
 
+  protected translateText(key: string, fallback: string): string {
+    const translated = this._translaterService?.translate(key);
+    return translated && translated !== key ? translated : fallback;
+  }
+
+  protected translateDialog(dialog: HTMLDialogElement): void {
+    dialog.querySelectorAll<HTMLElement>('[data-i18n]').forEach((element) => {
+      const key = element.dataset.i18n!;
+      const fallback = (element.dataset.i18nFallback ??= element.textContent ?? '');
+      element.textContent = this.translateText(key, fallback);
+    });
+    dialog.querySelectorAll<HTMLElement>('[data-i18n-aria]').forEach((element) => {
+      const key = element.dataset.i18nAria!;
+      const fallback = (element.dataset.i18nAriaFallback ??= element.getAttribute('aria-label') ?? '');
+      element.setAttribute('aria-label', this.translateText(key, fallback));
+    });
+  }
+
   protected saveCalculatedColumn(): void {
     const grid = this._grid!;
     const name = this._nameInput.value.trim();
@@ -606,7 +633,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       return;
     }
     if (!isExpressionSyntaxValid(calculatedExpression)) {
-      this._expressionError.textContent = 'Check the expression syntax.';
+      this._expressionError.textContent = this.translateText('CALCULATED_COLUMN_INVALID_EXPRESSION', 'Check the expression syntax.');
       this._expressionError.hidden = false;
       this._expressionInput.setAttribute('aria-invalid', 'true');
       this._expressionInput.focus();

@@ -10,26 +10,26 @@ export function createCalculatedColumnDialog(): HTMLDialogElement {
 <form>
   <header class="slick-calculated-column-heading">
     <h4 id="${prefix}-dialog-title"></h4>
-    <button type="button" class="slick-calculated-column-close" aria-label="Close" data-close-dialog>×</button>
+    <button type="button" class="slick-calculated-column-close" aria-label="Close" data-i18n-aria="CALCULATED_COLUMN_CLOSE" data-close-dialog>×</button>
   </header>
   <div class="slick-calculated-column-body">
     <div class="slick-calculated-column-fields">
       <div class="slick-calculated-column-field">
-        <label for="${prefix}-name">Title</label>
+        <label for="${prefix}-name" data-i18n="CALCULATED_COLUMN_TITLE">Title</label>
         <input id="${prefix}-name" name="columnName" autocomplete="off" autofocus required />
       </div>
       <div class="slick-calculated-column-field">
-        <label for="${prefix}-type">Type</label>
+        <label for="${prefix}-type" data-i18n="CALCULATED_COLUMN_TYPE">Type</label>
         <select id="${prefix}-type" name="columnType">
-          <option value="number">Number</option>
-          <option value="currency">Currency</option>
-          <option value="percentage">Percentage</option>
-          <option value="text">Text</option>
+          <option value="number" data-i18n="CALCULATED_COLUMN_NUMBER">Number</option>
+          <option value="currency" data-i18n="CALCULATED_COLUMN_CURRENCY">Currency</option>
+          <option value="percentage" data-i18n="CALCULATED_COLUMN_PERCENTAGE">Percentage</option>
+          <option value="text" data-i18n="CALCULATED_COLUMN_TEXT">Text</option>
         </select>
       </div>
     </div>
     <div class="slick-calculated-column-field">
-      <label for="${prefix}-expression">Expression</label>
+        <label for="${prefix}-expression" data-i18n="CALCULATED_COLUMN_EXPRESSION">Expression</label>
       <div class="slick-calculated-column-expression-input">
         <div class="slick-calculated-column-expression-mirror" data-expression-mirror aria-hidden="true"></div>
         <div
@@ -38,6 +38,7 @@ export function createCalculatedColumnDialog(): HTMLDialogElement {
           data-expression-autocomplete
           role="listbox"
           aria-label="Expression suggestions"
+          data-i18n-aria="CALCULATED_COLUMN_SUGGESTIONS"
           hidden
         ></div>
         <textarea
@@ -57,25 +58,25 @@ export function createCalculatedColumnDialog(): HTMLDialogElement {
       </div>
     </div>
     <p id="${prefix}-expression-error" class="slick-calculated-column-expression-error" data-expression-error hidden aria-live="polite" aria-atomic="true"></p>
-    <div class="slick-calculated-column-pickers" role="group" aria-label="Insert into expression">
-      <span>Insert</span>
+    <div class="slick-calculated-column-pickers" role="group" aria-label="Insert into expression" data-i18n-aria="CALCULATED_COLUMN_INSERT_GROUP">
+      <span data-i18n="CALCULATED_COLUMN_INSERT">Insert</span>
       <details name="calculated-expression-picker" data-expression-picker="columns">
-        <summary class="slick-calculated-column-button">Columns</summary>
+        <summary class="slick-calculated-column-button" data-i18n="CALCULATED_COLUMN_COLUMNS">Columns</summary>
         <div class="slick-calculated-column-options"></div>
       </details>
       <details name="calculated-expression-picker" data-expression-picker="functions">
-        <summary class="slick-calculated-column-button">Functions</summary>
+        <summary class="slick-calculated-column-button" data-i18n="CALCULATED_COLUMN_FUNCTIONS">Functions</summary>
         <div class="slick-calculated-column-options"></div>
       </details>
       <details name="calculated-expression-picker" data-expression-picker="operators">
-        <summary class="slick-calculated-column-button">Operators</summary>
+        <summary class="slick-calculated-column-button" data-i18n="CALCULATED_COLUMN_OPERATORS">Operators</summary>
         <div class="slick-calculated-column-options"></div>
       </details>
     </div>
   </div>
   <div class="slick-calculated-column-footer">
-    <button type="button" class="slick-calculated-column-button" data-close-dialog>Cancel</button>
-    <button type="submit" class="slick-calculated-column-button slick-calculated-column-save">Save</button>
+    <button type="button" class="slick-calculated-column-button" data-i18n="CANCEL" data-close-dialog>Cancel</button>
+    <button type="submit" class="slick-calculated-column-button slick-calculated-column-save" data-i18n="SAVE">Save</button>
   </div>
 </form>
   `;

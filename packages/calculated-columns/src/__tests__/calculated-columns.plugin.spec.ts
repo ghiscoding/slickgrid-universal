@@ -100,6 +100,30 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('translates calculated-column dialog labels and syntax errors with English fallbacks', () => {
+    const { plugin, grid, run } = setup();
+    const translations: Record<string, string> = {
+      CALCULATED_COLUMN_ADD_TITLE: 'Colonne calculée',
+      CALCULATED_COLUMN_TITLE: 'Titre',
+      CALCULATED_COLUMN_INVALID_EXPRESSION: 'Syntaxe invalide',
+    };
+    const container = {
+      get: (name: string) => (name === 'TranslaterService' ? { translate: (key: string) => translations[key] ?? key } : { renderColumnHeaders: vi.fn() }),
+    } as unknown as ContainerService;
+    plugin.init(grid, container);
+    run('cost', 'add-calculated-column');
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    expect(dialog.querySelector('h4')?.textContent).toBe('Colonne calculée');
+    expect(dialog.querySelector('label')?.textContent).toBe('Titre');
+    expect(dialog.querySelector('[data-expression-picker="columns"] summary')?.textContent).toBe('Columns');
+
+    dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = 'Invalid Formula';
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(dialog.querySelector('[data-expression-error]')?.textContent).toBe('Syntaxe invalide');
+    plugin.dispose();
+  });
+
   it('serializes calculated definitions and restores them from preset extensions', () => {
     const { plugin, start } = setup();
     start();
