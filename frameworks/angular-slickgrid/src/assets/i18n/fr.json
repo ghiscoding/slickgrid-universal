@@ -1,6 +1,10 @@
 {
   "ALL_SELECTED": "Tout sélectionnés",
   "CANCEL": "Annuler",
+  "CALCULATED_COLUMNS": "Colonnes calculées",
+  "CALCULATED_COLUMN_ADD": "Ajouter",
+  "CALCULATED_COLUMN_EDIT": "Modifier",
+  "CALCULATED_COLUMN_REMOVE": "Supprimer",
   "CLEAR_ALL_FILTERS": "Supprimer tous les filtres",
   "CLEAR_ALL_GROUPING": "Supprimer tous les groupes",
   "CLEAR_ALL_SORTING": "Supprimer tous les tris",

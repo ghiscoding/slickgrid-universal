@@ -415,6 +415,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       {
         command: 'add-calculated-column',
         title: 'Add',
+        titleKey: 'CALCULATED_COLUMN_ADD',
         iconCssClass: 'mdi mdi-plus-circle-outline',
         disabled: false,
         action: () => this.openColumnEditor(),
@@ -422,6 +423,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       {
         command: 'edit-calculated-column',
         title: 'Edit',
+        titleKey: 'CALCULATED_COLUMN_EDIT',
         iconCssClass: 'mdi mdi-pencil-outline',
         disabled: !isCalculatedColumn,
         action: (_event, args) => this.openColumnEditor(args.column),
@@ -429,6 +431,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       {
         command: 'remove-calculated-column',
         title: 'Remove',
+        titleKey: 'CALCULATED_COLUMN_REMOVE',
         iconCssClass: 'mdi mdi-minus-circle-outline',
         disabled: !isCalculatedColumn,
         action: (_event, args) => this.removeCalculatedColumn(args.column.id),
@@ -437,6 +440,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     const calculatedColumnsMenu: MenuCommandItem = {
       command: 'calculated-columns',
       title: 'Calculated Columns',
+      titleKey: 'CALCULATED_COLUMNS',
       iconCssClass: 'slick-calculated-column-menu-icon',
       commandItems: commands,
     };
