@@ -8,6 +8,7 @@ import {
   type Formatter,
   type Grouping,
 } from '@slickgrid-universal/common';
+import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService } from '@slickgrid-universal/formula-editor';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { ExampleGridOptions } from './example-grid-options.js';
@@ -26,6 +27,7 @@ type OrderColumn = Column & CalculatedColumnDefinition;
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const currencyFormatter: Formatter<OrderRow> = (_row, _cell, value) => (typeof value === 'number' ? currency.format(value) : value);
+const currencyExcelExportOptions = { style: { format: '$#,##0.00;[Red]($#,##0.00)' } };
 const orderCategories = ['Bakery', 'Beverages', 'Condiments', 'Dairy', 'Equipment', 'Pantry', 'Produce', 'Seafood'];
 const categoryFilterCollection = orderCategories.map((category) => ({ value: category, label: category }));
 
@@ -33,6 +35,7 @@ export default class Example49 {
   private gridBundle?: SlickVanillaGridBundle;
   private _darkMode = false;
   private calculatedColumnsPlugin = new CalculatedColumnsPlugin();
+  private excelExportService = new ExcelExportService();
   private formulaService = new FormulaService({
     autoAssignEditor: false,
     customFunctions: {
@@ -86,6 +89,7 @@ export default class Example49 {
         width: 140,
         editor: { model: Editors.float, decimal: 2 },
         formatter: currencyFormatter,
+        excelExportOptions: currencyExcelExportOptions,
         filterable: true,
         filter: { model: Filters.compoundInputNumber },
       },
@@ -96,6 +100,7 @@ export default class Example49 {
         calculatedExpression: '[quantity] * [unitPrice]',
         calculatedType: 'currency',
         params: { maxDecimal: 2 },
+        excelExportOptions: currencyExcelExportOptions,
         width: 140,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
@@ -108,6 +113,7 @@ export default class Example49 {
         calculatedExpression: '[grossAmount] * TAX_RATE()',
         calculatedType: 'currency',
         params: { maxDecimal: 2 },
+        excelExportOptions: currencyExcelExportOptions,
         width: 130,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
@@ -120,6 +126,7 @@ export default class Example49 {
         calculatedExpression: '[grossAmount] + [taxAmount]',
         calculatedType: 'currency',
         params: { maxDecimal: 2 },
+        excelExportOptions: currencyExcelExportOptions,
         width: 140,
         filterable: true,
         filter: { model: Filters.compoundInputNumber, type: 'number' },
@@ -184,12 +191,13 @@ export default class Example49 {
         editable: true,
         enableCellNavigation: true,
         enableExcelCopyBuffer: true,
+        enableExcelExport: true,
         enableFiltering: true,
         autoEdit: false,
         enableSorting: false,
         defaultColumnWidth: 120,
         gridHeight: 500,
-        externalResources: [this.calculatedColumnsPlugin, this.formulaService],
+        externalResources: [this.calculatedColumnsPlugin, this.formulaService, this.excelExportService],
       },
       rows
     );
@@ -214,6 +222,10 @@ export default class Example49 {
 
   clearGrouping() {
     this.gridBundle?.dataView?.setGrouping([]);
+  }
+
+  exportToExcel() {
+    this.excelExportService.exportToExcel({ filename: 'calculated-columns-example', format: 'xlsx' });
   }
 
   updateTaxRate() {

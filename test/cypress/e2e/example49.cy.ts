@@ -149,6 +149,31 @@ describe('Example 49 - Calculated Columns', () => {
       });
     });
 
+    it('exports calculated column values to Excel', () => {
+      const downloadsFolder = Cypress.config('downloadsFolder');
+      cy.get('[data-test="export-calculated-columns-excel-btn"]').click();
+
+      cy.task('readLatestXlsxExport', { downloadsFolder, timeoutMs: 15000, maxDataRows: 2 }).then((xlsx: any) => {
+        expect(xlsx.fileName).to.match(/calculated-columns-example\.xlsx$/i);
+        expect(xlsx.header).to.deep.equal([
+          'Order ID',
+          'Product Name',
+          'Category',
+          'Quantity',
+          'Unit Price',
+          'Gross Amount',
+          'Tax Amount',
+          'Total Amount',
+          'Budget Status',
+        ]);
+        const firstRow = xlsx.dataRows[0];
+        expect(Number(firstRow[5])).to.be.closeTo(213.06, 0.01);
+        expect(Number(firstRow[6])).to.be.closeTo(31.959, 0.01);
+        expect(Number(firstRow[7])).to.be.closeTo(245.019, 0.01);
+        expect(firstRow[8]).to.equal('Over Budget');
+      });
+    });
+
     it('bolds Total Amount and highlights values over $200', () => {
       cell(0, 7)
         .find('.example49-total-amount-value')
