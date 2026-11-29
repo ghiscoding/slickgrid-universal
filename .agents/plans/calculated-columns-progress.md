@@ -28,7 +28,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [x] Verify calculated-column icons, dialog, and pickers across all nine SlickGrid theme variants. The Fx icons use `currentColor`, and the dialog and pickers use the shared SlickGrid menu, form, and focus tokens. All 18 focused Sass theme-matrix checks pass; Example 49 Cypress coverage exercises the Header Menu and dialog flow in the Salesforce theme.
 - [ ] Verify themes, dark mode, accessibility, keyboard operation, multiple grids, and lifecycle behavior with changing column definitions.
 - [ ] We also need to verify that the new feature has all the necessary Dark Mode SASS/CSS variables, we should also add Dark Mode button toggle (same as example 48) in the new vanilla example 49.
-- [ ] All 3 drop up inside the dialog have horizontal scroll, none of them should have such scroll (only vertical should be permitted, or use ellipsis when column names are too large)
+- [x] Remove horizontal scrolling from all three dialog pickers. Keep vertical scrolling and truncate long option labels with ellipses; updated picker overflow and button sizing in the package stylesheet.
 - [ ] Add Grouping by "Category" and "Clear Grouping buttons in vanilla example 49 and make sure group aggregation work as expected.
 - [ ] Complete expression editing and validation. Decide when invalid expressions can be saved and address autocomplete, highlighting, errors, and picker keyboard behavior.
 - [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations.
