@@ -369,6 +369,9 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.init(grid, serviceContainer);
 
     const row = { id: 'row-1', formula: '=DOUBLE(3)', cost: 5 };
+    expect(options.dataItemColumnValueExtractor?.(row, cost)).toBe(5);
+    expect(options.dataItemColumnValueExtractor?.(row, formula)).toBe('=DOUBLE(3)');
+    expect(getEvaluatedCellValue).not.toHaveBeenCalled();
     expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(19);
     expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(19);
     double = (value: unknown) => Number(value) * 3;
@@ -377,6 +380,29 @@ describe('CalculatedColumnsPlugin', () => {
     expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe('#NAME?');
     expect(getEvaluatedCellValue).toHaveBeenCalledWith('row-1', 'formula', '=DOUBLE(3)', '=DOUBLE(3)');
     expect(getCustomFunction).toHaveBeenCalledWith('DOUBLE');
+    plugin.dispose();
+  });
+
+  it('reads inherited source values without FormulaService lookup on ordinary columns', () => {
+    class Row {
+      id = 1;
+      cost = 5;
+    }
+    const row = new Row();
+    Object.defineProperty(Row.prototype, 'cost', { configurable: true, get: () => 7 });
+    Reflect.deleteProperty(row, 'cost');
+    const getEvaluatedCellValue = vi.fn((_rowId, _columnId, value) => value);
+    const formulaService = { pluginName: 'FormulaService' as const, getEvaluatedCellValue };
+    const { plugin, grid, options } = setup();
+    const container = {
+      get: (key: string) => (key === 'SharedService' ? { externalRegisteredResources: [formulaService] } : undefined),
+    } as unknown as ContainerService;
+    plugin.init(grid, container);
+
+    expect(options.dataItemColumnValueExtractor?.(row, grid.getColumns()[0])).toBe(7);
+    expect(getEvaluatedCellValue).not.toHaveBeenCalled();
+    expect(options.dataItemColumnValueExtractor?.(row, grid.getColumns()[1])).toBe(14);
+    expect(getEvaluatedCellValue).toHaveBeenCalledTimes(1);
     plugin.dispose();
   });
 

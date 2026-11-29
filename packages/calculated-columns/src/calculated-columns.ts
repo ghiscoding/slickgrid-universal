@@ -99,7 +99,7 @@ export function createCalculatedColumnValueExtractor(
   definitions: readonly CalculatedColumnDefinition[],
   getSourceValue: SourceValueExtractor = (item, column) => {
     const field = column.field ?? column.id;
-    return Object.prototype.hasOwnProperty.call(item, field) ? Reflect.get(item, field) : undefined;
+    return Reflect.get(item, field as PropertyKey);
   },
   getCustomFunction?: FormulaFunctionGetter
 ): CalculatedColumnValueExtractor {

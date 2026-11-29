@@ -18,6 +18,20 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(item).toEqual({ sale: 100, cost: 75 });
   });
 
+  it('reads source values inherited from an item prototype', () => {
+    class Row {
+      get cost() {
+        return 5;
+      }
+    }
+    const source = { id: 'cost' };
+    const calculated = { id: 'profit', calculatedExpression: '[cost] * 2' };
+    const getValue = createCalculatedColumnValueExtractor([source, calculated]);
+
+    expect(getValue(new Row(), source)).toBe(5);
+    expect(getValue(new Row(), calculated)).toBe(10);
+  });
+
   it('handles missing, invalid and circular references and evaluation errors', () => {
     const source = { id: 'source' };
     const missing = { id: 'missing', calculatedExpression: '[unknown]' };

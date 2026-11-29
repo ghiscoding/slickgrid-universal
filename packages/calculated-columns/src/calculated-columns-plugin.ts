@@ -98,7 +98,13 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
   protected _sharedService?: SharedResourceRegistry;
   protected _getValue!: CalculatedColumnValueExtractor;
-  protected _extractValue: ColumnValueExtractor = (item, column) => this._getValue(item, column);
+  protected _extractValue: ColumnValueExtractor = (item, column) => {
+    if ((column as CalculatedColumn).calculatedExpression === undefined) {
+      const field = column.field ?? column.id;
+      return this._originalExtractor ? this._originalExtractor(item, column) : Reflect.get(item, field as PropertyKey);
+    }
+    return this._getValue(item, column);
+  };
   protected _dialog?: HTMLDialogElement;
   protected _nameInput!: HTMLInputElement;
   protected _typeInput!: HTMLSelectElement;
@@ -366,11 +372,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       columns,
       (item, column) => {
         const field = column.field ?? column.id;
-        const value = originalExtractor
-          ? originalExtractor(item, column as Column)
-          : Object.prototype.hasOwnProperty.call(item, field)
-            ? Reflect.get(item, field)
-            : undefined;
+        const value = originalExtractor ? originalExtractor(item, column as Column) : Reflect.get(item, field as PropertyKey);
         const rowId = Reflect.get(item, datasetIdPropertyName) as number | string | undefined;
         if (rowId === undefined || rowId === null) {
           return value;
