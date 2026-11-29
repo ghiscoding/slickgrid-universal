@@ -21,6 +21,7 @@ const categoryFilterCollection = orderCategories.map((category) => ({ value: cat
 
 export default class Example49 {
   private gridBundle?: SlickVanillaGridBundle;
+  private _darkMode = false;
 
   attached() {
     const columns: OrderColumn[] = [
@@ -128,6 +129,7 @@ export default class Example49 {
       columns,
       {
         ...ExampleGridOptions,
+        darkMode: this._darkMode,
         autoResize: { container: '.demo-container' },
         editable: true,
         enableCellNavigation: true,
@@ -146,5 +148,22 @@ export default class Example49 {
 
   dispose() {
     this.gridBundle?.dispose();
+    document.querySelector('.demo-container')?.classList.remove('dark-mode');
+    document.body.setAttribute('data-theme', 'light');
+  }
+
+  toggleDarkMode() {
+    this._darkMode = !this._darkMode;
+    if (this._darkMode) {
+      document.body.setAttribute('data-theme', 'dark');
+      document.querySelector('.demo-container')?.classList.add('dark-mode');
+    } else {
+      document.body.setAttribute('data-theme', 'light');
+      document.querySelector('.demo-container')?.classList.remove('dark-mode');
+    }
+    if (this.gridBundle) {
+      this.gridBundle.options = { ...this.gridBundle.options, darkMode: this._darkMode };
+      this.gridBundle.slickGrid?.setOptions({ darkMode: this._darkMode });
+    }
   }
 }

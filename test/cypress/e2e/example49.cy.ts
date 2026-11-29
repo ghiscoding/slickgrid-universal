@@ -34,6 +34,9 @@ describe('Example 49 - Calculated Columns', () => {
   afterEach(() => {
     cy.document().then((document) => {
       document.querySelector<HTMLDialogElement>(`${dialog}[open]`)?.close();
+      if (document.querySelector(`${grid}.slick-dark-mode`)) {
+        document.querySelector<HTMLButtonElement>('[data-test="toggle-dark-mode"]')?.click();
+      }
     });
   });
 
@@ -68,6 +71,13 @@ describe('Example 49 - Calculated Columns', () => {
       cell(19, 1).should('have.text', 'Coffee Maker');
       cy.get(`${grid} .slick-vertical-scroller`).scrollTo('top');
       cell(0, 1).should('have.text', 'Chai');
+    });
+
+    it('applies dark mode to the grid and calculated-column dialog', () => {
+      cy.get('[data-test="toggle-dark-mode"]').click();
+      cy.get(grid).should('have.class', 'slick-dark-mode');
+      openEditor('grossAmount', 'edit');
+      cy.get(dialog).should('have.class', 'slick-dark-mode');
     });
 
     it('evaluates Gross Amount, Tax Amount and the chained Total Amount', () => {

@@ -131,4 +131,17 @@ describe.each(themeVariants)('Calculated Columns %s theme styling', (theme) => {
     expect(declaration(css, pickerMenu, 'background')).toBe('var(--slick-calculated-column-surface)');
     expect(declaration(css, pickerMenu, 'box-shadow')).toContain('var(--slick-submenu-box-shadow');
   });
+
+  it('uses SlickGrid dark mode tokens for the dialog and pickers', () => {
+    const css = themeStyles.get(theme)!;
+    const darkMode = '.slick-dark-mode';
+    const darkDialog = '.slick-calculated-column-dialog.slick-dark-mode';
+
+    expect(declaration(css, darkMode, '--slick-menu-bg-color')).toBe('var(--slick-base-dark-menu-bg-color)');
+    expect(declaration(css, darkMode, '--slick-menu-color')).toBe('#ededed');
+    expect(declaration(css, darkMode, '--slick-menu-divider-color')).toBe('#606060');
+    expect(declaration(css, darkMode, '--slick-form-control-bg-color')).toBe('var(--slick-base-dark-menu-bg-color)');
+    expect(declaration(css, darkDialog, '--slick-calculated-column-accent-text')).toBe('#15181c');
+    expect(declaration(css, darkDialog, 'color-scheme')).toBe('dark');
+  });
 });
