@@ -37,6 +37,15 @@ describe('Example 49 - Calculated Columns', () => {
       if (document.querySelector(`${grid}.slick-dark-mode`)) {
         document.querySelector<HTMLButtonElement>('[data-test="toggle-dark-mode"]')?.click();
       }
+      if (document.querySelector(`${grid} .slick-group`)) {
+        document.querySelector<HTMLButtonElement>('[data-test="clear-grouping-btn"]')?.click();
+      }
+      const taxRateInput = document.querySelector<HTMLInputElement>('[data-test="tax-rate-input"]');
+      if (taxRateInput && taxRateInput.value !== '15') {
+        taxRateInput.value = '15';
+        taxRateInput.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector<HTMLButtonElement>('[data-test="update-tax-rate-btn"]')?.click();
+      }
     });
   });
 
@@ -97,6 +106,21 @@ describe('Example 49 - Calculated Columns', () => {
       cy.get(`${grid} .slick-group`).should('not.exist');
       cy.get(`${grid} .slick-group-totals`).should('not.exist');
       cell(0, 1).should('have.text', 'Chai');
+    });
+
+    it('uses the Tax Rate input in calculated values and group totals', () => {
+      cy.get('[data-test="tax-rate-input"]').clear().type('20');
+      cy.get('[data-test="update-tax-rate-btn"]').click();
+      cell(0, 6).should('have.text', '$42.61');
+      cell(0, 7).should('have.text', '$255.67');
+
+      cy.get('[data-test="group-by-category-btn"]').click();
+      cy.get(`${grid} .slick-group-totals`)
+        .eq(1)
+        .within(() => {
+          cy.get('.slick-cell').eq(6).should('have.text', '$86.41');
+          cy.get('.slick-cell').eq(7).should('have.text', '$518.47');
+        });
     });
 
     it('evaluates Gross Amount, Tax Amount and the chained Total Amount', () => {

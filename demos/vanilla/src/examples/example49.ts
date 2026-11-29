@@ -8,6 +8,7 @@ import {
   type Formatter,
   type Grouping,
 } from '@slickgrid-universal/common';
+import { FormulaService } from '@slickgrid-universal/formula-editor';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { ExampleGridOptions } from './example-grid-options.js';
 
@@ -31,6 +32,13 @@ export default class Example49 {
   private gridBundle?: SlickVanillaGridBundle;
   private _darkMode = false;
   private calculatedColumnsPlugin = new CalculatedColumnsPlugin();
+  private formulaService = new FormulaService({
+    autoAssignEditor: false,
+    customFunctions: {
+      TAX_RATE: () => Number(this.taxRate) / 100,
+    },
+  });
+  taxRate = 15;
 
   attached() {
     const columns: OrderColumn[] = [
@@ -95,7 +103,7 @@ export default class Example49 {
         id: 'taxAmount',
         name: 'Tax Amount',
         field: 'taxAmount',
-        calculatedExpression: '[grossAmount] * 0.15',
+        calculatedExpression: '[grossAmount] * TAX_RATE()',
         calculatedType: 'currency',
         width: 130,
         filterable: true,
@@ -153,7 +161,7 @@ export default class Example49 {
         defaultColumnWidth: 120,
         gridHeight: 500,
         gridWidth: 1100,
-        externalResources: [this.calculatedColumnsPlugin],
+        externalResources: [this.calculatedColumnsPlugin, this.formulaService],
       },
       rows
     );
@@ -178,6 +186,12 @@ export default class Example49 {
 
   clearGrouping() {
     this.gridBundle?.dataView?.setGrouping([]);
+  }
+
+  updateTaxRate() {
+    this.gridBundle?.dataView?.refresh();
+    this.gridBundle?.slickGrid?.invalidate();
+    this.gridBundle?.slickGrid?.render();
   }
 
   dispose() {
