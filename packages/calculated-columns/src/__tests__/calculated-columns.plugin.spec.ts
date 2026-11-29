@@ -100,6 +100,77 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('isolates dialogs and calculated values across simultaneous grid instances', () => {
+    const first = setup();
+    const second = setup();
+    first.start();
+    second.start();
+
+    first.run('cost', 'add-calculated-column');
+    second.run('cost', 'add-calculated-column');
+    const dialogs = [...document.querySelectorAll<HTMLDialogElement>('.slick-calculated-column-dialog')];
+    expect(dialogs).toHaveLength(2);
+    const ids = dialogs.flatMap((dialog) => [...dialog.querySelectorAll<HTMLElement>('[id]')].map(({ id }) => id));
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const firstDialog = dialogs[0]!;
+    const secondDialog = dialogs[1]!;
+    const firstName = firstDialog.querySelector<HTMLInputElement>('[name="columnName"]')!;
+    const firstExpression = firstDialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    firstName.value = 'First Adjustment';
+    firstExpression.value = '[cost] + 1';
+    firstDialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    expect(first.grid.getColumns()).toHaveLength(4);
+    expect(second.grid.getColumns()).toHaveLength(3);
+    expect(first.options.dataItemColumnValueExtractor?.({ cost: 5 }, first.grid.getColumns()[3])).toBe(6);
+    expect(second.options.dataItemColumnValueExtractor?.({ cost: 5 }, second.grid.getColumns()[1])).toBe(10);
+
+    first.plugin.dispose();
+    expect(firstDialog.isConnected).toBe(false);
+    expect(secondDialog.isConnected).toBe(true);
+    expect(secondDialog.open).toBe(true);
+
+    const secondName = secondDialog.querySelector<HTMLInputElement>('[name="columnName"]')!;
+    const secondExpression = secondDialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    secondName.value = 'Second Adjustment';
+    secondExpression.value = '[cost] + 2';
+    secondDialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(second.grid.getColumns()).toHaveLength(4);
+    expect(second.options.dataItemColumnValueExtractor?.({ cost: 5 }, second.grid.getColumns()[3])).toBe(7);
+    second.plugin.dispose();
+    expect(document.querySelector('.slick-calculated-column-dialog')).toBeNull();
+  });
+
+  it('updates replaced column definitions and restores menu builders for removed columns on dispose', () => {
+    const { plugin, start, grid, options, setColumns } = setup();
+    const [cost, originalProfit, margin] = grid.getColumns() as TestColumn[];
+    start();
+    const wrappedOriginalProfitBuilder = originalProfit.header?.menu?.commandListBuilder;
+    expect(wrappedOriginalProfitBuilder).toBeDefined();
+    const replacementProfit: TestColumn = {
+      id: 'profit-v2',
+      field: 'profit-v2',
+      name: 'Profit v2',
+      calculatedExpression: '[cost] * 3',
+      calculatedType: 'currency',
+    };
+
+    setColumns([cost, replacementProfit, margin]);
+
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, replacementProfit)).toBe(15);
+    expect(replacementProfit.denyPaste).toBe(true);
+    expect(replacementProfit.valueGetter).toBe(options.dataItemColumnValueExtractor);
+    expect(originalProfit.denyPaste).toBeUndefined();
+    expect(originalProfit.valueGetter).toBeUndefined();
+
+    plugin.dispose();
+
+    expect(originalProfit.header?.menu?.commandListBuilder).toBeUndefined();
+    expect(replacementProfit.header?.menu?.commandListBuilder).toBeUndefined();
+    expect(wrappedOriginalProfitBuilder).not.toBe(originalProfit.header?.menu?.commandListBuilder);
+  });
+
   it('uses Formula Editor values and custom functions in calculated expressions', () => {
     const getEvaluatedCellValue = vi.fn((_rowId: number | string, _columnId: number | string, value: unknown) => (value === '=DOUBLE(3)' ? 7 : value));
     let double: ((value: unknown) => number) | undefined = (value: unknown) => Number(value) * 2;

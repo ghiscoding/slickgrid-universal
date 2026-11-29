@@ -432,6 +432,52 @@ describe('Example 49 - Calculated Columns', () => {
       cancel();
     });
 
+    it('supports keyboard operation across the Columns, Operators, and Functions pickers', () => {
+      openEditor('quantity', 'add');
+
+      picker('columns')
+        .find('summary')
+        .then(($summary) => $summary[0].focus());
+      cy.realPress('Enter');
+      picker('columns').should('have.attr', 'open');
+      picker('columns')
+        .contains('button', /^Gross Amount$/)
+        .focus();
+      cy.realPress('Enter');
+      cy.get(expression).should('be.focused').and('have.value', '[grossAmount]');
+
+      picker('operators')
+        .find('summary')
+        .then(($summary) => $summary[0].focus());
+      cy.realPress('Enter');
+      picker('operators').should('have.attr', 'open');
+      picker('operators').contains('button', /^\+$/).focus();
+      cy.realPress('Enter');
+      cy.get(expression).should('be.focused').and('have.value', '[grossAmount] + ');
+
+      picker('functions')
+        .find('summary')
+        .then(($summary) => $summary[0].focus());
+      cy.realPress('Enter');
+      picker('functions').should('have.attr', 'open');
+      picker('functions').contains('button', /^SUM$/).focus();
+      cy.realPress('Enter');
+      cy.get<HTMLTextAreaElement>(expression).should(($input) => {
+        expect($input).to.be.focused;
+        expect($input.val()).to.equal('[grossAmount] + SUM()');
+        expect($input[0].selectionStart).to.equal('[grossAmount] + SUM('.length);
+      });
+
+      picker('functions')
+        .find('summary')
+        .then(($summary) => $summary[0].focus());
+      cy.realPress('Enter');
+      picker('functions').find('button').first().focus().realPress('Escape');
+      picker('functions').should('not.have.attr', 'open');
+      picker('functions').find('summary').should('be.focused');
+      cancel();
+    });
+
     it('prefills the existing expression and display type and omits a self-reference from the Columns picker', () => {
       openEditor('totalAmount', 'edit');
       cy.get(title).should('have.value', 'Total Amount');

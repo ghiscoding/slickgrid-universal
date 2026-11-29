@@ -85,6 +85,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _eventHandler: SlickEventHandler = new SlickEventHandler();
   protected _bindingEventService: BindingEventService = new BindingEventService();
   protected _originalBuilders: WeakMap<CommandListBuilder, CommandListBuilder | undefined> = new WeakMap();
+  protected _wrappedColumnMenus: Map<Column, HeaderMenu> = new Map();
   protected _originalColumnOptions: Map<Column, ColumnOptions> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
   protected _sharedService?: SharedResourceRegistry;
@@ -218,12 +219,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       if (options.dataItemColumnValueExtractor === this._extractValue) {
         options.dataItemColumnValueExtractor = this._originalExtractor;
       }
-      for (const column of grid.getColumns()) {
-        const menu = column.header?.menu;
-        const builder = menu?.commandListBuilder;
-        if (menu && builder && this._originalBuilders.has(builder)) {
+      for (const menu of this._wrappedColumnMenus.values()) {
+        const builder = menu.commandListBuilder;
+        if (builder && this._originalBuilders.has(builder)) {
           menu.commandListBuilder = this._originalBuilders.get(builder);
         }
+      }
+      this._wrappedColumnMenus.clear();
+      for (const column of grid.getColumns()) {
         if (column.formatter && Object.values(formatters).includes(column.formatter)) {
           delete column.formatter;
         }
@@ -293,6 +296,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
         return this.buildCommandList(layout, current ?? column);
       };
       this._originalBuilders.set(builder, original);
+      this._wrappedColumnMenus.set(column, menu);
       menu.commandListBuilder = builder;
     }
     this.scheduleGroupRefresh();
