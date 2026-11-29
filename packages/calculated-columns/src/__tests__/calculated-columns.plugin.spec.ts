@@ -297,7 +297,7 @@ describe('CalculatedColumnsPlugin', () => {
     expect(document.querySelector('.slick-calculated-column-dialog')).toBeNull();
   });
 
-  it('updates replaced column definitions and restores menu builders for removed columns on dispose', () => {
+  it('updates replaced column definitions and immediately releases removed column state', () => {
     const { plugin, start, grid, options, setColumns } = setup();
     const [cost, originalProfit, margin] = grid.getColumns() as TestColumn[];
     start();
@@ -318,6 +318,9 @@ describe('CalculatedColumnsPlugin', () => {
     expect(replacementProfit.valueGetter).toBe(options.dataItemColumnValueExtractor);
     expect(originalProfit.denyPaste).toBeUndefined();
     expect(originalProfit.valueGetter).toBeUndefined();
+    expect(originalProfit.formatter).toBeUndefined();
+    expect(originalProfit.header?.menu?.commandListBuilder).toBeUndefined();
+    expect((plugin as any)._wrappedColumnMenus.has(originalProfit)).toBe(false);
 
     plugin.dispose();
 

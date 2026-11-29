@@ -340,10 +340,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
         options.dataItemColumnValueExtractor = this._originalExtractor;
       }
       for (const menu of this._wrappedColumnMenus.values()) {
-        const builder = menu.commandListBuilder;
-        if (builder && this._originalBuilders.has(builder)) {
-          menu.commandListBuilder = this._originalBuilders.get(builder);
-        }
+        this.restoreMenuBuilder(menu);
       }
       this._wrappedColumnMenus.clear();
       for (const column of grid.getColumns()) {
@@ -368,6 +365,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected prepareColumns(columns: CalculatedColumn[]): void {
     this._getValue?.clearCache();
     this.restoreColumnOptions();
+    this.restoreRemovedMenuBuilders(columns);
     const originalExtractor = this._originalExtractor;
     const datasetIdPropertyName = this._grid?.getOptions().datasetIdPropertyName ?? 'id';
     const formulaService = this.getFormulaValueProvider();
@@ -396,8 +394,8 @@ export class CalculatedColumnsPlugin implements ExternalResource {
         if (column.field !== undefined && !this._calculatedColumns.has(column.field)) {
           this._calculatedColumns.set(column.field, column);
         }
-        const { editor, editorClass, denyPaste, type, valueGetter } = column;
-        this._originalColumnOptions.set(column, { editor, editorClass, denyPaste, type, valueGetter });
+        const { editor, editorClass, denyPaste, formatter, type, valueGetter } = column;
+        this._originalColumnOptions.set(column, { editor, editorClass, denyPaste, formatter, type, valueGetter });
         column.editor = undefined;
         column.editorClass = undefined;
         column.denyPaste = true;
@@ -452,6 +450,24 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       Object.assign(column, options);
     }
     this._originalColumnOptions.clear();
+  }
+
+  protected restoreRemovedMenuBuilders(columns: Column[]): void {
+    const activeColumns = new Set(columns);
+    for (const [column, menu] of this._wrappedColumnMenus) {
+      if (!activeColumns.has(column)) {
+        this.restoreMenuBuilder(menu);
+        this._wrappedColumnMenus.delete(column);
+      }
+    }
+  }
+
+  protected restoreMenuBuilder(menu: HeaderMenu): void {
+    const builder = menu.commandListBuilder;
+    if (builder && this._originalBuilders.has(builder)) {
+      menu.commandListBuilder = this._originalBuilders.get(builder);
+      this._originalBuilders.delete(builder);
+    }
   }
 
   protected getFormulaValueProvider(): FormulaValueProvider | undefined {

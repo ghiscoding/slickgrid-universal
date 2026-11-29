@@ -27,7 +27,7 @@ export type CalculatedColumn = Column & CalculatedColumnDefinition;
 export type ExpressionChoice = [label: string, token: string, caretOffset?: number];
 export type CommandListBuilder = NonNullable<HeaderMenu['commandListBuilder']>;
 export type ColumnValueExtractor = NonNullable<GridOption['dataItemColumnValueExtractor']>;
-export type CalculatedColumnOptions = Pick<Column, 'editor' | 'editorClass' | 'denyPaste' | 'type' | 'valueGetter'>;
+export type CalculatedColumnOptions = Pick<Column, 'editor' | 'editorClass' | 'denyPaste' | 'formatter' | 'type' | 'valueGetter'>;
 
 export interface ExpressionSuggestion {
   label: string;
