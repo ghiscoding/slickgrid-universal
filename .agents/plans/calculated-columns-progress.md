@@ -9,23 +9,24 @@ Handoff for development of `@slickgrid-universal/calculated-columns` on `feat/ca
 - The dialog includes title, number/currency/percentage/text formatting, expression input and column/function/operator pickers. Styles use SlickGrid theme variables.
 - Validation at the last stable checkpoint: 17 Vanilla Cypress tests passed. Focused formula-engine, formula-editor, calculated-columns and Excel-export Vitest tests passed with 100% statement and line coverage. Check current CI and rerun after changes.
 
-## Remaining work
+## Delivery checklist
 
-- [ ] Make calculated values work consistently across client-side sorting, filtering, grouping, aggregations, clipboard and text, Excel and PDF export. Trace existing extraction paths and add integration coverage. Decide and document backend behavior.
-- [ ] Audit expression evaluation and Formula Editor integration. Verify lazy `IF`, custom functions, strings, dates, missing references, cycles, deep chains, and formulas that reference calculated columns in both directions. Address performance and cache invalidation for edits, data refreshes and column updates.
-- [x] Suppress configured cell editors and clipboard paste writes for calculated columns. Use the Header Menu to edit formulas. Unit coverage verifies edit cancellation, paste writes to source cells, formula recalculation, and restoration of column settings.
-- [ ] Run the Example 49 browser regressions for double-click, Enter, and a paste range spanning a source column and two calculated columns. The paste check inspects the underlying row as well as the displayed values.
-- [ ] Audit paste and undo when the changed range contains only source columns. The copy manager refreshes destination cells individually, so dependent calculated cells outside that range may need a row refresh.
-- [ ] Improve expression editing and validation. Evaluate inline autocomplete, token highlighting, error messages, unknown functions, invalid syntax, cycles and picker keyboard interaction against the AG Grid reference. Define when invalid expressions may be saved.
-- [ ] Design public options and lifecycle APIs, including configurable labels, available types, custom functions and formatters, reference restrictions, events and programmatic column operations. Avoid hard-coded locale and currency assumptions.
-- [ ] Persist and restore calculated column definitions and order through grid state and presets. Verify rename, removal, hidden columns, reordered columns and dependent references.
-- [ ] Check Angular, React, Vue and Aurelia integration, add corresponding examples and serial Cypress coverage, and document registration, styles, APIs and feature interactions for each framework.
-- [ ] Validate themes, dark mode, accessibility, keyboard operation and multiple grids. Test initialization, disposal, reinitialization and changing columns after plugin registration.
-- [ ] Audit package build, dependencies, release and bundle size. Confirm all existing Formula Editor exports and behavior remain compatible after the shared-engine extraction.
-- [ ] Before marking complete, run targeted tests with 100% statement and line coverage for each changed production file, applicable Cypress suites, TypeScript, lint, formatting and dependency-cycle checks. Update this file with results.
-- [ ] When done with all tasks, replicate vanilla example 49 (Calculated Columns) to all framework wrappers
+Use this checklist for the rest of the feature. Mark completed items and record their verification in the commit that delivers them.
 
-The list above identifies work to investigate and implement. Exact parity and public API choices remain to be decided as the feature develops.
+- [x] Ship the optional packages, Vanilla Example 49, calculated headers, and Header Menu commands and dialog.
+- [x] Suppress configured cell editors and clipboard paste writes for calculated columns. Keep formula editing in the Header Menu and restore caller settings on disposal. Covered by focused unit tests in `cecaeab6a`.
+- [x] Refresh displayed formulas outside a source-only paste range on paste and undo. All 9 Calculated Columns unit tests passed with 100% statement and line coverage for the plugin, including chained formulas and cleanup on disposal.
+- [ ] Run and confirm Example 49 browser regressions for double-click, Enter, and mixed paste ranges. Cover source-only paste and undo in the browser.
+- [ ] Integrate calculated values into client-side sorting and filtering. Define and document backend behavior.
+- [ ] Integrate calculated values into grouping and aggregations.
+- [ ] Integrate calculated values into clipboard copy and text, Excel, and PDF export.
+- [ ] Audit evaluation and Formula Editor interoperability. Cover lazy `IF`, custom functions, strings, dates, missing references, cycles, deep chains, references between features, and performance during edits and data or column updates.
+- [ ] Complete expression editing and validation. Decide when invalid expressions can be saved and address autocomplete, highlighting, errors, and picker keyboard behavior.
+- [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations.
+- [ ] Persist and restore definitions and order through grid state and presets. Cover rename, removal, hidden and reordered columns, and dependent references.
+- [ ] Verify themes, dark mode, accessibility, keyboard operation, multiple grids, and lifecycle behavior with changing column definitions.
+- [ ] Port Example 49 to Angular, React, Vue, Aurelia, and Svelte. Add wrapper documentation and serial Cypress coverage.
+- [ ] Verify package builds, release metadata, dependency cycles and bundle size, and Formula Editor compatibility. Run final coverage, Cypress, TypeScript, lint, and formatting checks.
 
 ## References
 

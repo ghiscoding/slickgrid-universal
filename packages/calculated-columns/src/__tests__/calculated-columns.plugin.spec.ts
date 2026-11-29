@@ -7,6 +7,7 @@ import {
   type GridOption,
   type MenuCommandItem,
   type OnBeforeEditCellEventArgs,
+  type OnCellChangeEventArgs,
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -39,6 +40,8 @@ function setup(options: GridOption = {}, extension = false) {
   const onBeforeSetColumns = new SlickEvent<{ newColumns: Column[] }>();
   const onHeaderCellRendered = new SlickEvent<{ column: Column; node: HTMLElement }>();
   const onBeforeEditCell = new SlickEvent<OnBeforeEditCellEventArgs>();
+  const onCellChange = new SlickEvent<OnCellChangeEventArgs>();
+  const updateCell = vi.fn<SlickGrid['updateCell']>();
   const setColumns = vi.fn((next: TestColumn[]) => {
     onBeforeSetColumns.notify({ newColumns: next });
     columns = next;
@@ -51,7 +54,9 @@ function setup(options: GridOption = {}, extension = false) {
     onBeforeSetColumns,
     onHeaderCellRendered,
     onBeforeEditCell,
+    onCellChange,
     setColumns,
+    updateCell,
   } as unknown as SlickGrid;
   const renderColumnHeaders = vi.fn(setColumns);
   const serviceContainer = { get: () => ({ renderColumnHeaders }) } as unknown as ContainerService;
@@ -62,7 +67,7 @@ function setup(options: GridOption = {}, extension = false) {
     item.action!(new Event('click'), { grid, column, item, command });
   };
   const start = () => plugin.init(grid, extension ? serviceContainer : undefined);
-  return { plugin, start, grid, options, setColumns, editorLock, onHeaderCellRendered, container, run, renderColumnHeaders };
+  return { plugin, start, grid, options, setColumns, editorLock, onHeaderCellRendered, container, run, renderColumnHeaders, updateCell };
 }
 
 afterEach(() => {
@@ -71,6 +76,35 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('refreshes calculated cells outside a source-only paste range on paste and undo', () => {
+    const { plugin, start, grid, options, updateCell } = setup();
+    const item = { cost: 5 };
+    const renderedValues = new Map<number, unknown>();
+    updateCell.mockImplementation((_row, cell) => {
+      renderedValues.set(cell, options.dataItemColumnValueExtractor?.(item, grid.getColumns()[cell]));
+    });
+    start();
+
+    // The copy buffer emits a cell change with an empty column definition for both paste and undo.
+    const notifySourceChange = () => grid.onCellChange.notify({ grid, row: 2, cell: 0, item, column: {} as Column });
+    item.cost = 8;
+    notifySourceChange();
+    expect(updateCell.mock.calls).toEqual([
+      [2, 1],
+      [2, 2],
+    ]);
+    expect([...renderedValues.values()]).toEqual([16, 0.16]);
+
+    item.cost = 5;
+    notifySourceChange();
+    expect([...renderedValues.values()]).toEqual([10, 0.1]);
+
+    plugin.dispose();
+    updateCell.mockClear();
+    notifySourceChange();
+    expect(updateCell).not.toHaveBeenCalled();
+  });
+
   it('suppresses configured editors and paste writes for calculated columns and restores their settings', () => {
     const { plugin, start, grid, setColumns } = setup();
     const [cost, profit, margin] = grid.getColumns() as TestColumn[];

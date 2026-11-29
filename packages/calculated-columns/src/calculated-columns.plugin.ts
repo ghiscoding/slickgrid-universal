@@ -73,6 +73,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       }
       return undefined;
     });
+    this._eventHandler.subscribe(grid.onCellChange, (_event, { row }) => {
+      // Paste and undo refresh only the destination cells, so formulas outside the range need a refresh.
+      grid.getColumns().forEach((column: CalculatedColumn, cell) => {
+        if (column.calculatedExpression !== undefined) {
+          grid.updateCell(row, cell);
+        }
+      });
+    });
     this._eventHandler.subscribe(grid.onHeaderCellRendered, (_event, { column, node }) => {
       node.classList.toggle(headerClass, (column as CalculatedColumn).calculatedExpression !== undefined);
     });
