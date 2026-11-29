@@ -1,3 +1,4 @@
+import { parseFormulaFunctionArguments } from '@slickgrid-universal/formula-engine';
 import { describe, expect, it } from 'vitest';
 import {
   compactFormulaRange,
@@ -5,7 +6,6 @@ import {
   getFormulaRangeWidth,
   mapFormulaRanges,
   normalizeExcelFormulaStrings,
-  parseFormulaFunctionArguments,
   rewriteExcelHelperCounta,
 } from '../formula-range.js';
 

@@ -593,14 +593,18 @@ export class SortService {
         queryFieldName2 = columnDef.queryFieldNameGetterFn(dataRow2);
       }
 
-      const getSortValue = (item: any, field: string) => {
-        if (columnDef.valueGetter && field === columnDef.field) {
-          return columnDef.valueGetter(item, columnDef);
-        }
-        return field?.indexOf('.') >= 0 ? getDescendantProperty(item, field) : item[field];
-      };
-      const value1 = getSortValue(dataRow1, queryFieldName1);
-      const value2 = getSortValue(dataRow2, queryFieldName2);
+      const value1 =
+        columnDef.valueGetter && queryFieldName1 === columnDef.field
+          ? columnDef.valueGetter(dataRow1, columnDef)
+          : queryFieldName1?.indexOf('.') >= 0
+            ? getDescendantProperty(dataRow1, queryFieldName1)
+            : dataRow1[queryFieldName1];
+      const value2 =
+        columnDef.valueGetter && queryFieldName2 === columnDef.field
+          ? columnDef.valueGetter(dataRow2, columnDef)
+          : queryFieldName2?.indexOf('.') >= 0
+            ? getDescendantProperty(dataRow2, queryFieldName2)
+            : dataRow2[queryFieldName2];
 
       // user could provide his own custom Sorter
       if (columnDef.sortComparer) {

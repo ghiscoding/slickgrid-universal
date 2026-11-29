@@ -56,7 +56,7 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 - [x] **P1/P3 (High)** Compile lazy `IF` calls and validate their argument syntax once per calculated expression. Formula Parser now accepts a small generated-function overlay, so neither Formula Editor nor Calculated Columns copies the full function registry for `IF`. Dynamic custom-function lookup remains per uncached read so FormulaService overrides can change immediately.
 - [x] **P4 (Medium)** Add a direct fast path for non-calculated columns in the grid-wide extractor. Ordinary and Formula Editor cells now bypass the calculated evaluator and never call `getEvaluatedCellValue()` through this plugin; FormulaService is consulted only while resolving expression dependencies. A caller-provided extractor is preserved.
 - [x] **C2 (Medium)** Match SlickGrid's default source lookup with `Reflect.get(item, field)`, including inherited getters on class-instance rows. The standalone extractor and plugin source resolver both use it. Focused tests cover source fast-path calls and prototype values.
-- [ ] **P6 (Low, Common affects everyone)** `SortService.sortComparer` now creates a `getSortValue` closure for each comparison, even when no column uses `valueGetter`. Inline the branch or move it to a `protected` method so grids without the plugin pay nothing extra.
+- [x] **P6 (Low, Common affects everyone)** Inline `valueGetter` handling in `SortService.sortComparer` so ordinary sorts no longer allocate a closure per comparison. All 76 SortService tests pass with 100% statement/function/line coverage.
 - [ ] **P5 (Low)** Resolve the column in `createAggregator()` once in `init()` instead of calling `getColumns().find()` for each accumulated row.
 - [x] **D1 (DRY)** Move lazy-`IF` compilation and registration into `formula-engine`. Formula Editor and Calculated Columns now share the compiler/registrar; the duplicate FormulaService method and both lazy patterns were removed. Calculated Columns precomputes its lazy plan during expression compilation.
 - [x] **D2 (DRY)** Add `normalizeFormulaOperators()` to `formula-engine` for the `<>` to `!=` and `=` to `==` rewrite. Calculated Columns syntax validation/compilation and Formula Editor validation/evaluation now share it.
@@ -68,6 +68,7 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 - [x] **C4 (Test)** Make `calculated-columns-themes.spec.ts` work on Windows. `@use 'C:/…'` was parsed as a URL scheme ("Can't find stylesheet to import"). The test now uses a stylesheet path relative to its virtual Sass entry URL; all 27 theme tests pass on Windows.
 - [x] **C5 (Coverage)** Exclude Formula Editor's two re-export-only compatibility files and Formula Engine's type-only callback file from V8 coverage. Their executable engine implementations remain included. The focused formula run passes 139 tests, and none of the three 0% shims remains in the coverage report.
 - [x] **C6 (Types)** Move all production type and interface declarations into `src/interfaces/`, matching GraphQL, OData, SQL, Formula Editor, and Common conventions. Public column/header/plugin option types export through `interfaces/index.ts` and the package root; evaluator/cache/plugin helper types use a separate internal module that is not re-exported. All 64 package tests and TypeScript pass.
+- [x] **C7 (Dead code)** Remove Formula Editor's obsolete `parseFormulaFunctionArguments` re-export after consumers moved to Formula Engine. The test imports the engine directly. `pnpm fallow:dead-code` reports no issues.
 - [ ] **Docs** Document `Column.valueGetter`, a new public Common API that affects local sort, filter, copy, and export but not backend queries, and `GridState.extensions` / `ExternalResource.getGridState` in the Grid State docs for every framework.
 
 ## Audit 2026-11-29
@@ -115,6 +116,7 @@ The completed source-validated cache changes the measured arithmetic sort to 87 
 - Coverage configuration: 139 Formula Engine/Editor tests pass. V8 no longer reports the three re-export/type-only shims as 0%; the Formula Engine implementation files remain in coverage.
 - Formula compile/DRY: 270 Formula Engine, Formula Editor, and Calculated Columns tests pass. Formula Parser and Syntax, Formula Editor, and the changed Calculated Columns production files have 100% statement and line coverage. TypeScript, package builds, OXLint, and Prettier pass.
 - Source extraction fast path: 40 focused evaluator/plugin tests pass with 100% statement, function, and line coverage for the changed production files. Ordinary cells bypass FormulaService, while calculated dependencies still resolve Formula Editor values.
+- Common sort allocation: 76 SortService tests pass with 100% statement, function, and line coverage. Formula range coverage passes, and Fallow dead-code reports no issues.
 
 ## References
 
