@@ -308,6 +308,32 @@ describe('CalculatedColumnsPlugin', () => {
     expect(wrappedOriginalProfitBuilder).not.toBe(originalProfit.header?.menu?.commandListBuilder);
   });
 
+  it('invalidates memoized values when a source cell changes', () => {
+    const { plugin, grid, options } = setup();
+    const double = vi.fn((value: number) => Number(value) * 2);
+    const formulaService = {
+      pluginName: 'FormulaService' as const,
+      getEvaluatedCellValue: (_rowId: number | string, _columnId: number | string, value: unknown) => value,
+      getCustomFunction: () => double,
+    };
+    const container = {
+      get: (name: string) => (name === 'SharedService' ? { externalRegisteredResources: [formulaService] } : { renderColumnHeaders: vi.fn() }),
+    } as unknown as ContainerService;
+    grid.getColumns()[1].calculatedExpression = 'DOUBLE([cost])';
+    plugin.init(grid, container);
+    const item = { cost: 5 };
+    const profit = grid.getColumns().find(({ id }) => id === 'profit')!;
+
+    expect(options.dataItemColumnValueExtractor?.(item, profit)).toBe(10);
+    expect(options.dataItemColumnValueExtractor?.(item, profit)).toBe(10);
+    expect(double).toHaveBeenCalledOnce();
+
+    item.cost = 8;
+    grid.onCellChange.notify({ grid, row: 0, cell: 0, item, column: grid.getColumns()[0] });
+    expect(options.dataItemColumnValueExtractor?.(item, profit)).toBe(16);
+    expect(double).toHaveBeenCalledTimes(2);
+  });
+
   it('uses Formula Editor values and custom functions in calculated expressions', () => {
     const getEvaluatedCellValue = vi.fn((_rowId: number | string, _columnId: number | string, value: unknown) => (value === '=DOUBLE(3)' ? 7 : value));
     let double: ((value: unknown) => number) | undefined = (value: unknown) => Number(value) * 2;

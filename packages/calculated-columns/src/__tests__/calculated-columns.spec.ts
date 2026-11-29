@@ -13,6 +13,7 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getValue(item, revenue)).toBe(100);
     expect(getValue(item, margin)).toBe(1);
     item.cost = 75;
+    getValue.clearCache();
     expect(getValue(item, margin)).toBe(0.5);
     expect(item).toEqual({ sale: 100, cost: 75 });
   });
@@ -95,6 +96,43 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getValue({}, calculated)).toBe('built-in');
   });
 
+  it('memoizes calculated values until cache invalidation or the next microtask', async () => {
+    const source = { id: 'source' };
+    const calculated = { id: 'calculated', calculatedExpression: 'DOUBLE([source])' };
+    const getSourceValue = vi.fn((item: { source: number }) => item.source);
+    const double = vi.fn((value: number) => value * 2);
+    const getValue = createCalculatedColumnValueExtractor([source, calculated], getSourceValue, () => double);
+    const item = { source: 5 };
+
+    expect(getValue(item, calculated)).toBe(10);
+    expect(getValue(item, calculated)).toBe(10);
+    expect(getSourceValue).toHaveBeenCalledTimes(2);
+    expect(double).toHaveBeenCalledOnce();
+
+    item.source = 10;
+    expect(getValue(item, calculated)).toBe(20);
+    getValue.clearCache();
+    expect(getValue(item, calculated)).toBe(20);
+    expect(double).toHaveBeenCalledTimes(3);
+
+    item.source = 20;
+    await Promise.resolve();
+    expect(getValue(item, calculated)).toBe(40);
+    expect(double).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not memoize calculations whose source values are mutable objects', () => {
+    const source = { id: 'source' };
+    const calculated = { id: 'calculated', calculatedExpression: 'DOUBLE([source])' };
+    const double = vi.fn((value: unknown) => Number(value) * 2);
+    const getValue = createCalculatedColumnValueExtractor([source, calculated], undefined, () => double);
+    const item = { source: { value: 5, valueOf: () => 5 } };
+
+    expect(getValue(item, calculated)).toBe(10);
+    expect(getValue(item, calculated)).toBe(10);
+    expect(double).toHaveBeenCalledTimes(2);
+  });
+
   it('handles deep dependency chains and cycles across deferred columns', () => {
     const columns = Array.from({ length: 2000 }, (_, index) => ({
       id: String(index),
@@ -111,6 +149,7 @@ describe('createCalculatedColumnValueExtractor', () => {
     const next = { id: 'next', calculatedExpression: '[date] + 1' };
     const getValue = createCalculatedColumnValueExtractor([source, next]);
     const item = { date: new Date(2026, 0, 1) };
+    expect(getValue(item, next)).toEqual(new Date(2026, 0, 2));
     expect(getValue(item, next)).toEqual(new Date(2026, 0, 2));
     item.date = new Date(2026, 0, 10);
     expect(getValue(item, next)).toEqual(new Date(2026, 0, 11));

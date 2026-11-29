@@ -52,7 +52,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 
 - [x] **C1 (High)** Restore preset definitions at runtime during plugin initialization. `init()` now calls the plugin's `create()` hook with the live grid options and columns before any wrapper applies `presets.columns`, prepares the restored definitions, and calls `grid.setColumns()` only when columns changed. Focused unit coverage verifies an existing definition is replaced and a removed calculated definition is reintroduced. Example 49 reload coverage can still be added later as an end-to-end regression.
-- [ ] **P1/P2 (High)** Memoize calculated values per row within a synchronous task, such as `WeakMap<item, Map<columnId, value>>` cleared on the next microtask, column changes, and `onCellChange`. Client sorting calls `valueGetter` on every comparison. Sorting 10k rows makes about 236k reads: 666 ms for arithmetic and 1,887 ms for `IF`, compared with 37 ms and 80 ms using precomputed keys. Keep the change inside the plugin; Common needs no changes.
+- [x] **P1/P2 (High)** Memoize calculated values per item and column. Cache hits re-read and compare primitive/date source dependencies to preserve live export values, while mutable object inputs bypass caching. The cache clears on the next microtask and is invalidated by cell, row, row-count, and column changes. Sorting 10k rows fell from 666 ms to 87 ms for arithmetic and 1,887 ms to 131 ms for `IF`, at a cost of about 337 gzip bytes; no Common change was needed. Focused coverage is 100% statements and lines.
 - [ ] **P1/P3 (High)** Compile once per expression. Tokenize or parse once in `compileExpression()` and precompute the lazy-`IF` rewrite and argument syntax checks. Stop copying the full function registry with `new Map(functions)` and rebuilding the `RegExp` on every evaluation. Limit `getFormulaFunctions()` to names absent from the built-in registry so it doesn't call `getCustomFunction` for every built-in on each read. Current cost per read is 2.3 µs for arithmetic, 4.9 µs for a three-column chain, and 8.5 µs for `IF`.
 - [ ] **P4 (Medium)** Add a fast path for non-calculated columns in the grid-wide `dataItemColumnValueExtractor`. Every rendered cell in every column currently goes through the plugin. When FormulaService is registered, each cell also calls `getEvaluatedCellValue()`, so formula cells are evaluated twice because the formula formatter evaluates them again. Return `originalExtractor ?? item[field]` for source columns and use FormulaService only to resolve expression references.
 - [ ] **C2 (Medium)** Read source values as `item[field]` to match SlickGrid's default extractor. The current `hasOwnProperty` check returns `undefined` for prototype getters, such as class-instance rows, in every column while the plugin is installed.
@@ -66,6 +66,7 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 - [ ] **D8 (Cleanup)** Remove the `presets` cast in `create()` because `GridOption.presets` is `GridState` and now includes `extensions`. Simplify the `GridStateService` type guard because `ExternalResource` declares `getGridState`.
 - [ ] **C3 (Low)** Remove entries for columns that are no longer in the grid from `_wrappedColumnMenus` in `prepareColumns()`; otherwise, removed calculated columns stay referenced until disposal.
 - [x] **C4 (Test)** Make `calculated-columns-themes.spec.ts` work on Windows. `@use 'C:/…'` was parsed as a URL scheme ("Can't find stylesheet to import"). The test now uses a stylesheet path relative to its virtual Sass entry URL; all 27 theme tests pass on Windows.
+- [x] **C5 (Coverage)** Exclude Formula Editor's two re-export-only compatibility files and Formula Engine's type-only callback file from V8 coverage. Their executable engine implementations remain included. The focused formula run passes 139 tests, and none of the three 0% shims remains in the coverage report.
 - [ ] **Docs** Document `Column.valueGetter`, a new public Common API that affects local sort, filter, copy, and export but not backend queries, and `GridState.extensions` / `ExternalResource.getGridState` in the Grid State docs for every framework.
 
 ## Audit 2026-11-29
@@ -88,7 +89,7 @@ All changes are additive, contain no Calculated Columns–specific logic, and ad
 | Entry | Minified | Gzip |
 | --- | --- | --- |
 | `formula-engine` | 14.1 KB | 5.2 KB |
-| `calculated-columns` (including engine) | 40.1 KB | 12.7 KB |
+| `calculated-columns` (including engine) | 41.1 KB | 13.0 KB |
 | `formula-editor` (including engine) | 77.5 KB | 23.6 KB |
 
 The engine extraction removed about 560 lines from `formula.service.ts` without duplicating code, and the Formula Editor's `formula-errors` and `formula-functions` modules are thin re-exports. The remaining size savings come from D1 to D4. Importing the plugin also creates the function registry and sorted function list at module load; making that lazy also covers D4.
@@ -104,11 +105,13 @@ The engine extraction removed about 560 lines from `formula.service.ts` without 
 | Sort 10k rows, arithmetic (about 236k reads) | 666 ms live, compared with 37 ms using precomputed keys |
 | Sort 10k rows, `IF` | 1,887 ms live, compared with 80 ms using precomputed keys |
 
-The main costs are re-tokenizing on every read, per-read allocations (`Set`, `Map`, `RegExp`, and a registry copy for `IF`), and no row memoization (P1 to P3).
+The completed source-validated cache changes the measured arithmetic sort to 87 ms and the `IF` sort to 131 ms. Remaining costs are re-tokenizing uncached expressions on every read, per-read allocations (`Set`, `Map`, `RegExp`, and a registry copy for `IF`), and eager custom-function lookup (P1/P3).
 
 ### Validation run during audit
 
 - `pnpm exec vitest run --config test/vitest.config.mts packages/calculated-columns/src/__tests__/calculated-columns-themes.spec.ts`: 27 tests passed on Windows after fixing C4. The other three focused files previously passed with 51 tests.
+- Memoization: 37 focused Calculated Columns tests pass with 100% statement and line coverage for `calculated-columns.ts` and `calculated-columns-plugin.ts`. Package build and TypeScript pass. Re-measured bundle: 41.1 KB minified / 13.0 KB gzip, including Formula Engine (+337 gzip bytes from memoization).
+- Coverage configuration: 139 Formula Engine/Editor tests pass. V8 no longer reports the three re-export/type-only shims as 0%; the Formula Engine implementation files remain in coverage.
 
 ## References
 

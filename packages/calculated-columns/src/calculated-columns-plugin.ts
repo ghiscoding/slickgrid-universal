@@ -29,6 +29,7 @@ import {
   type CalculatedColumnReferenceParams,
   type CalculatedColumnsPluginOptions,
   type CalculatedColumnType,
+  type CalculatedColumnValueExtractor,
 } from './calculated-columns.js';
 
 type CalculatedColumn = Column & CalculatedColumnDefinition;
@@ -114,7 +115,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _originalColumnOptions: Map<Column, ColumnOptions> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
   protected _sharedService?: SharedResourceRegistry;
-  protected _getValue!: ValueExtractor;
+  protected _getValue!: CalculatedColumnValueExtractor;
   protected _extractValue: ValueExtractor = (item, column) => this._getValue(item, column);
   protected _dialog?: HTMLDialogElement;
   protected _nameInput!: HTMLInputElement;
@@ -250,6 +251,15 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
     this.prepareColumns(columns);
     this._eventHandler.subscribe(grid.onBeforeSetColumns, (_event, { newColumns }) => this.prepareColumns(newColumns));
+    if (grid.hasDataView()) {
+      const dataView = grid.getData<SlickDataView>();
+      if (dataView.onRowsChanged) {
+        this._eventHandler.subscribe(dataView.onRowsChanged, () => this._getValue.clearCache());
+      }
+      if (dataView.onRowCountChanged) {
+        this._eventHandler.subscribe(dataView.onRowCountChanged, () => this._getValue.clearCache());
+      }
+    }
     this._eventHandler.subscribe(grid.onBeforeEditCell, (event, { column }) => {
       // Row metadata and editor factories can supply editors independently of the column.
       if ((column as CalculatedColumn).calculatedExpression !== undefined) {
@@ -259,6 +269,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       return undefined;
     });
     this._eventHandler.subscribe(grid.onCellChange, (_event, { row }) => {
+      this._getValue.clearCache();
       // Paste and undo refresh only the destination cells, so formulas outside the range need a refresh.
       grid.getColumns().forEach((column: CalculatedColumn, cell) => {
         if (column.calculatedExpression !== undefined) {
@@ -321,6 +332,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
   dispose(): void {
     this._pendingGroupRefresh = undefined;
+    this._getValue?.clearCache();
     this._eventHandler.unsubscribeAll();
     this.restoreColumnOptions();
     this._bindingEventService.unbindAll();
@@ -360,6 +372,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   }
 
   protected prepareColumns(columns: CalculatedColumn[]): void {
+    this._getValue?.clearCache();
     this.restoreColumnOptions();
     const originalExtractor = this._originalExtractor;
     const datasetIdPropertyName = this._grid?.getOptions().datasetIdPropertyName ?? 'id';

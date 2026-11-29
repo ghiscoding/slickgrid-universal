@@ -64,7 +64,11 @@ export interface CalculatedColumnsPluginOptions {
   isColumnReferenceable?: (params: CalculatedColumnReferenceParams) => boolean;
 }
 
-type ValueExtractor = (item: object, column: CalculatedColumnDefinition) => unknown;
+export type CalculatedColumnValueExtractor = {
+  (item: object, column: CalculatedColumnDefinition): unknown;
+  clearCache: () => void;
+};
+type SourceValueExtractor = (item: object, column: CalculatedColumnDefinition) => unknown;
 type FormulaFunctionGetter = (functionName: string) => FormulaCallback | undefined;
 
 interface CompiledExpression {
@@ -153,15 +157,19 @@ function compileExpression(expression: string): CompiledExpression {
   };
 }
 
-/** Creates a SlickGrid value extractor for the supplied column definitions. */
+/**
+ * Creates a SlickGrid value extractor for the supplied column definitions.
+ * Calculated values are memoized for the current microtask and revalidated against their source values.
+ * Call `clearCache()` when inputs change without a SlickGrid cell, row, or column event.
+ */
 export function createCalculatedColumnValueExtractor(
   definitions: readonly CalculatedColumnDefinition[],
-  getSourceValue: ValueExtractor = (item, column) => {
+  getSourceValue: SourceValueExtractor = (item, column) => {
     const field = column.field ?? column.id;
     return Object.prototype.hasOwnProperty.call(item, field) ? Reflect.get(item, field) : undefined;
   },
   getCustomFunction?: FormulaFunctionGetter
-): ValueExtractor {
+): CalculatedColumnValueExtractor {
   const columns = new Map(definitions.map((column) => [String(column.id), column]));
   const expressions = new Map<string, CompiledExpression>();
   const customFunctionNames = new Set<string>();
@@ -180,6 +188,7 @@ export function createCalculatedColumnValueExtractor(
   const builtInFunctions = createFormulaFunctionRegistry(new Map());
   const functions = new Map(builtInFunctions);
   const customFunctions = new Map<string, FormulaCallback>();
+  let customFunctionVersion = 0;
   const getFormulaFunctions = () => {
     if (getCustomFunction) {
       for (const functionName of customFunctionNames) {
@@ -187,6 +196,7 @@ export function createCalculatedColumnValueExtractor(
         if (callback === customFunctions.get(functionName)) {
           continue;
         }
+        customFunctionVersion++;
         if (callback) {
           customFunctions.set(functionName, callback);
           functions.set(functionName, callback);
@@ -202,16 +212,62 @@ export function createCalculatedColumnValueExtractor(
     }
     return { functions, customFunctions };
   };
+  const isCacheEntryCurrent = (entry: CacheEntry, item: object) => {
+    if (entry.version !== customFunctionVersion) {
+      return false;
+    }
+    for (const [id, previousValue] of entry.dependencies) {
+      const definition = columns.get(id)!;
+      const currentValue = getSourceValue(item, definition);
+      if (typeof currentValue === 'object' && currentValue !== null && !(currentValue instanceof Date)) {
+        return false;
+      }
+      const previousComparable = previousValue instanceof Date ? previousValue.getTime() : previousValue;
+      const currentComparable = currentValue instanceof Date ? currentValue.getTime() : currentValue;
+      if (!Object.is(previousComparable, currentComparable)) {
+        return false;
+      }
+    }
+    return true;
+  };
 
-  return (item, column) => {
+  type CacheEntry = {
+    version: number;
+    value: unknown;
+    dependencies: Map<string, unknown>;
+  };
+  let valueCache = new WeakMap<object, Map<string, CacheEntry>>();
+  let cacheClearPending = false;
+  const clearCache = () => {
+    valueCache = new WeakMap();
+  };
+  const scheduleCacheClear = () => {
+    if (cacheClearPending) {
+      return;
+    }
+    cacheClearPending = true;
+    queueMicrotask(() => {
+      cacheClearPending = false;
+      clearCache();
+    });
+  };
+  const extractor: CalculatedColumnValueExtractor = (item, column) => {
     const columnId = String(column.id);
     if (!expressions.has(columnId)) {
       return getSourceValue(item, column);
     }
 
+    const formulaFunctions = getFormulaFunctions();
+    const rowCache = valueCache.get(item);
+    const cached = rowCache?.get(columnId);
+    if (cached && isCacheEntryCurrent(cached, item)) {
+      return cached.value;
+    }
+    scheduleCacheClear();
+
     const visiting = new Set<string>();
     const results = new Map<string, unknown>();
-    const formulaFunctions = getFormulaFunctions();
+    const dependencies = new Map<string, unknown>();
     const evaluateColumn = (id: string, depth: number): unknown => {
       if (results.has(id)) {
         return results.get(id);
@@ -226,6 +282,7 @@ export function createCalculatedColumnValueExtractor(
       const compiled = expressions.get(id);
       if (!compiled) {
         const value = getSourceValue(item, definition);
+        dependencies.set(id, value);
         const result = typeof value === 'string' ? formulaLiteralText(value) : (value ?? null);
         results.set(id, result);
         return result;
@@ -262,9 +319,15 @@ export function createCalculatedColumnValueExtractor(
           pending.push(error.id);
         }
       }
-      return unwrapFormulaReference(results.get(columnId));
+      const value = unwrapFormulaReference(results.get(columnId));
+      const updatedRowCache = valueCache.get(item) ?? new Map<string, CacheEntry>();
+      updatedRowCache.set(columnId, { version: customFunctionVersion, value, dependencies });
+      valueCache.set(item, updatedRowCache);
+      return value;
     } catch {
       return FORMULA_ERROR.ERROR;
     }
   };
+  extractor.clearCache = clearCache;
+  return extractor;
 }
