@@ -217,6 +217,18 @@ export class GridStateService {
       pinning: this.getCurrentPinning(),
     };
 
+    const extensionState = Object.fromEntries(
+      (this.sharedService.externalRegisteredResources ?? [])
+        .filter(
+          (resource): resource is { pluginName: string; getGridState: () => unknown } =>
+            !!resource && typeof resource === 'object' && typeof (resource as { getGridState?: unknown }).getGridState === 'function'
+        )
+        .map((resource) => [resource.pluginName, resource.getGridState()])
+    );
+    if (Object.keys(extensionState).length) {
+      gridState.extensions = extensionState;
+    }
+
     // optional Grouping
     const currentGrouping = this.getCurrentGrouping();
     if (currentGrouping) {

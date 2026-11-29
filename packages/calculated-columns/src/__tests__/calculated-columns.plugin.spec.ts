@@ -100,6 +100,36 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('serializes calculated definitions and restores them from preset extensions', () => {
+    const { plugin, start } = setup();
+    start();
+    expect(plugin.getGridState()).toMatchObject([
+      { id: 'profit', calculatedExpression: '[cost] * 2', calculatedType: 'currency' },
+      { id: 'margin', calculatedExpression: '[profit] / 100', calculatedType: 'percentage' },
+    ]);
+    plugin.dispose();
+
+    const columns = [
+      { id: 'cost', field: 'cost', name: 'Cost' },
+      { id: 'profit', field: 'profit', name: 'Old Profit', calculatedExpression: '[cost] * 2' },
+    ] as Column[];
+    const restoredPlugin = new CalculatedColumnsPlugin();
+    restoredPlugin.create(columns, {
+      presets: {
+        extensions: {
+          CalculatedColumnsPlugin: [
+            { id: 'profit', field: 'profit', name: 'Profit', calculatedExpression: '[cost] * 4', calculatedType: 'currency' },
+            { id: 'margin', field: 'margin', name: 'Margin', calculatedExpression: '[profit] / 100' },
+          ],
+        },
+      },
+    });
+    expect(columns.map(({ id }) => id)).toEqual(['cost', 'profit', 'margin']);
+    expect((columns[1] as TestColumn).calculatedExpression).toBe('[cost] * 4');
+    restoredPlugin.create(columns, { presets: {} });
+    expect(columns).toHaveLength(3);
+  });
+
   it('isolates dialogs and calculated values across simultaneous grid instances', () => {
     const first = setup();
     const second = setup();

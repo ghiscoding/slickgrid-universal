@@ -120,6 +120,60 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _nextColumnId = 1;
   protected _pendingGroupRefresh?: () => void;
 
+  /** Restore serializable calculated-column definitions before presets apply their column order and visibility. */
+  create(columns: Column[], gridOptions: GridOption): void {
+    const savedDefinitions = (gridOptions.presets as (GridOption['presets'] & { extensions?: Record<string, unknown> }) | undefined)
+      ?.extensions?.[this.pluginName] as CalculatedColumn[] | undefined;
+    if (!Array.isArray(savedDefinitions)) {
+      return;
+    }
+    const byId = new Map(columns.map((column) => [String(column.id), column]));
+    for (const saved of savedDefinitions) {
+      if (saved && saved.id != null && saved.calculatedExpression !== undefined) {
+        const existing = byId.get(String(saved.id));
+        const restored = { ...existing, ...saved };
+        if (existing) {
+          columns.splice(columns.indexOf(existing), 1, restored);
+        } else {
+          columns.push(restored);
+        }
+        byId.set(String(saved.id), restored);
+      }
+    }
+  }
+
+  /** Return the serializable calculated definitions; GridState stores their order separately in `columns`. */
+  getGridState(): CalculatedColumn[] {
+    return (
+      (this._grid?.getColumns() as CalculatedColumn[] | undefined)
+        ?.filter((column) => column.calculatedExpression !== undefined)
+        .map(
+          ({
+            id,
+            field,
+            name,
+            calculatedExpression,
+            calculatedType,
+            calculatedLocale,
+            calculatedCurrency,
+            calculatedHeaderIcon,
+            calculatedHeaderIconColor,
+          }) =>
+            ({
+              id,
+              field,
+              name: typeof name === 'string' ? name : (name?.textContent ?? String(id)),
+              calculatedExpression,
+              calculatedType,
+              calculatedLocale,
+              calculatedCurrency,
+              calculatedHeaderIcon,
+              calculatedHeaderIconColor,
+            }) as CalculatedColumn
+        ) ?? []
+    );
+  }
+
   /** Wrap a DataView row aggregator to read a calculated value for its field. */
   createAggregator(aggregator: Aggregator, columnId: string | number = aggregator.field): Aggregator {
     return {
