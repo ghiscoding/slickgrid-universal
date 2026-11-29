@@ -64,6 +64,7 @@
 * [Context Menu](grid-functionalities/context-menu.md)
 * [Custom Footer](grid-functionalities/custom-footer.md)
 * [Excel Copy Buffer Plugin](grid-functionalities/excel-copy-buffer.md)
+* [Calculated Columns](grid-functionalities/calculated-columns.md)
 * [Export to Excel](grid-functionalities/export-to-excel.md)
 * [Export to PDF](grid-functionalities/export-to-pdf.md)
 * [Export to File (csv/txt)](grid-functionalities/export-to-text-file.md)
