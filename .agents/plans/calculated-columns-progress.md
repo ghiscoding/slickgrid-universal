@@ -18,7 +18,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [x] Refresh displayed formulas outside a source-only paste range on paste and undo. All 9 Calculated Columns unit tests passed with 100% statement and line coverage for the plugin, including chained formulas and cleanup on disposal.
 - [ ] Run and confirm Example 49 browser regressions for double-click, Enter, and mixed paste ranges. Cover source-only paste and undo in the browser.
 - [x] Integrate calculated values into client-side sorting and filtering. The package README documents backend field requirements. All 187 focused tests passed with 100% statement and line coverage for the changed services and plugin.
-- [ ] Integrate calculated values into grouping and aggregations.
+- [x] Integrate calculated values into DataView grouping and row aggregations. Grouping uses the existing value extractor, and calculated totals use the optional plugin's aggregator adapter. All 11 focused tests passed with 100% statement and line coverage for the plugin.
 - [ ] Integrate calculated values into clipboard copy and text, Excel, and PDF export.
 - [ ] Audit evaluation and Formula Editor interoperability. Cover lazy `IF`, custom functions, strings, dates, missing references, cycles, deep chains, references between features, and performance during edits and data or column updates.
 - [ ] Complete expression editing and validation. Decide when invalid expressions can be saved and address autocomplete, highlighting, errors, and picker keyboard behavior.

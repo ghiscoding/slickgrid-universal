@@ -8,6 +8,17 @@ Calculated cells are read-only and skipped during clipboard paste. Use **Edit Ca
 
 Set `sortable: true` or `filterable: true` on calculated columns to enable local sorting and filtering by their computed values. Number, currency, and percentage use numeric comparison by default. Percentage filters use the underlying ratio (for example, `0.25` for 25%). Explicit alternate query fields still read the named field. For backend sorting and filtering, provide a corresponding server-side field and configure the backend query to use it.
 
+Group by a calculated column with its field or ID as the DataView grouping getter. To calculate group totals from a calculated column, wrap a row aggregator with the same plugin instance you registered on the grid.
+
+```ts
+dataView.setGrouping({
+  getter: 'status',
+  aggregators: [calculatedColumns.createAggregator(new Aggregators.Sum('profit'))],
+});
+```
+
+The adapter uses the current expression and passes a copy of the row with the computed field to the aggregator. Use it for grouping configurations that aggregate data rows.
+
 A reference such as `[revenue]` resolves the column with that ID in the current row. Expressions can also reference other calculated columns. The extractor leaves the row object intact and computes fresh results when the grid redraws a row.
 
 [Vanilla Example 49](../../demos/vanilla/src/examples/example49.ts) shows editable source columns and two calculated columns.

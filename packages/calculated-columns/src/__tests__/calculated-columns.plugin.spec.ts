@@ -1,7 +1,9 @@
 import {
+  Aggregators,
   Editors,
   FilterService,
   SlickCellExternalCopyManager,
+  SlickDataView,
   SlickEvent,
   SortService,
   type Column,
@@ -10,7 +12,6 @@ import {
   type MenuCommandItem,
   type OnBeforeEditCellEventArgs,
   type OnCellChangeEventArgs,
-  type SlickDataView,
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -32,7 +33,7 @@ afterAll(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
 });
 
-function setup(options: GridOption = {}, extension = false) {
+function setup(options: GridOption = {}, extension = false, dataView?: SlickDataView) {
   let columns: TestColumn[] = [
     { id: 'cost', field: 'cost', name: 'Cost' },
     { id: 'profit', field: 'profit', name: 'Profit', calculatedExpression: '[cost] * 2', calculatedType: 'currency' },
@@ -53,6 +54,8 @@ function setup(options: GridOption = {}, extension = false) {
     getOptions: () => options,
     getColumns: () => columns,
     getContainerNode: () => container,
+    getData: () => dataView,
+    hasDataView: () => !!dataView,
     getEditorLock: () => editorLock,
     onBeforeSetColumns,
     onHeaderCellRendered,
@@ -79,6 +82,60 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('regroups and recomputes totals after source changes or formula edits without writing calculated fields', async () => {
+    const dataView = new SlickDataView();
+    const { plugin, start, grid, run } = setup({}, false, dataView);
+    const rows = [
+      { id: 1, cost: 5 },
+      { id: 2, cost: 5 },
+    ];
+    const refresh = vi.spyOn(dataView, 'refresh');
+    dataView.setGrid(grid);
+    dataView.setItems(rows);
+    start();
+    const aggregator = plugin.createAggregator(new Aggregators.Sum('margin'));
+    dataView.setGrouping({ getter: 'profit', aggregators: [aggregator] });
+    expect(aggregator.field).toBe('margin');
+    expect(aggregator.type).toBe('sum');
+    expect(aggregator.isInitialized).toBe(true);
+    const groups = () => dataView.getGroups().map(({ value, totals }) => [value, totals.sum.margin]);
+    expect(groups()).toEqual([[10, 0.2]]);
+
+    refresh.mockClear();
+    rows[0].cost = 10;
+    const notifyChange = (row: number) => grid.onCellChange.notify({ grid, row, cell: 0, item: rows[row], column: grid.getColumns()[0] });
+    notifyChange(0);
+    notifyChange(1);
+    expect(refresh).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(groups()).toEqual([
+      [10, 0.1],
+      [20, 0.2],
+    ]);
+
+    run('profit', 'edit-calculated-column');
+    const dialog = document.querySelector('dialog')!;
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * 4';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await Promise.resolve();
+    expect(groups()).toEqual([
+      [20, 0.2],
+      [40, 0.4],
+    ]);
+    expect(rows).toEqual([
+      { id: 1, cost: 10 },
+      { id: 2, cost: 5 },
+    ]);
+
+    refresh.mockClear();
+    notifyChange(0);
+    plugin.dispose();
+    await Promise.resolve();
+    expect(refresh).not.toHaveBeenCalled();
+    dataView.destroy();
+  });
+
   it('sorts and filters computed values through the local grid services', () => {
     const { plugin, start, grid } = setup();
     const [cost, profit] = grid.getColumns();

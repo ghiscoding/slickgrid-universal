@@ -1,6 +1,7 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import {
   SlickEventHandler,
+  type Aggregator,
   type Column,
   type ContainerService,
   type ExtensionService,
@@ -9,6 +10,7 @@ import {
   type GridOption,
   type HeaderMenu,
   type MenuCommandItem,
+  type SlickDataView,
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { createFormulaFunctionRegistry } from '@slickgrid-universal/formula-engine';
@@ -55,6 +57,32 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _expressionInput!: HTMLTextAreaElement;
   protected _editingColumnId?: string | number;
   protected _nextColumnId = 1;
+  protected _pendingGroupRefresh?: () => void;
+
+  /** Wrap a DataView row aggregator to read a calculated value for its field. */
+  createAggregator(aggregator: Aggregator, columnId: string | number = aggregator.field): Aggregator {
+    return {
+      get field() {
+        return aggregator.field;
+      },
+      get type() {
+        return aggregator.type;
+      },
+      get isInitialized() {
+        return aggregator.isInitialized;
+      },
+      init: (item, isTreeAggregator) => aggregator.init(item, isTreeAggregator),
+      accumulate: (item, isTreeParent) => {
+        const column = (this._grid?.getColumns() as CalculatedColumn[] | undefined)?.find(
+          (entry) => entry.calculatedExpression !== undefined && (entry.id === columnId || entry.field === columnId)
+        );
+        const data =
+          item && !item.__group && !isTreeParent && column ? { ...item, [aggregator.field]: this._extractValue(item, column) } : item;
+        aggregator.accumulate?.(data, isTreeParent);
+      },
+      storeResult: (totals) => aggregator.storeResult(totals),
+    };
+  }
 
   init(grid: SlickGrid, container?: ContainerService): void {
     this._grid = grid;
@@ -80,6 +108,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
           grid.updateCell(row, cell);
         }
       });
+      this.scheduleGroupRefresh();
     });
     this._eventHandler.subscribe(grid.onHeaderCellRendered, (_event, { column, node }) => {
       node.classList.toggle(headerClass, (column as CalculatedColumn).calculatedExpression !== undefined);
@@ -87,6 +116,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   }
 
   dispose(): void {
+    this._pendingGroupRefresh = undefined;
     this._eventHandler.unsubscribeAll();
     this.restoreColumnOptions();
     this._bindingEventService.unbindAll();
@@ -154,6 +184,27 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       this._originalBuilders.set(builder, original);
       menu.commandListBuilder = builder;
     }
+    this.scheduleGroupRefresh();
+  }
+
+  protected scheduleGroupRefresh(): void {
+    const grid = this._grid;
+    if (!grid?.hasDataView() || this._pendingGroupRefresh) {
+      return;
+    }
+    const dataView = grid.getData<SlickDataView>();
+    if (!dataView.getGrouping?.().length) {
+      return;
+    }
+    // Let paste, undo, or a column update finish before rows can move between groups.
+    const refresh = () => {
+      if (this._pendingGroupRefresh === refresh) {
+        this._pendingGroupRefresh = undefined;
+        dataView.refresh();
+      }
+    };
+    this._pendingGroupRefresh = refresh;
+    queueMicrotask(refresh);
   }
 
   protected restoreColumnOptions(): void {
