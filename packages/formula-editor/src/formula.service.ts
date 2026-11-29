@@ -1661,6 +1661,10 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
       return FORMULA_ERROR.REF;
     }
 
+    if (column.valueGetter) {
+      return column.valueGetter(item, column);
+    }
+
     const rowIdProp = this.getDatasetIdPropertyName();
     const rowId = item[rowIdProp] as number | string;
     const columnId = column.id as number | string;

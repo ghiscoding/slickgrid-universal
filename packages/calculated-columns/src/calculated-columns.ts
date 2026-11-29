@@ -4,10 +4,14 @@ import {
   FORMULA_ERROR,
   FORMULA_QUOTED_STRING_PATTERN,
   formulaLiteralText,
+  formulaLogicalCondition,
   formulaReference,
+  isFormulaErrorCode,
+  parseFormulaFunctionArguments,
   transformFormulaOutsideQuotedStrings,
   unwrapFormulaReference,
 } from '@slickgrid-universal/formula-engine';
+import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 
 export type CalculatedColumnType = 'number' | 'currency' | 'percentage' | 'text';
 
@@ -23,6 +27,61 @@ type ValueExtractor = (item: object, column: CalculatedColumnDefinition) => unkn
 interface CompiledExpression {
   expression: string;
   references: Map<string, string>;
+}
+
+const lazyIfPattern = `${FORMULA_QUOTED_STRING_PATTERN}|(?<![A-Za-z0-9_])IF\\s*\\(`;
+const maxEvaluationDepth = 64;
+
+class DeferredColumn {
+  constructor(readonly id: string) {}
+}
+
+/** Built-in IF evaluates its condition and the selected branch only. */
+function evaluateExpression(
+  expression: string,
+  functions: ReadonlyMap<string, FormulaCallback>,
+  resolveReference: (identifier: string) => unknown
+): unknown {
+  const tokens = new RegExp(lazyIfPattern, 'gi');
+  let lazyFunctions: Map<string, FormulaCallback> | undefined;
+  let transformed = '';
+  let previous = 0;
+  let sequence = 0;
+  for (let match = tokens.exec(expression); match; match = tokens.exec(expression)) {
+    if (/^["']/.test(match[0])) {
+      continue;
+    }
+    const parsed = parseFormulaFunctionArguments(expression, tokens.lastIndex - 1);
+    if (!parsed || parsed.args.length < 2 || parsed.args.length > 3 || parsed.args.some((arg) => !arg.trim())) {
+      continue;
+    }
+    const { args, end } = parsed;
+    let name: string;
+    do {
+      name = `__CALCULATED_IF_${sequence++}`;
+    } while (expression.toUpperCase().includes(name));
+    lazyFunctions ??= new Map(functions);
+    lazyFunctions.set(name, () => {
+      if (args.some((arg) => isFormulaErrorCode(evaluateFormulaWithParser(arg, functions, { syntaxOnly: true })))) {
+        return FORMULA_ERROR.PARSE;
+      }
+      const condition = evaluateExpression(args[0], functions, resolveReference);
+      if (isFormulaErrorCode(condition)) {
+        return condition;
+      }
+      const logical = formulaLogicalCondition(condition);
+      return typeof logical === 'boolean'
+        ? evaluateExpression(logical ? args[1] : (args[2] ?? 'FALSE'), functions, resolveReference)
+        : logical;
+    });
+    transformed += expression.slice(previous, match.index) + `${name}()`;
+    previous = end + 1;
+    tokens.lastIndex = previous;
+  }
+  return evaluateFormulaWithParser(transformed + expression.slice(previous), lazyFunctions ?? functions, {
+    resolveReference,
+    preserveLiteral: true,
+  });
 }
 
 function compileExpression(expression: string): CompiledExpression {
@@ -74,7 +133,7 @@ export function createCalculatedColumnValueExtractor(
 
     const visiting = new Set<string>();
     const results = new Map<string, unknown>();
-    const evaluateColumn = (id: string): unknown => {
+    const evaluateColumn = (id: string, depth: number): unknown => {
       if (results.has(id)) {
         return results.get(id);
       }
@@ -88,20 +147,43 @@ export function createCalculatedColumnValueExtractor(
       const compiled = expressions.get(id);
       if (!compiled) {
         const value = getSourceValue(item, definition);
-        return typeof value === 'string' ? formulaLiteralText(value) : (value ?? null);
+        const result = typeof value === 'string' ? formulaLiteralText(value) : (value ?? null);
+        results.set(id, result);
+        return result;
+      }
+      if (depth === maxEvaluationDepth) {
+        throw new DeferredColumn(id);
       }
       visiting.add(id);
-      const references = new Map(
-        Array.from(compiled.references, ([name, reference]) => [name, formulaReference(evaluateColumn(reference))])
-      );
-      const result = evaluateFormulaWithParser(compiled.expression, functions, { references, preserveLiteral: true });
-      visiting.delete(id);
-      results.set(id, result);
-      return result;
+      try {
+        const result = evaluateExpression(compiled.expression, functions, (name) => {
+          const reference = compiled.references.get(name);
+          return reference === undefined ? undefined : formulaReference(evaluateColumn(reference, depth + 1));
+        });
+        results.set(id, result);
+        return result;
+      } finally {
+        visiting.delete(id);
+      }
     };
 
     try {
-      return unwrapFormulaReference(evaluateColumn(columnId));
+      const pending = [columnId];
+      while (pending.length) {
+        const next = pending[pending.length - 1];
+        visiting.delete(next);
+        try {
+          evaluateColumn(next, 0);
+          pending.pop();
+        } catch (error) {
+          if (!(error instanceof DeferredColumn)) {
+            throw error;
+          }
+          visiting.add(next);
+          pending.push(error.id);
+        }
+      }
+      return unwrapFormulaReference(results.get(columnId));
     } catch {
       return FORMULA_ERROR.ERROR;
     }

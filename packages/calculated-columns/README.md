@@ -23,6 +23,8 @@ Clipboard copy and text, Excel, and PDF export use the computed value. Existing 
 
 A reference such as `[revenue]` resolves the column with that ID in the current row. Expressions can also reference other calculated columns. The extractor leaves the row object intact and computes fresh results when the grid redraws a row.
 
+Built-in `IF` evaluates the condition and the selected branch. Both branches must have valid syntax. When both plugins are registered, Formula Editor cell and range references can read calculated columns. Calculated Columns reads source values through the grid's value extractor; stored Formula Editor expressions are not evaluated automatically in that direction.
+
 [Vanilla Example 49](../../demos/vanilla/src/examples/example49.ts) shows editable source columns and two calculated columns.
 
 For value evaluation without the plugin, call `createCalculatedColumnValueExtractor` with the column definitions.

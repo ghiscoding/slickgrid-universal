@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCalculatedColumnValueExtractor } from '../index.js';
 
 describe('createCalculatedColumnValueExtractor', () => {
@@ -40,5 +40,54 @@ describe('createCalculatedColumnValueExtractor', () => {
 
     expect(getValue({ source: '#REF!' }, message)).toBe('[unknown]#REF!');
     expect(getValue({ source: '#REF!' }, comparison)).toBe(true);
+  });
+
+  it('evaluates only the selected IF branch, while validating the syntax of both branches', () => {
+    const source = { id: 'source' };
+    const getSourceValue = vi.fn(() => 9);
+    const skipped = { id: 'skipped', calculatedExpression: '1 + IF(FALSE, [source] + [missing], IF(TRUE, 6, [skipped]))' };
+    const selected = { id: 'selected', calculatedExpression: 'IF(TRUE, [source] + [source], [missing])' };
+    const defaultFalse = { id: 'default', calculatedExpression: 'IF(FALSE, [missing])' };
+    const equals = { id: 'equals', calculatedExpression: 'IF("IF(FALSE, [source])" = "IF(FALSE, [source])", 2, 3)' };
+    const invalid = { id: 'invalid', calculatedExpression: 'IF(FALSE, [source] + , 6)' };
+    const invalidArity = { id: 'invalidArity', calculatedExpression: 'IF(TRUE)' };
+    const missing = { id: 'missingRef', calculatedExpression: 'IF([missing], 1, 2)' };
+    const invalidCondition = { id: 'invalidCondition', calculatedExpression: 'IF("other", 1, 2)' };
+    const getValue = createCalculatedColumnValueExtractor(
+      [source, skipped, selected, defaultFalse, equals, invalid, invalidArity, missing, invalidCondition],
+      getSourceValue
+    );
+
+    expect(getValue({}, skipped)).toBe(7);
+    expect(getValue({}, defaultFalse)).toBe(false);
+    expect(getValue({}, equals)).toBe(2);
+    expect(getValue({}, invalid)).toBe('#PARSE!');
+    expect(getValue({}, invalidArity)).toBe('#VALUE!');
+    expect(getValue({}, missing)).toBe('#REF!');
+    expect(getValue({}, invalidCondition)).toBe('#VALUE!');
+    expect(getSourceValue).not.toHaveBeenCalled();
+    expect(getValue({}, selected)).toBe(18);
+    expect(getSourceValue).toHaveBeenCalledOnce();
+  });
+
+  it('handles deep dependency chains and cycles across deferred columns', () => {
+    const columns = Array.from({ length: 2000 }, (_, index) => ({
+      id: String(index),
+      calculatedExpression: index ? `[${index - 1}] + 1` : '1',
+    }));
+    const last = columns[columns.length - 1];
+    expect(createCalculatedColumnValueExtractor(columns)({}, last)).toBe(2000);
+    columns[0].calculatedExpression = `[${last.id}]`;
+    expect(createCalculatedColumnValueExtractor(columns)({}, last)).toBe('#CIRCREF!');
+  });
+
+  it('keeps dates as dates and uses fresh source values for every evaluation', () => {
+    const source = { id: 'date' };
+    const next = { id: 'next', calculatedExpression: '[date] + 1' };
+    const getValue = createCalculatedColumnValueExtractor([source, next]);
+    const item = { date: new Date(2026, 0, 1) };
+    expect(getValue(item, next)).toEqual(new Date(2026, 0, 2));
+    item.date = new Date(2026, 0, 10);
+    expect(getValue(item, next)).toEqual(new Date(2026, 0, 11));
   });
 });

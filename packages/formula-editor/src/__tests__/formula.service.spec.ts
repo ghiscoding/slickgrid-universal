@@ -39,6 +39,25 @@ describe('FormulaService', () => {
     service.dispose();
   });
 
+  it('reads a computed column in cell and range references without requiring a stored field', () => {
+    const items = [
+      { id: 1, cost: 5, total: '=B1+SUM(B1:B2)' },
+      { id: 2, cost: 10 },
+    ];
+    const columns: Column[] = [
+      { id: 'cost', field: 'cost' },
+      { id: 'profit', field: 'profit', valueGetter: (item) => item.cost * 2 },
+      { id: 'total', field: 'total', allowFormula: true },
+    ];
+    const service = new FormulaService({ autoAssignEditor: false });
+    service.init({ getColumns: () => columns, getData: () => ({ getItems: () => items }), getOptions: () => ({}) } as any);
+    expect(service.getEvaluatedCellValue(1, 'total')).toBe(40);
+    items[0].cost = 7;
+    expect(service.getEvaluatedCellValue(1, 'total')).toBe(48);
+    expect(items[0]).not.toHaveProperty('profit');
+    service.dispose();
+  });
+
   it('evaluates deep single-reference function chains without overflowing the stack', () => {
     const items = Array.from({ length: 2000 }, (_, index) => ({ id: index + 1, value: index ? `=ABS(A${index})+1` : 1 }));
     const columns: Column[] = [{ id: 'value', field: 'value', allowFormula: true }];

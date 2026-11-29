@@ -18,6 +18,8 @@ export interface FormulaParserOptions {
   customFunctions?: ReadonlyMap<string, FormulaCallback>;
   syntaxOnly?: boolean;
   references?: ReadonlyMap<string, unknown>;
+  /** Resolve a reference on demand. Return undefined when the identifier is not a reference. */
+  resolveReference?: (identifier: string) => unknown;
   preserveLiteral?: boolean;
 }
 
@@ -25,7 +27,7 @@ export interface FormulaParserOptions {
 export function evaluateFormulaWithParser(
   expression: string,
   formulaFunctions: ReadonlyMap<string, FormulaCallback>,
-  { customFunctions, syntaxOnly = false, references = new Map(), preserveLiteral = false }: FormulaParserOptions = {}
+  { customFunctions, syntaxOnly = false, references = new Map(), resolveReference, preserveLiteral = false }: FormulaParserOptions = {}
 ): unknown {
   type TokenType = 'number' | 'string' | 'identifier' | 'operator' | 'paren' | 'bracket' | 'comma' | 'eof';
   interface Token {
@@ -357,8 +359,9 @@ export function evaluateFormulaWithParser(
     if (tk.type === 'identifier') {
       const ident = consume().value;
       const upperIdent = ident.toUpperCase();
-      if (references.has(upperIdent)) {
-        const reference = references.get(upperIdent);
+      const hasReference = references.has(upperIdent);
+      const reference = hasReference ? references.get(upperIdent) : resolveReference?.(upperIdent);
+      if (hasReference || reference !== undefined) {
         const value = unwrapFormulaReference(reference);
         const referenceLiteral = isFormulaReference(reference) && isFormulaLiteralText(reference.value);
         if (value === FORMULA_ERROR.REF && !referenceLiteral) {
