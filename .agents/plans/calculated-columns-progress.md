@@ -7,7 +7,7 @@ Handoff for development of `@slickgrid-universal/calculated-columns` on `feat/ca
 - An optional external resource registers a value extractor, calculated-header icon and Header Menu commands. Example 49 demonstrates declared columns and runtime add, edit and remove.
 - Same-row `[columnId]` references can chain calculated columns. The evaluator returns errors for missing and circular references and uses `@slickgrid-universal/formula-engine`, extracted from the Formula Editor.
 - The dialog includes title, number/currency/percentage/text formatting, expression input and column/function/operator pickers. Styles use SlickGrid theme variables.
-- Validation at the last stable checkpoint: 17 Vanilla Cypress tests passed. Focused formula-engine, formula-editor, calculated-columns and Excel-export Vitest tests passed with 100% statement and line coverage. Check current CI and rerun after changes.
+- Validation at the last stable checkpoint: 19 Example 49 Vanilla Cypress tests passed. Focused formula-engine, formula-editor, calculated-columns and Excel-export Vitest tests passed with 100% statement and line coverage. Check current CI and rerun after changes.
 
 ## Delivery checklist
 
@@ -16,7 +16,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [x] Ship the optional packages, Vanilla Example 49, calculated headers, and Header Menu commands and dialog.
 - [x] Suppress configured cell editors and clipboard paste writes for calculated columns. Keep formula editing in the Header Menu and restore caller settings on disposal. Covered by focused unit tests in `cecaeab6a`.
 - [x] Refresh displayed formulas outside a source-only paste range on paste and undo. All 9 Calculated Columns unit tests passed with 100% statement and line coverage for the plugin, including chained formulas and cleanup on disposal.
-- [ ] Run and confirm Example 49 browser regressions for double-click, Enter, and mixed paste ranges. Cover source-only paste and undo in the browser.
+- [x] Run and confirm Example 49 browser regressions for double-click, Enter, mixed paste ranges, and source-only paste with undo. All 19 Cypress tests passed.
 - [x] Integrate calculated values into client-side sorting and filtering. The package README documents backend field requirements. All 187 focused tests passed with 100% statement and line coverage for the changed services and plugin.
 - [x] Integrate calculated values into DataView grouping and row aggregations. Grouping uses the existing value extractor, and calculated totals use the optional plugin's aggregator adapter. All 11 focused tests passed with 100% statement and line coverage for the plugin.
 - [x] Integrate calculated values into clipboard copy and text, Excel, and PDF export through the existing column value getter. Computed cells are read live. All 957 focused tests passed with 100% statement and line coverage for the changed implementations.

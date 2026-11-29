@@ -102,7 +102,8 @@ describe('Example 49 - Calculated Columns', () => {
         );
       });
       cy.window().then(({ navigator }) => {
-        cy.stub(navigator.clipboard, 'readText').resolves('900\t9999\t9999').as('readClipboard');
+        const readClipboard = cy.stub(navigator.clipboard, 'readText').resolves('900\t9999\t9999');
+        cy.wrap(readClipboard).as('readClipboard');
       });
       cell(0, 2).click();
       // SlickGrid puts keyboard focus on a zero-sized element.
@@ -117,6 +118,24 @@ describe('Example 49 - Calculated Columns', () => {
       });
       // Later tests use the original values because Cypress leaves the page running between tests.
       cell(0, 2).dblclick().find('input').clear().type('800{enter}');
+      cell(0, 3).should('have.text', '$400.00');
+      cell(0, 4).should('have.text', '33.3%');
+    });
+
+    it('refreshes calculated values after a source-only paste and undo', () => {
+      cy.window().then(({ navigator }) => {
+        const readClipboard = cy.stub(navigator.clipboard, 'readText').resolves('900');
+        cy.wrap(readClipboard).as('readClipboard');
+      });
+      cell(0, 2).click();
+      cy.focused().trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'v', ctrlKey: true, force: true });
+      cy.get('@readClipboard').should('have.been.calledOnce');
+      cell(0, 2).should('have.text', '900');
+      cell(0, 3).should('have.text', '$300.00');
+      cell(0, 4).should('have.text', '25%');
+
+      cy.get('body').trigger('keydown', { eventConstructor: 'KeyboardEvent', key: 'Z', ctrlKey: true });
+      cell(0, 2).should('have.text', '$800.00');
       cell(0, 3).should('have.text', '$400.00');
       cell(0, 4).should('have.text', '33.3%');
     });
