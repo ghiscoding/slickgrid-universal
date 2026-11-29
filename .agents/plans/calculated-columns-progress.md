@@ -65,7 +65,7 @@ See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 - [ ] **D5 to D7 (DRY)** Add a `getColumnLabel(column)` helper for the five `typeof name === 'string' ? … : name?.textContent` branches. Reuse `getReferenceableColumns()` in `updateExpressionAutocomplete()`. Align the aggregator adapter names before release: FormulaService uses `createGroupingAggregator()`, while this plugin uses `createAggregator()`.
 - [ ] **D8 (Cleanup)** Remove the `presets` cast in `create()` because `GridOption.presets` is `GridState` and now includes `extensions`. Simplify the `GridStateService` type guard because `ExternalResource` declares `getGridState`.
 - [ ] **C3 (Low)** Remove entries for columns that are no longer in the grid from `_wrappedColumnMenus` in `prepareColumns()`; otherwise, removed calculated columns stay referenced until disposal.
-- [ ] **C4 (Test)** Make `calculated-columns-themes.spec.ts` work on Windows. `@use 'C:/…'` is parsed as a URL scheme ("Can't find stylesheet to import"), so use `pathToFileURL(packageStylesheet).href`. The other three focused spec files pass on Windows.
+- [x] **C4 (Test)** Make `calculated-columns-themes.spec.ts` work on Windows. `@use 'C:/…'` was parsed as a URL scheme ("Can't find stylesheet to import"). The test now uses a stylesheet path relative to its virtual Sass entry URL; all 27 theme tests pass on Windows.
 - [ ] **Docs** Document `Column.valueGetter`, a new public Common API that affects local sort, filter, copy, and export but not backend queries, and `GridState.extensions` / `ExternalResource.getGridState` in the Grid State docs for every framework.
 
 ## Audit 2026-11-29
@@ -108,7 +108,7 @@ The main costs are re-tokenizing on every read, per-read allocations (`Set`, `Ma
 
 ### Validation run during audit
 
-- `pnpm exec vitest run --config test/vitest.config.mts packages/calculated-columns packages/formula-engine`: 3 of 4 files passed with 51 tests. `calculated-columns-themes.spec.ts` failed to load on Windows (C4), so 27 tests were skipped.
+- `pnpm exec vitest run --config test/vitest.config.mts packages/calculated-columns/src/__tests__/calculated-columns-themes.spec.ts`: 27 tests passed on Windows after fixing C4. The other three focused files previously passed with 51 tests.
 
 ## References
 

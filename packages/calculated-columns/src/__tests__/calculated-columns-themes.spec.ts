@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -29,7 +29,7 @@ const root = resolve(currentDir, '../../../..');
 const packageRequire = createRequire(join(root, 'packages/calculated-columns/package.json'));
 const sass = packageRequire('sass') as SassModule;
 const postcss = packageRequire('postcss') as PostCssModule;
-const packageStylesheet = join(root, 'packages/calculated-columns/src/styles/slick-calculated-columns.scss').replace(/\\/g, '/');
+const packageStylesheet = relative(currentDir, join(root, 'packages/calculated-columns/src/styles/slick-calculated-columns.scss')).replace(/\\/g, '/');
 const themes = ['default', 'bootstrap', 'fluent', 'material', 'salesforce'];
 const themeVariants = themes.flatMap((theme) => (theme === 'fluent' ? [theme] : [theme, `${theme}.lite`]));
 const themeStyles = new Map<string, string>();
