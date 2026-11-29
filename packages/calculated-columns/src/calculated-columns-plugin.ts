@@ -406,6 +406,9 @@ export class CalculatedColumnsPlugin implements ExternalResource {
           column.formatter ??= createCalculatedFormatter(column.calculatedType, column);
         }
       }
+      if (column.excludeFromHeaderMenu) {
+        continue;
+      }
       const header = (column.header ??= {});
       const menu = (header.menu ??= {});
       menu.commandItems ??= []; // SlickGrid adds the built-in commands to this array.
@@ -456,7 +459,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected restoreRemovedMenuBuilders(columns: Column[]): void {
     const activeColumns = new Set(columns);
     for (const [column, menu] of this._wrappedColumnMenus) {
-      if (!activeColumns.has(column)) {
+      if (!activeColumns.has(column) || column.excludeFromHeaderMenu) {
         this.restoreMenuBuilder(menu);
         this._wrappedColumnMenus.delete(column);
       }
@@ -1043,7 +1046,11 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
   protected getReferenceableColumns(calculatedColumn?: CalculatedColumn): CalculatedColumn[] {
     return ((this._grid?.getColumns() ?? []) as CalculatedColumn[]).filter(
-      (column) => column.id !== calculatedColumn?.id && this.isColumnReferenceable(column, calculatedColumn)
+      (column) =>
+        !column.excludeFromHeaderMenu &&
+        !column.excludeFromColumnPicker &&
+        column.id !== calculatedColumn?.id &&
+        this.isColumnReferenceable(column, calculatedColumn)
     );
   }
 

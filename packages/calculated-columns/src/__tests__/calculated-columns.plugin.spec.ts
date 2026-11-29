@@ -1014,6 +1014,58 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('hides internal columns from expression choices without preventing typed references', () => {
+    const { plugin, start, grid, setColumns, options } = setup();
+    start();
+    const internalBuilder = vi.fn((items) => items);
+    const internalColumn = {
+      id: '_checkbox_selector',
+      field: 'selection',
+      name: 'Internal selection',
+      excludeFromColumnPicker: true,
+      excludeFromHeaderMenu: true,
+      header: { menu: { commandListBuilder: internalBuilder } },
+    } as TestColumn;
+    const pickerExcludedColumn = {
+      id: 'picker-only-exclusion',
+      field: 'hiddenChoice',
+      name: 'Picker hidden',
+      excludeFromColumnPicker: true,
+    } as TestColumn;
+    setColumns([...grid.getColumns(), internalColumn, pickerExcludedColumn]);
+
+    expect(internalColumn.header?.menu?.commandListBuilder).toBe(internalBuilder);
+    expect(pickerExcludedColumn.header?.menu?.commandListBuilder).toBeDefined();
+    const cost = grid.getColumns()[0];
+    cost.excludeFromHeaderMenu = true;
+    setColumns(grid.getColumns());
+    expect(cost.header?.menu?.commandListBuilder).toBeUndefined();
+    cost.excludeFromHeaderMenu = false;
+    setColumns(grid.getColumns());
+    expect(cost.header?.menu?.commandListBuilder).toBeDefined();
+
+    plugin.openCalculatedColumnDialog('profit');
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    const pickerLabels = [...dialog.querySelectorAll('[data-expression-picker="columns"] button')].map(({ textContent }) => textContent);
+    expect(pickerLabels).toEqual(['Cost', 'Margin']);
+
+    const expression = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    expression.value = '[_';
+    expression.setSelectionRange(expression.value.length, expression.value.length);
+    expression.dispatchEvent(new Event('input'));
+    expect(dialog.querySelector<HTMLElement>('[data-expression-autocomplete]')!.hidden).toBe(true);
+
+    expression.value = '[_checkbox_selector] * 2';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(
+      options.dataItemColumnValueExtractor?.(
+        { selection: 3 },
+        grid.getColumns().find(({ id }) => id === 'profit')!
+      )
+    ).toBe(6);
+    plugin.dispose();
+  });
+
   it('preserves a custom formatter and original edit settings when saving through the Header Menu', () => {
     const { plugin, start, grid, run, options } = setup();
     const profit = grid.getColumns()[1];
