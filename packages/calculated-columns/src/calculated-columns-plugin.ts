@@ -128,8 +128,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
   /** Restore serializable calculated-column definitions before presets apply their column order and visibility. */
   create(columns: Column[], gridOptions: GridOption): void {
-    const savedDefinitions = (gridOptions.presets as (GridOption['presets'] & { extensions?: Record<string, unknown> }) | undefined)
-      ?.extensions?.[this.pluginName] as CalculatedColumn[] | undefined;
+    const savedDefinitions = gridOptions.presets?.extensions?.[this.pluginName] as CalculatedColumn[] | undefined;
     if (!Array.isArray(savedDefinitions)) {
       return;
     }

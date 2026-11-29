@@ -14,6 +14,7 @@ import type {
   CurrentPinning,
   CurrentRowSelection,
   CurrentSorter,
+  ExternalResource,
   GridOption,
   GridState,
   TreeToggleStateChange,
@@ -220,8 +221,8 @@ export class GridStateService {
     const extensionState = Object.fromEntries(
       (this.sharedService.externalRegisteredResources ?? [])
         .filter(
-          (resource): resource is { pluginName: string; getGridState: () => unknown } =>
-            !!resource && typeof resource === 'object' && typeof (resource as { getGridState?: unknown }).getGridState === 'function'
+          (resource): resource is ExternalResource & Required<Pick<ExternalResource, 'getGridState'>> =>
+            typeof (resource as ExternalResource)?.getGridState === 'function'
         )
         .map((resource) => [resource.pluginName, resource.getGridState()])
     );
