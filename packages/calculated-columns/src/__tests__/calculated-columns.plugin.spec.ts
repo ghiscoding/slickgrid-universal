@@ -217,6 +217,26 @@ describe('CalculatedColumnsPlugin', () => {
     expect(columns).toHaveLength(3);
   });
 
+  it('restores preset calculated definitions during plugin initialization', () => {
+    const { start, grid, setColumns } = setup({
+      presets: {
+        extensions: {
+          CalculatedColumnsPlugin: [
+            { id: 'profit', field: 'profit', name: 'Restored Profit', calculatedExpression: '[cost] * 4' },
+            { id: 'bonus', field: 'bonus', name: 'Bonus', calculatedExpression: '[profit] / 10' },
+          ],
+        },
+      },
+    });
+
+    start();
+
+    expect(setColumns).toHaveBeenCalledTimes(1);
+    expect(grid.getColumns().map(({ id }) => id)).toEqual(['cost', 'profit', 'margin', 'bonus']);
+    expect((grid.getColumns().find(({ id }) => id === 'profit') as TestColumn).calculatedExpression).toBe('[cost] * 4');
+    expect((grid.getColumns().find(({ id }) => id === 'bonus') as TestColumn).calculatedExpression).toBe('[profit] / 10');
+  });
+
   it('isolates dialogs and calculated values across simultaneous grid instances', () => {
     const first = setup();
     const second = setup();

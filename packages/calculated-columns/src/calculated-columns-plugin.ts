@@ -240,10 +240,15 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._translaterService = typeof translaterService?.translate === 'function' ? translaterService : undefined;
     this._sharedService = container?.get<SharedResourceRegistry>('SharedService') ?? undefined;
     const options = grid.getOptions();
+    const columns = grid.getColumns();
+    const originalColumns = [...columns];
+    this.create(columns, options);
+    const restoredColumnsChanged =
+      columns.length !== originalColumns.length || columns.some((column, index) => column !== originalColumns[index]);
     this._originalExtractor = options.dataItemColumnValueExtractor;
     options.dataItemColumnValueExtractor = this._extractValue;
 
-    this.prepareColumns(grid.getColumns());
+    this.prepareColumns(columns);
     this._eventHandler.subscribe(grid.onBeforeSetColumns, (_event, { newColumns }) => this.prepareColumns(newColumns));
     this._eventHandler.subscribe(grid.onBeforeEditCell, (event, { column }) => {
       // Row metadata and editor factories can supply editors independently of the column.
@@ -309,6 +314,9 @@ export class CalculatedColumnsPlugin implements ExternalResource {
         label.replaceChildren();
       }
     });
+    if (restoredColumnsChanged) {
+      grid.setColumns(columns);
+    }
   }
 
   dispose(): void {
