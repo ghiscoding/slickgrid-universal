@@ -229,6 +229,7 @@ export default class Example49 {
   }
 
   updateTaxRate() {
+    this.calculatedColumnsPlugin.clearCache();
     this.gridBundle?.dataView?.refresh();
     this.gridBundle?.slickGrid?.invalidate();
     this.gridBundle?.slickGrid?.render();

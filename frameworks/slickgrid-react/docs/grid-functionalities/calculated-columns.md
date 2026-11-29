@@ -71,6 +71,8 @@ dataView.setGrouping({
 ### Grid State and Backend Data
 Calculated values support client-side sorting, filtering, grouping, clipboard copy, and exports. Grid State stores definitions under `extensions`; pass that state back in `options.presets`.
 
+If a custom function reads external application state, call `calculatedColumns.clearCache()` before refreshing the grid.
+
 `valueGetter` is local. For remote sorting or filtering, calculate equivalent fields on the server.
 
 The current runnable reference is [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts). A React-specific example remains planned.

@@ -84,6 +84,8 @@ calculatedColumns.createGroupingAggregator(new Aggregators.Sum('grossAmount'));
 ### Grid Operations
 Calculated values participate in local sorting, filtering, grouping, clipboard copy, and text, Excel, and PDF export. Grid State restores definitions from `presets.extensions`.
 
+If a custom function reads external application state, call `calculatedColumns.clearCache()` before refreshing the grid.
+
 Remote sorting and filtering must implement equivalent backend expressions; `valueGetter` is a client-side read hook.
 
 The current runnable reference is [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts). A Vue-specific example remains planned.

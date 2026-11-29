@@ -88,6 +88,8 @@ Wrap group totals with `createGroupingAggregator()`:
 calculatedColumns.createGroupingAggregator(new Aggregators.Sum('grossAmount'));
 ```
 
+If a custom function reads external application state, call `calculatedColumns.clearCache()` before refreshing the grid.
+
 ### Grid Operations
 Calculated values participate in local sorting, filtering, grouping, clipboard copy, and text, Excel, and PDF export. Grid State persists definitions under `extensions` and restores them through the plugin.
 

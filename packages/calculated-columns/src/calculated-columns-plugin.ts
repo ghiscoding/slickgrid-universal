@@ -221,6 +221,11 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     return this.createGroupingAggregator(aggregator, columnId);
   }
 
+  /** Clear memoized calculated values after external inputs used by custom functions change. */
+  clearCache(): void {
+    this._getValue?.clearCache();
+  }
+
   /** Open the Add Calculated Column dialog, optionally placing the new column after a source column. */
   openAddCalculatedColumnDialog(sourceColumnId?: string | number): void {
     const grid = this._grid;

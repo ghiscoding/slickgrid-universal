@@ -68,6 +68,8 @@ Use `createGroupingAggregator()` when grouping calculated totals.
 ### Local and Remote Operations
 Calculated values work with local sorting, filtering, grouping, clipboard copy, and exports. Grid State restores definitions through `options.presets.extensions`.
 
+If a custom function reads external application state, call `calculatedColumns.clearCache()` before refreshing the grid.
+
 Remote sorting/filtering must calculate the expression in the backend because `valueGetter` only runs in the browser.
 
 The current runnable reference is [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts). A Svelte-specific example remains planned.

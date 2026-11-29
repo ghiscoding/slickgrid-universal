@@ -88,6 +88,8 @@ Use `createGroupingAggregator()` for DataView group totals:
 calculatedColumns.createGroupingAggregator(new Aggregators.Sum('grossAmount'));
 ```
 
+If a custom function reads external application state, call `calculatedColumns.clearCache()` before refreshing the grid so cached values are recalculated.
+
 ### Grid Operations
 Calculated values support client-side sorting, filtering, grouping, clipboard copy, and text, Excel, and PDF export. The plugin supplies a `Column.valueGetter`; it does not mutate the dataset.
 

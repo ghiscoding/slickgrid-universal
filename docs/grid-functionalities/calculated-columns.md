@@ -91,6 +91,15 @@ gridOptions.externalResources = [calculatedColumns, formulaService];
 
 The dialog's function picker lists built-in functions. Custom FormulaService functions can be evaluated in expressions, but are not currently added to that picker or autocomplete.
 
+Calculated values are cached within each microtask. If a custom function reads external application state without changing a source field, clear the plugin cache before refreshing the grid:
+
+```ts
+taxRate = 0.2;
+calculatedColumns.clearCache();
+dataView.refresh();
+grid.invalidate();
+```
+
 ## Restrict column references
 
 Pass `isColumnReferenceable` to the plugin to hide columns from the Columns picker and autocomplete, and reject those references if a user types them directly. The callback receives the candidate source column, the calculated column being edited (when editing), and the grid:

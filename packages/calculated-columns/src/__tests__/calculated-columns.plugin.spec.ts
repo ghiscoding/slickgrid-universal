@@ -415,6 +415,32 @@ describe('CalculatedColumnsPlugin', () => {
     expect(double).toHaveBeenCalledTimes(2);
   });
 
+  it('clears custom-function values with external state changes on demand', () => {
+    const { plugin, grid, options } = setup();
+    let rate = 0.1;
+    const taxRate = () => rate;
+    const formulaService = {
+      pluginName: 'FormulaService' as const,
+      getEvaluatedCellValue: (_rowId: number | string, _columnId: number | string, value: unknown) => value,
+      getCustomFunction: (name: string) => (name === 'TAX_RATE' ? taxRate : undefined),
+    };
+    const container = {
+      get: (name: string) => (name === 'SharedService' ? { externalRegisteredResources: [formulaService] } : undefined),
+    } as unknown as ContainerService;
+    grid.getColumns()[1].calculatedExpression = '[cost] * TAX_RATE()';
+
+    plugin.clearCache();
+    plugin.init(grid, container);
+    const item = { cost: 100 };
+    const profit = grid.getColumns()[1];
+    expect(options.dataItemColumnValueExtractor?.(item, profit)).toBe(10);
+    rate = 0.2;
+    expect(options.dataItemColumnValueExtractor?.(item, profit)).toBe(10);
+    plugin.clearCache();
+    expect(options.dataItemColumnValueExtractor?.(item, profit)).toBe(20);
+    plugin.dispose();
+  });
+
   it('uses Formula Editor values and custom functions in calculated expressions', () => {
     const getEvaluatedCellValue = vi.fn((_rowId: number | string, _columnId: number | string, value: unknown) => (value === '=DOUBLE(3)' ? 7 : value));
     let double: ((value: unknown) => number) | undefined = (value: unknown) => Number(value) * 2;
