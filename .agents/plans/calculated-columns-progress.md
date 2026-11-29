@@ -39,13 +39,76 @@ Use this checklist for the rest of the feature. Mark completed items and record 
   - [x] Suggest available columns and built-in functions as the user types, with listbox semantics, keyboard and pointer selection, caret-aware insertion, quoted-text exclusion, and self-reference filtering. The 55 focused tests pass with 100% statement and line coverage; Example 49 passes 34 Cypress tests.
   - [x] Verify keyboard operation for all three expression pickers: Enter opens each picker and activates its focused option; Escape closes the picker and returns focus to its summary. Example 49 passes all 34 Cypress tests.
 - [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations. The API exposes per-column `calculatedLocale` and `calculatedCurrency`, FormulaService custom-function evaluation, custom SlickGrid formatters, `createAggregator()`, `getGridState()`, programmatic Add/Edit dialogs and removal, and `isColumnReferenceable` restrictions. Lifecycle events, configurable dialog types/pickers, and custom-function picker suggestions remain unsupported. The focused plugin spec passes all 25 tests with 100% statement and line coverage.
-- [x] Persist and restore calculated definitions through GridState extensions and presets. The plugin contributes current definitions and restores or replaces them before preset column layout; the existing GridState column list carries visibility and order, while removed definitions are absent from the saved snapshot and dependent expressions retain stable column IDs. The Calculated Columns round-trip tests and all 77 GridState service tests pass; changed production files have 100% statement and line coverage.
+- [x] Persist and restore calculated definitions through GridState extensions and presets. The plugin contributes current definitions and restores or replaces them before preset column layout; the existing GridState column list carries visibility and order, while removed definitions are absent from the saved snapshot and dependent expressions retain stable column IDs. The Calculated Columns round-trip tests and all 77 GridState service tests pass; changed production files have 100% statement and line coverage. **Audit note:** restore currently works only when `create()` is called manually; see C1.
 - [x] Verify localization keys for the Header Menu and modal dialog. Header Menu commands and dialog titles, fields, types, picker controls, accessibility labels, and syntax errors use translation keys with English fallbacks. English and French entries are included in Angular and Aurelia locale resources; 58 focused tests and all 34 Example 49 Cypress tests pass.
 - [x] Verify Excel, text, and PDF export with calculated columns. The shared export cell reader evaluates each column's value getter, so calculated values export as values; Excel's provider hook remains for native Formula Editor formulas. Example 49 has a manual Excel export button and currency number formats for Unit Price and calculated monetary columns. Cypress verifies calculated Gross, Tax, and Total values remain numeric and Budget Status remains text.
 - [ ] Compare with AG Grid's current Calculated Columns feature and document parity. Core same-row expressions, read-only cells, header-menu Add/Edit/Remove, dialog editing, locale/currency formatting, reference restrictions, Grid State, client sorting/filtering, grouping, and value export are covered. The current AG Grid docs additionally describe configurable data types and pickers, validation callbacks, lifecycle events, per-column read-only mode, context-menu removal, tree/pivot integration, and Excel formula export; these are not all supported here and need an explicit scope decision before claiming parity.
 - [ ] Port Example 49 to Angular, React, Vue, Aurelia, and Svelte. Add serial Cypress coverage for each wrapper.
 - [ ] Publish Calculated Columns documentation for Vanilla, Angular, React, Vue, Aurelia, and Svelte. The Vanilla guide and root documentation index entry are now added; wrapper docs and their indexes remain. Cover installation, registration, styling, Header Menu commands, expressions and types, supported grid operations, and backend limitations.
 - [ ] Verify package builds, release metadata, dependency cycles and bundle size, and Formula Editor compatibility. Run final coverage, Cypress, TypeScript, lint, and formatting checks.
+
+### Audit follow-ups (2026-11-29)
+
+See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
+
+- [ ] **C1 (High)** Wire preset restore at runtime. `presets.extensions.CalculatedColumnsPlugin` is only applied through `ExternalResource.create()`, which no bundle or wrapper calls for external resources (only the unit test does). Either restore from `grid.getOptions().presets` inside `init()` before preset columns are applied, or have the bundle and wrappers call `create()`. Add a Cypress check that reloads Example 49 with saved state. Until then, the Grid State checklist item only covers saving.
+- [ ] **P1/P2 (High)** Memoize calculated values per row within a synchronous task, such as `WeakMap<item, Map<columnId, value>>` cleared on the next microtask, column changes, and `onCellChange`. Client sorting calls `valueGetter` on every comparison. Sorting 10k rows makes about 236k reads: 666 ms for arithmetic and 1,887 ms for `IF`, compared with 37 ms and 80 ms using precomputed keys. Keep the change inside the plugin; Common needs no changes.
+- [ ] **P1/P3 (High)** Compile once per expression. Tokenize or parse once in `compileExpression()` and precompute the lazy-`IF` rewrite and argument syntax checks. Stop copying the full function registry with `new Map(functions)` and rebuilding the `RegExp` on every evaluation. Limit `getFormulaFunctions()` to names absent from the built-in registry so it doesn't call `getCustomFunction` for every built-in on each read. Current cost per read is 2.3 µs for arithmetic, 4.9 µs for a three-column chain, and 8.5 µs for `IF`.
+- [ ] **P4 (Medium)** Add a fast path for non-calculated columns in the grid-wide `dataItemColumnValueExtractor`. Every rendered cell in every column currently goes through the plugin. When FormulaService is registered, each cell also calls `getEvaluatedCellValue()`, so formula cells are evaluated twice because the formula formatter evaluates them again. Return `originalExtractor ?? item[field]` for source columns and use FormulaService only to resolve expression references.
+- [ ] **C2 (Medium)** Read source values as `item[field]` to match SlickGrid's default extractor. The current `hasOwnProperty` check returns `undefined` for prototype getters, such as class-instance rows, in every column while the plugin is installed.
+- [ ] **P6 (Low, Common affects everyone)** `SortService.sortComparer` now creates a `getSortValue` closure for each comparison, even when no column uses `valueGetter`. Inline the branch or move it to a `protected` method so grids without the plugin pay nothing extra.
+- [ ] **P5 (Low)** Resolve the column in `createAggregator()` once in `init()` instead of calling `getColumns().find()` for each accumulated row.
+- [ ] **D1 (DRY)** Move the lazy-`IF` rewrite into `formula-engine`. `FormulaService.replaceLazyIfCalls()` and the Calculated Columns `evaluateExpression()` duplicate it, along with `FORMULA_LAZY_IF_PATTERN` and `lazyIfPattern`. Use an API such as `rewriteLazyIfCalls(expression, functions, evaluateBranch, isArgValid)`.
+- [ ] **D2 (DRY)** Add `normalizeFormulaOperators()` to `formula-engine` for the `<>` to `!=` and `=` to `==` rewrite. The rewrite is repeated four times: `isExpressionSyntaxValid`, `compileExpression`, and twice in `formula.service.ts`.
+- [ ] **D3 (DRY)** Use one reference scanner. `getRestrictedReference()`, `isExpressionSyntaxValid()`, and `compileExpression()` each scan `[columnId]` with their own regex. Reuse `compileExpression(expr).references` for restriction checks and syntax validation.
+- [ ] **D4 (DRY or size)** Share one built-in function registry. The plugin creates `formulaFunctions` at module load, and each extractor rebuilds it in `prepareColumns()`. Expose a lazily created read-only registry from the engine.
+- [ ] **D5 to D7 (DRY)** Add a `getColumnLabel(column)` helper for the five `typeof name === 'string' ? … : name?.textContent` branches. Reuse `getReferenceableColumns()` in `updateExpressionAutocomplete()`. Align the aggregator adapter names before release: FormulaService uses `createGroupingAggregator()`, while this plugin uses `createAggregator()`.
+- [ ] **D8 (Cleanup)** Remove the `presets` cast in `create()` because `GridOption.presets` is `GridState` and now includes `extensions`. Simplify the `GridStateService` type guard because `ExternalResource` declares `getGridState`.
+- [ ] **C3 (Low)** Remove entries for columns that are no longer in the grid from `_wrappedColumnMenus` in `prepareColumns()`; otherwise, removed calculated columns stay referenced until disposal.
+- [ ] **C4 (Test)** Make `calculated-columns-themes.spec.ts` work on Windows. `@use 'C:/…'` is parsed as a URL scheme ("Can't find stylesheet to import"), so use `pathToFileURL(packageStylesheet).href`. The other three focused spec files pass on Windows.
+- [ ] **Docs** Document `Column.valueGetter`, a new public Common API that affects local sort, filter, copy, and export but not backend queries, and `GridState.extensions` / `ExternalResource.getGridState` in the Grid State docs for every framework.
+
+## Audit 2026-11-29
+
+Scope: only the Calculated Columns PR (#2963) diff against `feat/cell-formula-plugin` (`ffac4351a`), including the `formula-engine` extraction and changes to `packages/common`. The Formula Editor feature was audited previously.
+
+### Common package changes: necessary and generic
+
+All changes are additive, contain no Calculated Columns–specific logic, and add only a few hundred bytes to Common:
+
+| Change | Verdict |
+| --- | --- |
+| `Column.valueGetter` + Sort/Filter/formatter-export/copy managers | Needed because Common cannot depend on an optional package. Backend `queryField*` paths are preserved. Document it as a public API, and see P6. |
+| `SlickDataView` skips the formatted-data cache when `valueGetter` is set | Needed because computed values depend on other fields. Grids without the plugin are unaffected. |
+| `GridState.extensions` + `ExternalResource.getGridState` + `GridStateService` | Generic and reusable by other plugins. Saving works, but restore isn't wired (C1). |
+| `slickCellExternalCopyManager` `val != null` branch | Needed so a calculated `0` is copied. |
+
+### Bundle size (esbuild, minified, Common and Binding external)
+
+| Entry | Minified | Gzip |
+| --- | --- | --- |
+| `formula-engine` | 14.1 KB | 5.2 KB |
+| `calculated-columns` (including engine) | 40.1 KB | 12.7 KB |
+| `formula-editor` (including engine) | 77.5 KB | 23.6 KB |
+
+The engine extraction removed about 560 lines from `formula.service.ts` without duplicating code, and the Formula Editor's `formula-errors` and `formula-functions` modules are thin re-exports. The remaining size savings come from D1 to D4. Importing the plugin also creates the function registry and sorted function list at module load; making that lazy also covers D4.
+
+### Performance (Node 24, built `dist`, 10k rows)
+
+| Scenario | Result |
+| --- | --- |
+| `[qty] * [price]` | 23.5 ms / 10k reads |
+| Three-column chain | 49.2 ms / 10k reads |
+| `IF([g] > 50, "Over", "Under")` | 84.9 ms / 10k reads |
+| `ROUND(SUM(...) * 1.15, 2)` | 42.8 ms / 10k reads |
+| Sort 10k rows, arithmetic (about 236k reads) | 666 ms live, compared with 37 ms using precomputed keys |
+| Sort 10k rows, `IF` | 1,887 ms live, compared with 80 ms using precomputed keys |
+
+The main costs are re-tokenizing on every read, per-read allocations (`Set`, `Map`, `RegExp`, and a registry copy for `IF`), and no row memoization (P1 to P3).
+
+### Validation run during audit
+
+- `pnpm exec vitest run --config test/vitest.config.mts packages/calculated-columns packages/formula-engine`: 3 of 4 files passed with 51 tests. `calculated-columns-themes.spec.ts` failed to load on Windows (C4), so 27 tests were skipped.
 
 ## References
 

@@ -1017,7 +1017,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   ): CalculatedColumn | undefined {
     let restrictedColumn: CalculatedColumn | undefined;
     transformFormulaOutsideQuotedStrings(expression, (segment) => {
-      for (const match of segment.matchAll(/\[([^\[\]]+)\]/g)) {
+      for (const match of segment.matchAll(/\[([^[\]]+)\]/g)) {
         const referencedColumn = columns.find(({ id }) => String(id) === match[1]);
         if (referencedColumn && !this.isColumnReferenceable(referencedColumn, calculatedColumn)) {
           restrictedColumn = referencedColumn;
