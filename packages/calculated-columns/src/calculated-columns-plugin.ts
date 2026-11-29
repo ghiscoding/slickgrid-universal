@@ -1,5 +1,6 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import {
+  getTranslationPrefix,
   SlickEventHandler,
   type Aggregator,
   type Column,
@@ -485,7 +486,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     const commands: MenuCommandItem[] = [
       {
         command: 'add-calculated-column',
-        title: 'Add',
+        title: this.translateText('CALCULATED_COLUMN_ADD', 'Add'),
         titleKey: 'CALCULATED_COLUMN_ADD',
         iconCssClass: 'mdi mdi-plus-circle-outline',
         disabled: false,
@@ -493,7 +494,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       },
       {
         command: 'edit-calculated-column',
-        title: 'Edit',
+        title: this.translateText('CALCULATED_COLUMN_EDIT', 'Edit'),
         titleKey: 'CALCULATED_COLUMN_EDIT',
         iconCssClass: 'mdi mdi-pencil-outline',
         disabled: !isCalculatedColumn,
@@ -501,7 +502,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       },
       {
         command: 'remove-calculated-column',
-        title: 'Remove',
+        title: this.translateText('CALCULATED_COLUMN_REMOVE', 'Remove'),
         titleKey: 'CALCULATED_COLUMN_REMOVE',
         iconCssClass: 'mdi mdi-minus-circle-outline',
         disabled: !isCalculatedColumn,
@@ -510,7 +511,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     ];
     const calculatedColumnsMenu: MenuCommandItem = {
       command: 'calculated-columns',
-      title: 'Calculated Columns',
+      title: this.translateText('CALCULATED_COLUMNS', 'Calculated Columns'),
       titleKey: 'CALCULATED_COLUMNS',
       iconCssClass: 'slick-calculated-column-menu-icon',
       commandItems: commands,
@@ -669,8 +670,14 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   }
 
   protected translateText(key: string, fallback: string): string {
-    const translated = this._translaterService?.translate(key);
-    return translated && translated !== key ? translated : fallback;
+    const gridOptions = this._grid?.getOptions();
+    const translationKey = `${getTranslationPrefix(gridOptions)}${key}`;
+    const translated = this._translaterService?.translate(translationKey);
+    if (translated && translated !== key && translated !== translationKey) {
+      return translated;
+    }
+    const localized = gridOptions?.locales ? Reflect.get(gridOptions.locales, `TEXT_${key}`) : undefined;
+    return typeof localized === 'string' ? localized : fallback;
   }
 
   protected translateDialog(dialog: HTMLDialogElement): void {

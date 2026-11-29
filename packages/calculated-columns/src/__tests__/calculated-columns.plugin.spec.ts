@@ -125,6 +125,32 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('translates dynamically built Header Menu commands with the translation namespace', () => {
+    const locales = { TEXT_CALCULATED_COLUMN_ADD: 'Ajouter' } as unknown as NonNullable<GridOption['locales']>;
+    const { plugin, grid } = setup({
+      enableTranslate: true,
+      locales,
+      translationNamespace: 'Grid',
+      translationNamespaceSeparator: ':',
+    });
+    const translations: Record<string, string> = {
+      'Grid:CALCULATED_COLUMNS': 'Colonnes calculees',
+      'Grid:CALCULATED_COLUMN_EDIT': 'Modifier',
+      'Grid:CALCULATED_COLUMN_REMOVE': 'Supprimer',
+    };
+    const container = {
+      get: (name: string) => (name === 'TranslaterService' ? { translate: (key: string) => translations[key] ?? key } : { renderColumnHeaders: vi.fn() }),
+    } as unknown as ContainerService;
+    plugin.init(grid, container);
+
+    const menuItems = grid.getColumns()[0].header?.menu?.commandListBuilder?.([]) ?? [];
+    const calculatedMenu = menuItems.find((item) => item !== 'divider' && item.command === 'calculated-columns') as MenuCommandItem;
+
+    expect(calculatedMenu.title).toBe('Colonnes calculees');
+    expect(calculatedMenu.commandItems?.map((item) => (item === 'divider' ? item : item.title))).toEqual(['Ajouter', 'Modifier', 'Supprimer']);
+    plugin.dispose();
+  });
+
   it('opens add and edit dialogs through the public API and inserts an added column after its source', () => {
     const { plugin, start, grid, setColumns } = setup();
     start();
