@@ -21,6 +21,7 @@ Handoff for development of `@slickgrid-universal/calculated-columns` on `feat/ca
 - [ ] Validate themes, dark mode, accessibility, keyboard operation and multiple grids. Test initialization, disposal, reinitialization and changing columns after plugin registration.
 - [ ] Audit package build, dependencies, release and bundle size. Confirm all existing Formula Editor exports and behavior remain compatible after the shared-engine extraction.
 - [ ] Before marking complete, run targeted tests with 100% statement and line coverage for each changed production file, applicable Cypress suites, TypeScript, lint, formatting and dependency-cycle checks. Update this file with results.
+- [ ] When done with all tasks, replicate vanilla example 49 (Calculated Columns) to all framework wrappers
 
 The list above identifies work to investigate and implement. Exact parity and public API choices remain to be decided as the feature develops.
 
