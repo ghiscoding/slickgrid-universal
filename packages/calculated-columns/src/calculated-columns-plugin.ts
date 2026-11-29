@@ -23,7 +23,13 @@ import {
 } from '@slickgrid-universal/formula-engine';
 import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
 import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
-import { createCalculatedColumnValueExtractor, type CalculatedColumnDefinition, type CalculatedColumnType } from './calculated-columns.js';
+import {
+  createCalculatedColumnValueExtractor,
+  type CalculatedColumnDefinition,
+  type CalculatedColumnReferenceParams,
+  type CalculatedColumnsPluginOptions,
+  type CalculatedColumnType,
+} from './calculated-columns.js';
 
 type CalculatedColumn = Column & CalculatedColumnDefinition;
 type ExpressionChoice = [label: string, token: string, caretOffset?: number];
@@ -97,6 +103,7 @@ function isExpressionSyntaxValid(expression: string): boolean {
 
 export class CalculatedColumnsPlugin implements ExternalResource {
   readonly pluginName = 'CalculatedColumnsPlugin';
+  protected _options: CalculatedColumnsPluginOptions;
   protected _grid?: SlickGrid;
   protected _extensionService?: ExtensionService | null;
   protected _translaterService?: TranslaterService;
@@ -122,6 +129,10 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _insertAfterColumnId?: string | number;
   protected _nextColumnId = 1;
   protected _pendingGroupRefresh?: () => void;
+
+  constructor(options: CalculatedColumnsPluginOptions = {}) {
+    this._options = options;
+  }
 
   /** Restore serializable calculated-column definitions before presets apply their column order and visibility. */
   create(columns: Column[], gridOptions: GridOption): void {
@@ -567,10 +578,10 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this.renderExpressionPicker(
       dialog,
       'columns',
-      grid
-        .getColumns()
-        .filter(({ id }) => id !== column?.id)
-        .map(({ name, id }) => [(typeof name === 'string' ? name : name?.textContent) || String(id), `[${id}]`])
+      this.getReferenceableColumns(column).map(({ name, id }) => [
+        (typeof name === 'string' ? name : name?.textContent) || String(id),
+        `[${id}]`,
+      ])
     );
     this.renderExpressionPicker(
       dialog,
@@ -661,12 +672,22 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       this._expressionInput.focus();
       return;
     }
+    const columns = grid.getColumns() as CalculatedColumn[];
+    const existingColumn = columns.find(({ id }) => id === this._editingColumnId);
+    if (this.getRestrictedReference(calculatedExpression, columns, existingColumn)) {
+      this._expressionError.textContent = this.translateText(
+        'CALCULATED_COLUMN_RESTRICTED_REFERENCE',
+        'This expression references a column that is not allowed.'
+      );
+      this._expressionError.hidden = false;
+      this._expressionInput.setAttribute('aria-invalid', 'true');
+      this._expressionInput.focus();
+      return;
+    }
     this.clearExpressionError();
 
     const headerName = document.createElement('span');
     headerName.textContent = name;
-    const columns: CalculatedColumn[] = grid.getColumns();
-    const existingColumn = columns.find(({ id }) => id === this._editingColumnId);
     const updates = {
       name: headerName,
       calculatedExpression,
@@ -791,8 +812,9 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       const closingBracket = expression.indexOf(']', openingBracket + 1);
       const query = expression.slice(openingBracket + 1, caret);
       if ((closingBracket < 0 || closingBracket >= caret) && !query.includes('[') && !/[\r\n]/.test(query)) {
+        const calculatedColumn = ((this._grid?.getColumns() ?? []) as CalculatedColumn[]).find(({ id }) => id === this._editingColumnId);
         const columnSuggestions = ((this._grid?.getColumns() ?? []) as CalculatedColumn[])
-          .filter((column) => column.id !== this._editingColumnId)
+          .filter((column) => column.id !== this._editingColumnId && this.isColumnReferenceable(column, calculatedColumn))
           .map((column) => ({
             id: column.id,
             label: (typeof column.name === 'string' ? column.name : column.name?.textContent) || String(column.id),
@@ -975,6 +997,36 @@ export class CalculatedColumnsPlugin implements ExternalResource {
         grid.getColumns().filter((entry) => entry.id !== columnId)
       );
     }
+  }
+
+  protected getReferenceableColumns(calculatedColumn?: CalculatedColumn): CalculatedColumn[] {
+    return ((this._grid?.getColumns() ?? []) as CalculatedColumn[]).filter(
+      (column) => column.id !== calculatedColumn?.id && this.isColumnReferenceable(column, calculatedColumn)
+    );
+  }
+
+  protected isColumnReferenceable(column: CalculatedColumn, calculatedColumn?: CalculatedColumn): boolean {
+    const callback = this._options.isColumnReferenceable;
+    return !callback || callback({ column, calculatedColumn, grid: this._grid! } satisfies CalculatedColumnReferenceParams);
+  }
+
+  protected getRestrictedReference(
+    expression: string,
+    columns: CalculatedColumn[],
+    calculatedColumn?: CalculatedColumn
+  ): CalculatedColumn | undefined {
+    let restrictedColumn: CalculatedColumn | undefined;
+    transformFormulaOutsideQuotedStrings(expression, (segment) => {
+      for (const match of segment.matchAll(/\[([^\[\]]+)\]/g)) {
+        const referencedColumn = columns.find(({ id }) => String(id) === match[1]);
+        if (referencedColumn && !this.isColumnReferenceable(referencedColumn, calculatedColumn)) {
+          restrictedColumn = referencedColumn;
+          break;
+        }
+      }
+      return segment;
+    });
+    return restrictedColumn;
   }
 
   protected updateColumns(grid: SlickGrid, columns: CalculatedColumn[]): void {

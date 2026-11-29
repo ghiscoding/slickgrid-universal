@@ -156,6 +156,37 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('filters restricted references from the picker and rejects manually entered references', () => {
+    const { grid } = setup();
+    const isColumnReferenceable = vi.fn(({ column }: { column: Column }) => column.id !== 'cost');
+    const plugin = new CalculatedColumnsPlugin({ isColumnReferenceable });
+    plugin.init(grid);
+    plugin.openAddCalculatedColumnDialog();
+
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    const columnPicker = dialog.querySelector('[data-expression-picker="columns"] .slick-calculated-column-options')!;
+    expect([...columnPicker.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Profit', 'Margin']);
+
+    const expression = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    expression.value = '[';
+    expression.setSelectionRange(1, 1);
+    expression.dispatchEvent(new Event('input', { bubbles: true }));
+    expect([...dialog.querySelectorAll('[data-expression-autocomplete] [role="option"]')].map((option) => option.textContent)).toEqual(['Margin', 'Profit']);
+
+    dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = 'Estimate';
+    expression.value = '[cost] + 1';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('[data-expression-error]')?.textContent).toBe('This expression references a column that is not allowed.');
+    expect(isColumnReferenceable).toHaveBeenCalledWith({ column: grid.getColumns()[0], calculatedColumn: undefined, grid });
+
+    expression.value = '[profit] + [missing] + IF(TRUE, 0, "[cost]")';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(dialog.open).toBe(false);
+    expect(grid.getColumns().at(-1)?.calculatedExpression).toBe('[profit] + [missing] + IF(TRUE, 0, "[cost]")');
+    plugin.dispose();
+  });
+
   it('serializes calculated definitions and restores them from preset extensions', () => {
     const { plugin, start } = setup();
     start();

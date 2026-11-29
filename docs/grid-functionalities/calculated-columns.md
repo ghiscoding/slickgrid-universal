@@ -91,6 +91,18 @@ gridOptions.externalResources = [calculatedColumns, formulaService];
 
 The dialog's function picker lists built-in functions. Custom FormulaService functions can be evaluated in expressions, but are not currently added to that picker or autocomplete.
 
+## Restrict column references
+
+Pass `isColumnReferenceable` to the plugin to hide columns from the Columns picker and autocomplete, and reject those references if a user types them directly. The callback receives the candidate source column, the calculated column being edited (when editing), and the grid:
+
+```ts
+const calculatedColumns = new CalculatedColumnsPlugin({
+  isColumnReferenceable: ({ column }) => column.field !== 'internalCost',
+});
+```
+
+The callback is checked when the dialog opens and when the expression is saved. It applies to existing source and calculated columns. Unknown references remain editable so users can correct them later; this restriction is not applied to programmatically declared expressions.
+
 ## Programmatic dialog and grouping APIs
 
 The plugin exposes dialog methods for applications that want to open the editor outside the Header Menu:
@@ -127,7 +139,7 @@ For remote data, the plugin does not add calculated fields to server requests. I
 
 ## Current API scope
 
-Custom column formatters, FormulaService functions, locale, currency, header rendering, grouping adapters, Grid State, and programmatic dialogs/removal are supported. The current plugin does not expose reference restriction callbacks or calculated-column lifecycle events, and the dialog type list is fixed to the four built-in types. These are differences from the broader AG Grid Calculated Columns API. See [AG Grid's Calculated Columns guide](https://www.ag-grid.com/react-data-grid/calculated-columns/) and [API reference](https://www.ag-grid.com/react-data-grid/calculated-columns-api/) for comparison.
+Custom column formatters, FormulaService functions, locale, currency, header rendering, grouping adapters, Grid State, programmatic dialogs/removal, and reference restrictions are supported. The current plugin does not expose calculated-column lifecycle events, and the dialog type list is fixed to the four built-in types. These are differences from the broader AG Grid Calculated Columns API. See [AG Grid's Calculated Columns guide](https://www.ag-grid.com/react-data-grid/calculated-columns/) and [API reference](https://www.ag-grid.com/react-data-grid/calculated-columns-api/) for comparison.
 
 ## Demo
 

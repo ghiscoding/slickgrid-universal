@@ -24,6 +24,7 @@
   "CALCULATED_COLUMN_FUNCTIONS": "Functions",
   "CALCULATED_COLUMN_OPERATORS": "Operators",
   "CALCULATED_COLUMN_INVALID_EXPRESSION": "Check the expression syntax.",
+  "CALCULATED_COLUMN_RESTRICTED_REFERENCE": "This expression references a column that is not allowed.",
   "CALCULATED_COLUMN_CLOSE": "Close",
   "CLEAR_ALL_FILTERS": "Clear all Filters",
   "CLEAR_ALL_GROUPING": "Clear all Grouping",
