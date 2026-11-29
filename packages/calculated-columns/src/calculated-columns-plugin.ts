@@ -20,9 +20,9 @@ import {
   isFormulaErrorCode,
   normalizeFormulaOperators,
   skipFormulaString,
-  transformFormulaOutsideQuotedStrings,
 } from '@slickgrid-universal/formula-engine';
 import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
+import { scanCalculatedColumnReferences } from './calculated-column-reference.js';
 import { createCalculatedColumnValueExtractor } from './calculated-columns.js';
 import type {
   CalculatedColumn,
@@ -78,9 +78,7 @@ const functions = [...formulaFunctions.keys()].sort();
 const operators = ['+', '-', '*', '/', '^', '&', '%', '=', '<>', '<', '<=', '>', '>='];
 
 function isExpressionSyntaxValid(expression: string): boolean {
-  const normalizedExpression = normalizeFormulaOperators(
-    transformFormulaOutsideQuotedStrings(expression, (segment) => segment.replace(/\[(?:(?!\[|\])[\s\S])+\]/g, ' 1 '))
-  );
+  const normalizedExpression = normalizeFormulaOperators(scanCalculatedColumnReferences(expression, () => ' 1 ').expression);
   return !isFormulaErrorCode(evaluateFormulaWithParser(normalizedExpression, formulaFunctions, { syntaxOnly: true }));
 }
 
@@ -1028,16 +1026,13 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     calculatedColumn?: CalculatedColumn
   ): CalculatedColumn | undefined {
     let restrictedColumn: CalculatedColumn | undefined;
-    transformFormulaOutsideQuotedStrings(expression, (segment) => {
-      for (const match of segment.matchAll(/\[([^[\]]+)\]/g)) {
-        const referencedColumn = columns.find(({ id }) => String(id) === match[1]);
-        if (referencedColumn && !this.isColumnReferenceable(referencedColumn, calculatedColumn)) {
-          restrictedColumn = referencedColumn;
-          break;
-        }
+    for (const referenceId of scanCalculatedColumnReferences(expression).referenceIds) {
+      const referencedColumn = columns.find(({ id }) => String(id) === referenceId);
+      if (referencedColumn && !this.isColumnReferenceable(referencedColumn, calculatedColumn)) {
+        restrictedColumn = referencedColumn;
+        break;
       }
-      return segment;
-    });
+    }
     return restrictedColumn;
   }
 

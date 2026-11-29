@@ -12,6 +12,11 @@ export interface CompiledExpression {
   references: Map<string, string>;
 }
 
+export interface ScannedCalculatedColumnReferences {
+  expression: string;
+  referenceIds: string[];
+}
+
 export interface CalculatedColumnCacheEntry {
   version: number;
   value: unknown;

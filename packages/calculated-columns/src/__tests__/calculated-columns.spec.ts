@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
+import { scanCalculatedColumnReferences } from '../calculated-column-reference.js';
 import { createCalculatedColumnValueExtractor } from '../index.js';
 
 describe('createCalculatedColumnValueExtractor', () => {
+  it('scans repeated references once while preserving quoted bracket text', () => {
+    const scan = scanCalculatedColumnReferences(`"[ignored]" & [source] + [source] + '[alsoIgnored]'`, (id, index) => `REF_${index}_${id}`);
+
+    expect(scan.referenceIds).toEqual(['source', 'source']);
+    expect(scan.expression).toBe(`"[ignored]" & REF_0_source + REF_1_source + '[alsoIgnored]'`);
+    expect(scanCalculatedColumnReferences('[source] + [missing').referenceIds).toEqual(['source']);
+  });
+
   it('reads inputs by column id and recomputes chained expressions after an edit', () => {
     const revenue = { id: 1, field: 'sale' };
     const cost = { id: 'cost' };

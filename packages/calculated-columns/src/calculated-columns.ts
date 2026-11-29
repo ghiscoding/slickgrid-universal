@@ -3,7 +3,6 @@ import {
   createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
   FORMULA_ERROR,
-  FORMULA_QUOTED_STRING_PATTERN,
   formulaLiteralText,
   formulaReference,
   isFormulaErrorCode,
@@ -14,6 +13,7 @@ import {
   unwrapFormulaReference,
 } from '@slickgrid-universal/formula-engine';
 import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
+import { scanCalculatedColumnReferences } from './calculated-column-reference.js';
 import type {
   CalculatedColumnCacheEntry,
   CompiledExpression,
@@ -62,12 +62,8 @@ function evaluateExpression(
 function compileExpression(expression: string): CompiledExpression {
   const references = new Map<string, string>();
   const originalUpperCase = expression.toUpperCase();
-  const referencePattern = new RegExp(String.raw`${FORMULA_QUOTED_STRING_PATTERN}|\[([^\[\]]+)\]`, 'g');
   let index = 0;
-  const compiled = expression.replace(referencePattern, (match: string, columnId: string | undefined) => {
-    if (columnId === undefined) {
-      return match;
-    }
+  const scanned = scanCalculatedColumnReferences(expression, (columnId) => {
     let name: string;
     do {
       name = `__CALCULATED_COLUMN_${index++}`;
@@ -75,7 +71,7 @@ function compileExpression(expression: string): CompiledExpression {
     references.set(name, columnId);
     return name;
   });
-  const normalizedExpression = normalizeFormulaOperators(compiled);
+  const normalizedExpression = normalizeFormulaOperators(scanned.expression);
   const lazyIf = compileFormulaLazyIfCalls(normalizedExpression, '__CALCULATED_IF_');
   const invalidLazyIfCalls = new Set(
     lazyIf.calls
