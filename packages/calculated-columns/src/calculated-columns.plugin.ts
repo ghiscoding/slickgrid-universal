@@ -23,6 +23,15 @@ type CommandListBuilder = NonNullable<HeaderMenu['commandListBuilder']>;
 type ValueExtractor = NonNullable<GridOption['dataItemColumnValueExtractor']>;
 type ColumnOptions = Pick<Column, 'editor' | 'editorClass' | 'denyPaste' | 'type' | 'valueGetter'>;
 
+interface FormulaValueProvider {
+  pluginName: 'FormulaService';
+  getEvaluatedCellValue: (rowId: number | string, columnId: number | string, currentValue?: unknown, fallbackValue?: unknown) => unknown;
+}
+
+interface SharedResourceRegistry {
+  externalRegisteredResources?: unknown[];
+}
+
 const headerClass = 'slick-calculated-column-header';
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const percentage = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
@@ -49,6 +58,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _originalBuilders: WeakMap<CommandListBuilder, CommandListBuilder | undefined> = new WeakMap();
   protected _originalColumnOptions: Map<Column, ColumnOptions> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
+  protected _sharedService?: SharedResourceRegistry;
   protected _getValue!: ValueExtractor;
   protected _extractValue: ValueExtractor = (item, column) => this._getValue(item, column);
   protected _dialog?: HTMLDialogElement;
@@ -87,6 +97,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   init(grid: SlickGrid, container?: ContainerService): void {
     this._grid = grid;
     this._extensionService = container?.get<ExtensionService>('ExtensionService');
+    this._sharedService = container?.get<SharedResourceRegistry>('SharedService') ?? undefined;
     const options = grid.getOptions();
     this._originalExtractor = options.dataItemColumnValueExtractor;
     options.dataItemColumnValueExtractor = this._extractValue;
@@ -146,15 +157,27 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     }
     this._grid = undefined;
     this._extensionService = undefined;
+    this._sharedService = undefined;
   }
 
   protected prepareColumns(columns: CalculatedColumn[]): void {
     this.restoreColumnOptions();
     const originalExtractor = this._originalExtractor;
-    this._getValue = createCalculatedColumnValueExtractor(
-      columns,
-      originalExtractor ? (item, column) => originalExtractor(item, column as Column) : undefined
-    );
+    const datasetIdPropertyName = this._grid?.getOptions().datasetIdPropertyName ?? 'id';
+    const formulaService = this.getFormulaValueProvider();
+    this._getValue = createCalculatedColumnValueExtractor(columns, (item, column) => {
+      const field = column.field ?? column.id;
+      const value = originalExtractor
+        ? originalExtractor(item, column as Column)
+        : Object.prototype.hasOwnProperty.call(item, field)
+          ? Reflect.get(item, field)
+          : undefined;
+      const rowId = Reflect.get(item, datasetIdPropertyName) as number | string | undefined;
+      if (rowId === undefined || rowId === null) {
+        return value;
+      }
+      return formulaService ? formulaService.getEvaluatedCellValue(rowId, column.id, value, value) : value;
+    });
     for (const column of columns) {
       if (column.calculatedExpression !== undefined) {
         const { editor, editorClass, denyPaste, type, valueGetter } = column;
@@ -212,6 +235,16 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       Object.assign(column, options);
     }
     this._originalColumnOptions.clear();
+  }
+
+  protected getFormulaValueProvider(): FormulaValueProvider | undefined {
+    return this._sharedService?.externalRegisteredResources?.find((resource): resource is FormulaValueProvider => {
+      if (!resource || typeof resource !== 'object') {
+        return false;
+      }
+      const candidate = resource as Partial<FormulaValueProvider>;
+      return candidate.pluginName === 'FormulaService' && typeof candidate.getEvaluatedCellValue === 'function';
+    });
   }
 
   protected buildCommandList(items: ReturnType<CommandListBuilder>, column: CalculatedColumn): ReturnType<CommandListBuilder> {

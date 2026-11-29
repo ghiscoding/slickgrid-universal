@@ -22,6 +22,10 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [x] Integrate calculated values into clipboard copy and text, Excel, and PDF export through the existing column value getter. Computed cells are read live. All 957 focused tests passed with 100% statement and line coverage for the changed implementations.
 - [ ] Audit evaluation and Formula Editor interoperability. Cover lazy `IF`, custom functions, strings, dates, missing references, cycles, deep chains, references between features, and performance during edits and data or column updates.
   - [x] Verify lazy `IF`, string and date values, live source edits, deep chains and cycles, and Formula Editor references to calculated columns. All 218 focused tests passed with 100% statement and line coverage for the changed implementations.
+  - [x] Resolve Formula Editor formula cells as source values when Calculated Columns references them, through the registered FormulaService and without adding a package dependency or Common code. All 16 focused tests passed; the changed plugin has 100% statement and line coverage.
+- [ ] Move 3 Header Menu root commands into a sub-menu where the header root menu will be "Calculated Columns" and the sub-menu will have all 3 commands but with simpler name (just "Add", "Edit" and "Remove" should be sufficient).
+- [ ] Add Filters to vanilla example 49 but only on the column that aren't calculated columns.
+  - [ ] Can we actually filter on calculated columns? I assume we should be able to and it should be against the calculated final value. If that works, add filters to calculated columns as well.
 - [ ] Complete expression editing and validation. Decide when invalid expressions can be saved and address autocomplete, highlighting, errors, and picker keyboard behavior.
 - [ ] Complete public options and APIs for labels, types, locale and currency, custom functions and formatters, reference restrictions, events, and programmatic column operations.
 - [ ] Persist and restore definitions and order through grid state and presets. Cover rename, removal, hidden and reordered columns, and dependent references.
@@ -30,6 +34,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 - [ ] Port Example 49 to Angular, React, Vue, Aurelia, and Svelte. Add serial Cypress coverage for each wrapper.
 - [ ] Publish Calculated Columns documentation for Vanilla, Angular, React, Vue, Aurelia, and Svelte. Add it to each documentation index and cover installation, registration, styling, Header Menu commands, expressions and types, supported grid operations, and backend limitations.
 - [ ] Verify package builds, release metadata, dependency cycles and bundle size, and Formula Editor compatibility. Run final coverage, Cypress, TypeScript, lint, and formatting checks.
+- [ ] Verify if we can use Grid State/Presets with this new feature.
 
 ## References
 

@@ -83,6 +83,26 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('evaluates Formula Editor source cells through the registered FormulaService', () => {
+    const getEvaluatedCellValue = vi.fn((_rowId: number | string, _columnId: number | string, value: unknown) => (value === '=SUM(1, 2)' ? 7 : value));
+    const formulaService = { pluginName: 'FormulaService' as const, getEvaluatedCellValue };
+    const sharedService = { externalRegisteredResources: [null, { pluginName: 'OtherResource' }, formulaService] };
+    const { plugin, grid, options, setColumns } = setup();
+    const [cost, profit, margin] = grid.getColumns() as TestColumn[];
+    const formula = { id: 'formula', field: 'formula' } as Column;
+    profit.calculatedExpression = '[formula] + [cost]';
+    setColumns([cost, formula, profit, margin]);
+    const serviceContainer = {
+      get: (key: string) => (key === 'SharedService' ? sharedService : { renderColumnHeaders: vi.fn() }),
+    } as unknown as ContainerService;
+
+    plugin.init(grid, serviceContainer);
+
+    expect(options.dataItemColumnValueExtractor?.({ id: 'row-1', formula: '=SUM(1, 2)', cost: 5 }, profit)).toBe(12);
+    expect(getEvaluatedCellValue).toHaveBeenCalledWith('row-1', 'formula', '=SUM(1, 2)', '=SUM(1, 2)');
+    plugin.dispose();
+  });
+
   it('exports fresh calculated values as raw numbers or formatted text', () => {
     const { plugin, start, grid } = setup();
     start();
