@@ -1,20 +1,13 @@
-import type { FormulaCallback } from './formula-callback.js';
 import { FORMULA_ERROR } from './formula-errors.js';
+import type { FormulaCallback, FormulaLiteralTextValue, FormulaReferenceValue } from './interfaces.js';
+
+export type { FormulaLiteralTextValue, FormulaReferenceValue } from './interfaces.js';
 
 const referenceTag: unique symbol = Symbol('formula reference');
-export interface FormulaReferenceValue {
-  readonly [referenceTag]: true;
-  readonly value: unknown;
-}
-
 const literalTag: unique symbol = Symbol('formula literal text');
-export interface FormulaLiteralTextValue {
-  readonly [literalTag]: true;
-  readonly value: string;
-}
 
 export function formulaLiteralText(value: string): FormulaLiteralTextValue {
-  return { [literalTag]: true, value };
+  return { [literalTag]: true, value } as unknown as FormulaLiteralTextValue;
 }
 
 export function isFormulaLiteralText(value: unknown): value is FormulaLiteralTextValue {
@@ -22,7 +15,7 @@ export function isFormulaLiteralText(value: unknown): value is FormulaLiteralTex
 }
 
 export function formulaReference(value: unknown): FormulaReferenceValue {
-  return { [referenceTag]: true, value };
+  return { [referenceTag]: true, value } as unknown as FormulaReferenceValue;
 }
 
 export function isFormulaReference(value: unknown): value is FormulaReferenceValue {

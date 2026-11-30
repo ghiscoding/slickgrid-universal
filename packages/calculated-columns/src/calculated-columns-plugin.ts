@@ -402,7 +402,8 @@ export class CalculatedColumnsPlugin implements ExternalResource {
         }
         return formulaService ? formulaService.getEvaluatedCellValue(rowId, column.id, value, value) : value;
       },
-      getCustomFunction
+      getCustomFunction,
+      formulaService?.getCustomFunctionVersion ? () => formulaService.getCustomFunctionVersion!() : undefined
     );
     this._calculatedColumns.clear();
     for (const column of columns) {

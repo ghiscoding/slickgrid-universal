@@ -119,6 +119,47 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getValue({}, calculated)).toBe('built-in');
   });
 
+  it('checks versioned custom-function registries only when the registry changes', () => {
+    const source = { id: 'source' };
+    const calculated = { id: 'calculated', calculatedExpression: 'SUM([source]) + RATE()' };
+    let registryVersion = 0;
+    let rate = () => 2;
+    const getCustomFunction = vi.fn((name: string) => (name === 'RATE' ? rate : undefined));
+    const getValue = createCalculatedColumnValueExtractor([source, calculated], undefined, getCustomFunction, () => registryVersion);
+    const item = { source: 1 };
+
+    expect(getValue(item, calculated)).toBe(3);
+    const initialLookupCount = getCustomFunction.mock.calls.length;
+    expect(initialLookupCount).toBeGreaterThan(0);
+    expect(getValue(item, calculated)).toBe(3);
+    expect(getCustomFunction).toHaveBeenCalledTimes(initialLookupCount);
+
+    rate = () => 4;
+    registryVersion++;
+    expect(getValue(item, calculated)).toBe(5);
+    expect(getCustomFunction.mock.calls.length).toBeGreaterThan(initialLookupCount);
+  });
+
+  it('caches calculated intermediates when evaluating a dependent column', () => {
+    const source = { id: 'source' };
+    const gross = { id: 'gross', calculatedExpression: '[source] * 2' };
+    const tax = { id: 'tax', calculatedExpression: '[gross] * RATE()' };
+    const total = { id: 'total', calculatedExpression: '[gross] + [tax]' };
+    let rateCalls = 0;
+    const rateFunction = () => {
+      rateCalls++;
+      return 0.15;
+    };
+    const getValue = createCalculatedColumnValueExtractor([source, gross, tax, total], undefined, (name) => (name === 'RATE' ? rateFunction : undefined));
+    const item = { source: 100 };
+
+    expect(getValue(item, total)).toBe(230);
+    expect(rateCalls).toBe(1);
+    expect(getValue(item, gross)).toBe(200);
+    expect(getValue(item, tax)).toBe(30);
+    expect(rateCalls).toBe(1);
+  });
+
   it('memoizes calculated values until cache invalidation or the next microtask', async () => {
     const source = { id: 'source' };
     const calculated = { id: 'calculated', calculatedExpression: 'DOUBLE([source])' };

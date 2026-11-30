@@ -1,4 +1,4 @@
-export type { FormulaCallback } from './formula-callback.js';
+export * from './interfaces.js';
 export * from './formula-errors.js';
 export * from './formula-functions.js';
 export * from './formula-parser.js';

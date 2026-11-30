@@ -1,5 +1,5 @@
 import {
-  compileFormulaLazyIfCalls,
+  compileFormulaLazyIfTree,
   evaluateFormulaWithParser,
   FORMULA_BUILT_IN_FUNCTIONS,
   FORMULA_ERROR,
@@ -8,11 +8,10 @@ import {
   isFormulaErrorCode,
   normalizeFormulaOperators,
   registerFormulaLazyIfCalls,
-  rewriteFormulaLazyIfCalls,
   transformFormulaOutsideQuotedStrings,
   unwrapFormulaReference,
 } from '@slickgrid-universal/formula-engine';
-import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
+import type { CompiledFormulaLazyIf, FormulaCallback } from '@slickgrid-universal/formula-engine';
 import { scanCalculatedColumnReferences } from './calculated-column-reference.js';
 import type {
   CalculatedColumnCacheEntry,
@@ -30,26 +29,25 @@ class DeferredColumn {
 
 /** Built-in IF evaluates its condition and the selected branch only. */
 function evaluateExpression(
-  expression: string | CompiledExpression,
+  expression: CompiledExpression | CompiledFormulaLazyIf,
   functions: ReadonlyMap<string, FormulaCallback>,
   customFunctions: ReadonlyMap<string, FormulaCallback>,
-  resolveReference: (identifier: string) => unknown
+  resolveReference: (identifier: string) => unknown,
+  invalidLazyIfCalls?: ReadonlySet<string>
 ): unknown {
   let lazyFunctions: Map<string, FormulaCallback> | undefined;
-  const sourceExpression = typeof expression === 'string' ? expression : expression.expression;
+  const isCalculatedExpression = 'lazyIf' in expression;
+  const lazyIf = isCalculatedExpression ? expression.lazyIf : expression;
+  const sourceExpression = isCalculatedExpression ? expression.expression : (expression.sourceExpression ?? expression.expression);
+  const invalidCalls = invalidLazyIfCalls ?? (isCalculatedExpression ? expression.invalidLazyIfCalls : undefined);
   let normalizedExpression = sourceExpression;
   if (!customFunctions.has('IF')) {
     lazyFunctions = new Map();
-    const options = {
-      evaluate: (branch: string) => evaluateExpression(branch, functions, customFunctions, resolveReference),
-    };
-    normalizedExpression =
-      typeof expression === 'string'
-        ? rewriteFormulaLazyIfCalls(sourceExpression, lazyFunctions, { ...options, functionPrefix: '__CALCULATED_IF_' })
-        : registerFormulaLazyIfCalls(expression.lazyIf, lazyFunctions, {
-            ...options,
-            invalidCallNames: expression.invalidLazyIfCalls,
-          });
+    normalizedExpression = registerFormulaLazyIfCalls(lazyIf, lazyFunctions, {
+      evaluate: (_branch, compiledBranch) =>
+        evaluateExpression(compiledBranch!, functions, customFunctions, resolveReference, invalidCalls),
+      invalidCallNames: invalidCalls,
+    });
   }
   let additionalFunctions: ReadonlyMap<string, FormulaCallback> = customFunctions;
   if (lazyFunctions) {
@@ -80,12 +78,17 @@ function compileExpression(expression: string): CompiledExpression {
     return name;
   });
   const normalizedExpression = normalizeFormulaOperators(scanned.expression);
-  const lazyIf = compileFormulaLazyIfCalls(normalizedExpression, '__CALCULATED_IF_');
-  const invalidLazyIfCalls = new Set(
-    lazyIf.calls
-      .filter(({ args }) => args.some((arg) => isFormulaErrorCode(evaluateFormulaWithParser(arg, new Map(), { syntaxOnly: true }))))
-      .map(({ name }) => name)
-  );
+  const lazyIf = compileFormulaLazyIfTree(normalizedExpression, '__CALCULATED_IF_');
+  const invalidLazyIfCalls = new Set<string>();
+  const validateLazyIf = (plan: CompiledFormulaLazyIf) => {
+    for (const call of plan.calls) {
+      if (call.args.some((arg) => isFormulaErrorCode(evaluateFormulaWithParser(arg, new Map(), { syntaxOnly: true })))) {
+        invalidLazyIfCalls.add(call.name);
+      }
+      call.compiledArgs?.forEach(validateLazyIf);
+    }
+  };
+  validateLazyIf(lazyIf);
   return {
     expression: normalizedExpression,
     invalidLazyIfCalls,
@@ -105,7 +108,8 @@ export function createCalculatedColumnValueExtractor(
     const field = column.field ?? column.id;
     return Reflect.get(item, field as PropertyKey);
   },
-  getCustomFunction?: FormulaFunctionGetter
+  getCustomFunction?: FormulaFunctionGetter,
+  getCustomFunctionVersion?: () => number
 ): CalculatedColumnValueExtractor {
   const columns = new Map(definitions.map((column) => [String(column.id), column]));
   const expressions = new Map<string, CompiledExpression>();
@@ -125,8 +129,14 @@ export function createCalculatedColumnValueExtractor(
   const functions = FORMULA_BUILT_IN_FUNCTIONS;
   const customFunctions = new Map<string, FormulaCallback>();
   let customFunctionVersion = 0;
+  let lastExternalFunctionVersion: number | undefined;
+  let hasReadExternalFunctionVersion = false;
   const getFormulaFunctions = () => {
-    if (getCustomFunction) {
+    const externalVersion = getCustomFunctionVersion?.();
+    const shouldRefreshCustomFunctions =
+      !!getCustomFunction &&
+      (!getCustomFunctionVersion || !hasReadExternalFunctionVersion || externalVersion !== lastExternalFunctionVersion);
+    if (shouldRefreshCustomFunctions) {
       for (const functionName of customFunctionNames) {
         const callback = getCustomFunction(functionName);
         if (callback === customFunctions.get(functionName)) {
@@ -138,6 +148,10 @@ export function createCalculatedColumnValueExtractor(
         } else {
           customFunctions.delete(functionName);
         }
+      }
+      if (getCustomFunctionVersion) {
+        lastExternalFunctionVersion = externalVersion;
+        hasReadExternalFunctionVersion = true;
       }
     }
     return { functions, customFunctions };
@@ -192,9 +206,22 @@ export function createCalculatedColumnValueExtractor(
 
     const visiting = new Set<string>();
     const results = new Map<string, unknown>();
-    const dependencies = new Map<string, unknown>();
+    const dependenciesByColumn = new Map<string, Map<string, unknown>>();
+    const activeCalculatedColumns: string[] = [];
+    const mergeDependenciesIntoActiveColumns = (dependencies: Map<string, unknown>) => {
+      for (const activeColumnId of activeCalculatedColumns) {
+        const activeDependencies = dependenciesByColumn.get(activeColumnId)!;
+        for (const [dependencyId, value] of dependencies) {
+          activeDependencies.set(dependencyId, value);
+        }
+      }
+    };
     const evaluateColumn = (id: string, depth: number): unknown => {
       if (results.has(id)) {
+        const cachedDependencies = dependenciesByColumn.get(id);
+        if (cachedDependencies) {
+          mergeDependenciesIntoActiveColumns(cachedDependencies);
+        }
         return results.get(id);
       }
       if (visiting.has(id)) {
@@ -207,15 +234,24 @@ export function createCalculatedColumnValueExtractor(
       const compiled = expressions.get(id);
       if (!compiled) {
         const value = getSourceValue(item, definition);
-        dependencies.set(id, value);
+        mergeDependenciesIntoActiveColumns(new Map([[id, value]]));
         const result = typeof value === 'string' ? formulaLiteralText(value) : (value ?? null);
         results.set(id, result);
         return result;
+      }
+      const existingCacheEntry = rowCache?.get(id);
+      if (existingCacheEntry && isCacheEntryCurrent(existingCacheEntry, item)) {
+        results.set(id, existingCacheEntry.value);
+        mergeDependenciesIntoActiveColumns(existingCacheEntry.dependencies);
+        return existingCacheEntry.value;
       }
       if (depth === maxEvaluationDepth) {
         throw new DeferredColumn(id);
       }
       visiting.add(id);
+      const columnDependencies = new Map<string, unknown>();
+      dependenciesByColumn.set(id, columnDependencies);
+      activeCalculatedColumns.push(id);
       try {
         const result = evaluateExpression(compiled, formulaFunctions.functions, formulaFunctions.customFunctions, (name) => {
           const reference = compiled.references.get(name);
@@ -224,6 +260,7 @@ export function createCalculatedColumnValueExtractor(
         results.set(id, result);
         return result;
       } finally {
+        activeCalculatedColumns.pop();
         visiting.delete(id);
       }
     };
@@ -246,7 +283,16 @@ export function createCalculatedColumnValueExtractor(
       }
       const value = unwrapFormulaReference(results.get(columnId));
       const updatedRowCache = valueCache.get(item) ?? new Map<string, CalculatedColumnCacheEntry>();
-      updatedRowCache.set(columnId, { version: customFunctionVersion, value, dependencies });
+      for (const [evaluatedColumnId, evaluatedValue] of results) {
+        const dependencies = dependenciesByColumn.get(evaluatedColumnId);
+        if (expressions.has(evaluatedColumnId) && dependencies) {
+          updatedRowCache.set(evaluatedColumnId, {
+            version: customFunctionVersion,
+            value: unwrapFormulaReference(evaluatedValue),
+            dependencies,
+          });
+        }
+      }
       valueCache.set(item, updatedRowCache);
       return value;
     } catch {

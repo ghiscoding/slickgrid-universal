@@ -444,8 +444,10 @@ describe('CalculatedColumnsPlugin', () => {
   it('uses Formula Editor values and custom functions in calculated expressions', () => {
     const getEvaluatedCellValue = vi.fn((_rowId: number | string, _columnId: number | string, value: unknown) => (value === '=DOUBLE(3)' ? 7 : value));
     let double: ((value: unknown) => number) | undefined = (value: unknown) => Number(value) * 2;
+    let customFunctionVersion = 1;
     const getCustomFunction = vi.fn((functionName: string) => (functionName === 'DOUBLE' ? double : undefined));
-    const formulaService = { pluginName: 'FormulaService' as const, getEvaluatedCellValue, getCustomFunction };
+    const getCustomFunctionVersion = vi.fn(() => customFunctionVersion);
+    const formulaService = { pluginName: 'FormulaService' as const, getEvaluatedCellValue, getCustomFunction, getCustomFunctionVersion };
     const sharedService = { externalRegisteredResources: [null, { pluginName: 'OtherResource' }, formulaService] };
     const { plugin, grid, options, setColumns } = setup();
     const [cost, profit, margin] = grid.getColumns() as TestColumn[];
@@ -464,9 +466,12 @@ describe('CalculatedColumnsPlugin', () => {
     expect(getEvaluatedCellValue).not.toHaveBeenCalled();
     expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(19);
     expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(19);
+    expect(getCustomFunctionVersion).toHaveBeenCalled();
     double = (value: unknown) => Number(value) * 3;
+    customFunctionVersion++;
     expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe(26);
     double = undefined;
+    customFunctionVersion++;
     expect(options.dataItemColumnValueExtractor?.(row, profit)).toBe('#NAME?');
     expect(getEvaluatedCellValue).toHaveBeenCalledWith('row-1', 'formula', '=DOUBLE(3)', '=DOUBLE(3)');
     expect(getCustomFunction).toHaveBeenCalledWith('DOUBLE');

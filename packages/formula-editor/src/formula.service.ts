@@ -128,6 +128,7 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
   protected _grid!: SlickGrid;
   protected _dataView!: SlickDataView;
   protected _customFunctions: Map<string, FormulaCallback> = new Map<string, FormulaCallback>();
+  protected _customFunctionVersion = 0;
   protected _formulaStore: Map<string, string> = new Map<string, string>();
   protected _formulaCoordinatesByKey: Map<string, { rowId: number | string; columnId: number | string }> = new Map();
   protected _formulaReferenceAbsoluteFlagsByKey: Map<string, FormulaReferenceAbsoluteFlags[]> = new Map();
@@ -291,6 +292,9 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
     this._formulaFunctionRegistry = undefined;
     this._dataItemById.clear();
     this._columnById.clear();
+    if (this._customFunctions.size) {
+      this._customFunctionVersion++;
+    }
     this._customFunctions.clear();
     this._originalColumnNamesById.clear();
     this._excelExport = undefined;
@@ -809,6 +813,7 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
       return;
     }
     this._customFunctions.set(functionName.toUpperCase(), normalizedCallback);
+    this._customFunctionVersion++;
     this._formulaFunctionRegistry = undefined;
     this.resetEvaluationMemo();
     if (this._formulaStore.size && this._grid) {
@@ -825,6 +830,7 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
   unregisterCustomFunction(functionName: string): boolean {
     const removed = this._customFunctions.delete(functionName.toUpperCase());
     if (removed) {
+      this._customFunctionVersion++;
       this._formulaFunctionRegistry = undefined;
       this.resetEvaluationMemo();
       if (this._formulaStore.size && this._grid) {
@@ -836,6 +842,11 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
 
   getCustomFunction(functionName: string): FormulaCallback | undefined {
     return this._customFunctions.get(functionName.toUpperCase());
+  }
+
+  /** Version counter used by dependent evaluators to refresh custom-function snapshots only after registry changes. */
+  getCustomFunctionVersion(): number {
+    return this._customFunctionVersion;
   }
 
   /** ExcelExportService hook: register workbook artifacts and precompute row/column lookups for the export. */

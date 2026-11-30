@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FORMULA_ERROR } from '../formula-errors.js';
 import { createFormulaFunctionRegistry, FORMULA_BUILT_IN_FUNCTIONS, formulaDateToSerial, formulaReference } from '../formula-functions.js';
-import { normalizeFormulaOperators, rewriteFormulaLazyIfCalls } from '../formula-syntax.js';
+import { compileFormulaLazyIfTree, normalizeFormulaOperators, rewriteFormulaLazyIfCalls } from '../formula-syntax.js';
 
 describe('formula syntax helpers', () => {
   it('normalizes operators outside quoted text', () => {
@@ -19,6 +19,18 @@ describe('formula syntax helpers', () => {
     expect(expression).toContain('IF("unterminated, 4, 5)');
     expect(functions.get('__TEST_1')?.()).toBe(2);
     expect(evaluate).toHaveBeenCalledTimes(2);
+  });
+
+  it('compiles nested IF calls into reusable branch plans with unique generated names', () => {
+    const compiled = compileFormulaLazyIfTree('IF(TRUE, 1, IF(FALSE, 2, IF(TRUE, 3, 4)))', '__TEST_');
+    const outer = compiled.calls[0];
+    const nested = outer.compiledArgs?.[2].calls[0];
+    const deepest = nested?.compiledArgs?.[2].calls[0];
+
+    expect(outer.name).not.toBe(nested?.name);
+    expect(nested?.name).not.toBe(deepest?.name);
+    expect(compiled.sourceExpression).toBe('IF(TRUE, 1, IF(FALSE, 2, IF(TRUE, 3, 4)))');
+    expect(deepest?.compiledArgs?.[1].sourceExpression.trim()).toBe('3');
   });
 });
 

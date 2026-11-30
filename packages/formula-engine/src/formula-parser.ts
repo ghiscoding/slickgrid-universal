@@ -1,4 +1,3 @@
-import type { FormulaCallback } from './formula-callback.js';
 import { FORMULA_ERROR, isFormulaErrorCode } from './formula-errors.js';
 import {
   calculateFormulaPower,
@@ -10,19 +9,12 @@ import {
   unwrapFormulaReference,
 } from './formula-functions.js';
 import { readFormulaString } from './formula-syntax.js';
+import type { FormulaCallback, FormulaParserOptions } from './interfaces.js';
 
 const FORMULA_NUMBER_TOKEN_REGEX = /(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/iy;
 const FORMULA_IDENTIFIER_TOKEN_REGEX = /[A-Za-z_][A-Za-z0-9_]*/y;
 
-export interface FormulaParserOptions {
-  additionalFunctions?: ReadonlyMap<string, FormulaCallback>;
-  customFunctions?: ReadonlyMap<string, FormulaCallback>;
-  syntaxOnly?: boolean;
-  references?: ReadonlyMap<string, unknown>;
-  /** Resolve a reference on demand. Return undefined when the identifier is not a reference. */
-  resolveReference?: (identifier: string) => unknown;
-  preserveLiteral?: boolean;
-}
+export type { FormulaParserOptions } from './interfaces.js';
 
 /** Evaluate an expression after its references have been mapped to identifiers. */
 export function evaluateFormulaWithParser(

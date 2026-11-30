@@ -996,6 +996,18 @@ describe('FormulaService', () => {
     service.dispose();
   });
 
+  it('increments the custom-function version when the registry changes', () => {
+    const service = new FormulaService();
+    const initialVersion = service.getCustomFunctionVersion();
+
+    service.registerCustomFunction('RATE', () => 0.15);
+    expect(service.getCustomFunctionVersion()).toBe(initialVersion + 1);
+    expect(service.unregisterCustomFunction('RATE')).toBe(true);
+    expect(service.getCustomFunctionVersion()).toBe(initialVersion + 2);
+    expect(service.unregisterCustomFunction('MISSING')).toBe(false);
+    expect(service.getCustomFunctionVersion()).toBe(initialVersion + 2);
+  });
+
   it('retains explicitly configured function suggestions', () => {
     const columns: Column[] = [{ id: 'total', field: 'total', allowFormula: true, editor: { params: { formulaFunctionList: ['CUSTOM'] } } }];
     const grid = {

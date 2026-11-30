@@ -41,6 +41,7 @@ export interface FormulaValueProvider {
   pluginName: 'FormulaService';
   getEvaluatedCellValue: (rowId: number | string, columnId: number | string, currentValue?: unknown, fallbackValue?: unknown) => unknown;
   getCustomFunction?: (functionName: string) => FormulaCallback | undefined;
+  getCustomFunctionVersion?: () => number;
 }
 
 export interface SharedResourceRegistry {
