@@ -163,7 +163,7 @@ describe('createCalculatedColumnValueExtractor', () => {
   it('memoizes calculated values until cache invalidation or the next microtask', async () => {
     const source = { id: 'source' };
     const calculated = { id: 'calculated', calculatedExpression: 'DOUBLE([source])' };
-    const getSourceValue = vi.fn((item: { source: number }) => item.source);
+    const getSourceValue = vi.fn((item: object) => Reflect.get(item, 'source') as number);
     const double = vi.fn((value: number) => value * 2);
     const getValue = createCalculatedColumnValueExtractor([source, calculated], getSourceValue, () => double);
     const item = { source: 5 };

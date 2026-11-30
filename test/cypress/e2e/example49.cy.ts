@@ -4,8 +4,12 @@ describe('Example 49 - Calculated Columns', () => {
   const title = `${dialog} [name="columnName"]`;
   const expression = `${dialog} [name="expression"]`;
   const type = `${dialog} [name="columnType"]`;
+  const gridStateStorageKey = 'slickgrid-universal-example49-grid-state';
 
-  const visitExample = () => cy.visit(`${Cypress.config('baseUrl')}/example49`);
+  const visitExample = () =>
+    cy.visit(`${Cypress.config('baseUrl')}/example49`, {
+      onBeforeLoad: (window) => window.sessionStorage.removeItem(gridStateStorageKey),
+    });
   const header = (id: string) => cy.get(`${grid} .slick-header-column[data-id="${id}"]`);
   const cell = (row: number, column: number) => cy.get(`${grid} .slick-row[data-row="${row}"]`).find('.slick-cell').eq(column);
   const openMenu = (id: string) => header(id).find('.slick-header-menu-button').invoke('show').click();
@@ -47,6 +51,7 @@ describe('Example 49 - Calculated Columns', () => {
         cy.get('[data-test="update-tax-rate-btn"]').click();
       }
     });
+    cy.window().then((window) => window.sessionStorage.removeItem(gridStateStorageKey));
   });
 
   describe('declared calculated columns', () => {
@@ -656,6 +661,65 @@ describe('Example 49 - Calculated Columns', () => {
       cell(0, 6).should('have.text', '$31.96');
       cell(0, 7).should('have.text', '$245.02');
       cell(0, 8).should('have.text', 'Over Budget');
+    });
+
+    it('restores a saved calculated-column GridState preset after reload', () => {
+      let savedEstimateColumnId = '';
+      openEditor('quantity', 'add');
+      cy.get(title).type('Saved Estimate');
+      cy.get(expression).type('[totalAmount] + 10');
+      cy.get(type).select('currency');
+      save();
+      cy.get(`${grid} .slick-calculated-column-header`)
+        .should(($headers) => {
+          expect(
+            $headers.toArray().some((element) => element.querySelector('.slick-column-name')?.textContent?.trim() === 'Saved Estimate')
+          ).to.equal(true);
+        })
+        .then(($headers) => {
+          const savedEstimateHeader = $headers
+            .toArray()
+            .find((element) => element.querySelector('.slick-column-name')?.textContent?.trim() === 'Saved Estimate');
+          savedEstimateColumnId = savedEstimateHeader!.dataset.id!;
+        });
+      cy.then(() => header(savedEstimateColumnId).should('contain.text', 'Saved Estimate'));
+
+      openMenu('category');
+      cy.get('.slick-header-menu:visible [data-command="hide-column"]').click();
+      header('category').should('not.exist');
+
+      let savedColumns: Array<{ columnId: string; hidden?: boolean }> = [];
+      let savedVisibleColumnIds: string[] = [];
+      cy.get('[data-test="save-calculated-columns-grid-state-btn"]').click();
+      cy.window().then((window) => {
+        const example = (window as any).Example49;
+        const state = example.gridBundle.gridStateService.getCurrentGridState(true);
+        savedColumns = state.columns.map(({ columnId, hidden }: { columnId: string; hidden?: boolean }) => ({ columnId, hidden }));
+        savedVisibleColumnIds = savedColumns.filter(({ hidden }) => !hidden).map(({ columnId }) => columnId);
+
+        expect(savedVisibleColumnIds).to.include(savedEstimateColumnId);
+        expect(savedColumns.find(({ columnId }) => columnId === 'category')?.hidden).to.equal(true);
+        expect(state.extensions.CalculatedColumnsPlugin.map(({ id }: { id: string }) => id)).to.include(savedEstimateColumnId);
+      });
+
+      cy.reload();
+      cy.get(`${grid} .slick-header-column`).should(($headers) => {
+        expect($headers.toArray().map((element) => element.dataset.id)).to.deep.equal(savedVisibleColumnIds);
+      });
+      header('category').should('not.exist');
+      cy.then(() => header(savedEstimateColumnId).should('contain.text', 'Saved Estimate'));
+
+      cy.then(() => {
+        const savedEstimateCell = savedVisibleColumnIds.indexOf(savedEstimateColumnId);
+        cell(0, savedEstimateCell).should('have.text', '$255.02');
+        cell(1, savedEstimateCell).should('have.text', '$115.23');
+      });
+
+      cy.window().then((window) => {
+        const bundle = (window as any).Example49.gridBundle;
+        const allColumnIds = bundle.slickGrid.getColumns().map((column: { id: string }) => column.id);
+        bundle.gridService.showColumnByIds(allColumnIds, { autoResizeColumns: false, triggerEvent: false });
+      });
     });
   });
 });

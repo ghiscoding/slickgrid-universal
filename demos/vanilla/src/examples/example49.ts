@@ -7,6 +7,7 @@ import {
   type Column,
   type Formatter,
   type Grouping,
+  type GridOption,
 } from '@slickgrid-universal/common';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService } from '@slickgrid-universal/formula-editor';
@@ -30,6 +31,7 @@ const currencyFormatter: Formatter<OrderRow> = (_row, _cell, value) => (typeof v
 const currencyExcelExportOptions = { style: { format: '$#,##0.00;[Red]($#,##0.00)' } };
 const orderCategories = ['Bakery', 'Beverages', 'Condiments', 'Dairy', 'Equipment', 'Pantry', 'Produce', 'Seafood'];
 const categoryFilterCollection = orderCategories.map((category) => ({ value: category, label: category }));
+const gridStateStorageKey = 'slickgrid-universal-example49-grid-state';
 
 export default class Example49 {
   private gridBundle?: SlickVanillaGridBundle;
@@ -45,6 +47,7 @@ export default class Example49 {
   taxRate = 15;
 
   attached() {
+    const savedGridState = this.readSavedGridState();
     const columns: OrderColumn[] = [
       {
         id: 'orderId',
@@ -186,6 +189,7 @@ export default class Example49 {
       columns,
       {
         ...ExampleGridOptions,
+        ...(savedGridState ? { presets: savedGridState } : {}),
         darkMode: this._darkMode,
         autoResize: { container: '.demo-container' },
         editable: true,
@@ -228,6 +232,13 @@ export default class Example49 {
     this.excelExportService.exportToExcel({ filename: 'calculated-columns-example', format: 'xlsx' });
   }
 
+  saveGridState() {
+    const gridState = this.gridBundle?.gridStateService.getCurrentGridState(true);
+    if (gridState) {
+      window.sessionStorage.setItem(gridStateStorageKey, JSON.stringify(gridState));
+    }
+  }
+
   updateTaxRate() {
     this.calculatedColumnsPlugin.clearCache();
     this.gridBundle?.dataView?.refresh();
@@ -239,6 +250,19 @@ export default class Example49 {
     this.gridBundle?.dispose();
     document.querySelector('.demo-container')?.classList.remove('dark-mode');
     document.body.setAttribute('data-theme', 'light');
+  }
+
+  private readSavedGridState(): GridOption['presets'] | undefined {
+    const savedState = window.sessionStorage.getItem(gridStateStorageKey);
+    if (!savedState) {
+      return undefined;
+    }
+    try {
+      return JSON.parse(savedState) as GridOption['presets'];
+    } catch {
+      window.sessionStorage.removeItem(gridStateStorageKey);
+      return undefined;
+    }
   }
 
   toggleDarkMode() {

@@ -51,7 +51,7 @@ Use this checklist for the rest of the feature. Mark completed items and record 
 
 See [Audit 2026-11-29](#audit-2026-11-29) for evidence. Ordered by impact.
 
-- [x] **C1 (High)** Restore preset definitions at runtime during plugin initialization. `init()` now calls the plugin's `create()` hook with the live grid options and columns before any wrapper applies `presets.columns`, prepares the restored definitions, and calls `grid.setColumns()` only when columns changed. Focused unit coverage verifies an existing definition is replaced and a removed calculated definition is reintroduced. Example 49 reload coverage can still be added later as an end-to-end regression.
+- [x] **C1 (High)** Restore preset definitions at runtime during plugin initialization. `init()` now calls the plugin's `create()` hook with the live grid options and columns before any wrapper applies `presets.columns`, prepares the restored definitions, and calls `grid.setColumns()` only when columns changed. Focused unit coverage verifies an existing definition is replaced and a removed calculated definition is reintroduced. The Vanilla reload regression passes under R9; wrapper rebinding coverage remains R10.
 - [x] **P1/P2 (High)** Memoize calculated values per item and column. Cache hits re-read and compare primitive/date source dependencies to preserve live export values, while mutable object inputs bypass caching. The cache clears on the next microtask and is invalidated by cell, row, row-count, and column changes. Sorting 10k rows fell from 666 ms to 87 ms for arithmetic and 1,887 ms to 131 ms for `IF`, at a cost of about 337 gzip bytes; no Common change was needed. Focused coverage is 100% statements and lines.
 - [x] **P1/P3 (High)** Compile lazy `IF` calls and validate their argument syntax once per calculated expression. Formula Parser now accepts a small generated-function overlay, so neither Formula Editor nor Calculated Columns copies the full function registry for `IF`. Dynamic custom-function lookup remains per uncached read so FormulaService overrides can change immediately.
 - [x] **P4 (Medium)** Add a direct fast path for non-calculated columns in the grid-wide extractor. Ordinary and Formula Editor cells now bypass the calculated evaluator and never call `getEvaluatedCellValue()` through this plugin; FormulaService is consulted only while resolving expression dependencies. A caller-provided extractor is preserved.
@@ -84,7 +84,8 @@ See [Re-audit 2026-11-29](#re-audit-2026-11-29) for evidence. Each item marked "
 - [ ] **R7 (Low, UX)** Warn or confirm before removing a calculated column that other expressions reference (should we add a callback similar to Composite Editor `onError: (error) => alert(error)` and default to use alert? In a future PR we should add a common alert callback as grid option to override only once for all use). Dependent columns currently become `#REF!` without notice. Track this with the AG Grid lifecycle and validation parity item. Update: I checked Ag-Grid and it doesn't warn or anything and when you do then other calculated columns change to `#PARSE!`, so perhaps we could do the same.
 - [x] **R8 (Low, perf)** Resolve custom functions only when FormulaService's registry version changes, precompile nested `IF` branch plans, and cache every newly evaluated calculated-column result with its own source dependencies. A 5,000-row display-pass benchmark reduced custom-function lookups from 10,006 to 2 on the first run and 0 on subsequent runs; median runtime was 78 ms, within the earlier 74–81 ms baseline range, so total runtime was effectively unchanged for this workload. Focused tests cover registry refreshes, nested branch plans, chained result reuse, and cache invalidation when a source changes.
   - The earlier P1/P2 sort and filter timings remain historical; this benchmark covers calculated-column display reads.
-- [ ] **R9 (Test)** Add an Example 49 reload/preset Cypress regression for C1: add a column, save GridState, reload, and verify order, visibility, and values. While porting the wrappers, verify that rebinding `columns` (such as Angular inputs, React re-renders, or Vue reactive updates) does not drop runtime-added calculated columns. Restore currently depends on `grid.getColumns()` and `sharedService.allColumns` being the same array, which holds in Vanilla.
+- [x] **R9 (Vanilla test)** Add an Example 49 reload/preset Cypress regression for C1: add a column, save GridState, reload, and verify order, visibility, and values. The user ran the Example 49 Cypress spec and confirmed it passes.
+- [ ] **R10 (Wrapper test)** During wrapper ports, verify that rebinding `columns` (such as Angular inputs, React re-renders, or Vue reactive updates) does not drop runtime-added calculated columns. Restore currently depends on `grid.getColumns()` and `sharedService.allColumns` being the same array, which holds in Vanilla.
 
 ## Audit 2026-11-29
 
@@ -141,7 +142,7 @@ Scope: an independent review of the audit above and its follow-ups (C1 to C7, P1
 
 | Item | Result |
 | --- | --- |
-| C1 preset restore | Confirmed. `init()` calls `create()` on the live columns and calls `setColumns()` only when they changed. External resources never receive a second `create()` call, because `ExtensionService` calls `create()` only for built-in extensions. In Vanilla, the grid columns and `sharedService.allColumns` are the same array, so `applyColumnLayout()` finds restored columns. End-to-end and wrapper coverage remain open (R9). |
+| C1 preset restore | Confirmed. `init()` calls `create()` on the live columns and calls `setColumns()` only when they changed. External resources never receive a second `create()` call, because `ExtensionService` calls `create()` only for built-in extensions. In Vanilla, the grid columns and `sharedService.allColumns` are the same array, so `applyColumnLayout()` finds restored columns. The Vanilla regression passes (R9); wrapper coverage remains open (R10). |
 | P1/P2 memoization | Confirmed correct. Cache entries revalidate primitive and date source values, treat mutable object values as cache misses, and clear on the next microtask and on row, row-count, cell, and column changes. Lazy `IF` records only evaluated sources, which is enough because a branch change requires a condition-source change. Custom functions that read external state are not revalidated (R6). |
 | Deep chains and cycles | Confirmed. Deferred evaluation at depth 64 keeps pending columns in `visiting`, so cycles longer than the depth limit still resolve to `#CIRCREF!`. |
 | P3/D1 to D4 sharing | Confirmed. One quote-aware scanner, `normalizeFormulaOperators()`, the shared lazy-`IF` compiler, and `FORMULA_BUILT_IN_FUNCTIONS` are used throughout. Neither package uses `eval` or `new Function`. The dialog uses `innerHTML` only for a static template. |
@@ -153,14 +154,14 @@ Scope: an independent review of the audit above and its follow-ups (C1 to C7, P1
 
 ### New findings
 
-R1 to R9 are listed under [Re-audit follow-ups](#re-audit-follow-ups-2026-11-29). R1, R2, R3, R5, and R6 were reproduced with a temporary spec, since deleted. R4 follows from reading `applyHtmlToElement` alongside the plugin's save and restore code, and R7 to R9 come from code review.
+R1 to R10 are listed under [Re-audit follow-ups](#re-audit-follow-ups-2026-11-29). R1, R2, R3, R5, and R6 were reproduced with a temporary spec, since deleted. R4 follows from reading `applyHtmlToElement` alongside the plugin's save and restore code, and R7 to R10 come from code review.
 
 ### Validation run during re-audit
 
 - `pnpm exec vitest run --config test/vitest.config.mts packages/calculated-columns packages/formula-engine packages/formula-editor packages/common/src/services/__tests__/{sort,filter,gridState}.service.spec.ts --coverage.enabled`: 13 files and 529 tests passed. `calculated-columns` and `formula-engine` have 100% statement, function, and line coverage and 96.86% branch coverage.
 - `tsc --noEmit -p packages/calculated-columns/tsconfig.json` and `tsc --noEmit -p packages/formula-engine/tsconfig.json`: pass.
 - `oxlint packages/calculated-columns/src packages/formula-engine/src`: pass.
-- Cypress Example 49 was not re-run.
+- Cypress Example 49's reload/preset regression passes (R9, user-run).
 
 ## References
 
