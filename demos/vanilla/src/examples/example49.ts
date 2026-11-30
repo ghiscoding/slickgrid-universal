@@ -6,8 +6,8 @@ import {
   GroupTotalFormatters,
   type Column,
   type Formatter,
-  type Grouping,
   type GridOption,
+  type Grouping,
 } from '@slickgrid-universal/common';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService } from '@slickgrid-universal/formula-editor';

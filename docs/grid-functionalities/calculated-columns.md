@@ -157,9 +157,20 @@ Grid State captures the calculated definitions and restores them through the reg
 
 For remote data, the plugin does not add calculated fields to server requests. If the backend performs sorting or filtering, implement the equivalent expression there or provide the calculated data from the backend.
 
-## Current API scope
+## AG Grid comparison and scope
 
-Custom column formatters, FormulaService functions, locale, currency, header rendering, grouping adapters, Grid State, programmatic dialogs/removal, reference restrictions, and the optional `onBeforeRemoveCalculatedColumn` callback are supported. The dialog type list is fixed to the four built-in types. These are differences from the broader AG Grid Calculated Columns API. See [AG Grid's Calculated Columns guide](https://www.ag-grid.com/react-data-grid/calculated-columns/) and [API reference](https://www.ag-grid.com/react-data-grid/calculated-columns-api/) for comparison.
+Calculated Columns follows the same core workflow as AG Grid: users create a read-only, same-row expression column from a column menu and edit its title, type, and expression in a dialog. The package keeps the SlickGrid behavior and API focused instead of copying every AG Grid option.
+
+| Area | Calculated Columns behavior | Scope decision |
+| --- | --- | --- |
+| Missing references | A well-formed expression with a missing column reference displays `#REF!`; invalid expression syntax displays `#PARSE!`. | Keep the distinction: a missing target is an invalid reference, while `#PARSE!` identifies syntax the Formula Engine cannot parse. See [AG Grid's Formula Reference](https://www.ag-grid.com/javascript-data-grid/formula-reference/) for its error definitions. |
+| Removal confirmation | Removal is silent by default. `onBeforeRemoveCalculatedColumn` lets an application show its own confirmation and return `false` to cancel. | Keep confirmation opt-in so the plugin does not impose browser dialogs or application-specific wording. Removal stays in the Header Menu. |
+| Dialog types and pickers | The dialog offers number, currency, percentage, and text types, with Columns, Functions, and Operators pickers. | Keep the built-in set for now. Defer configurable type and picker lists until consumers need custom types or a reduced picker UI. AG Grid exposes `dataTypes` and `expressionPickers` in its [dialog options](https://www.ag-grid.com/javascript-data-grid/calculated-columns-dialog/). |
+| Validation and events | Invalid syntax is rejected; unresolved references remain editable; `isColumnReferenceable` restricts column references. The plugin also provides a targeted, cancellable callback before removing a referenced calculated column. | Defer general validation callbacks and a broad event stream until there are concrete application use cases. See AG Grid's [validation](https://www.ag-grid.com/javascript-data-grid/calculated-columns-validation/) and [API/event](https://www.ag-grid.com/javascript-data-grid/calculated-columns-api/) options. |
+| Read-only controls | Calculated cells are always read-only. Users can edit or remove definitions through the Header Menu. | Defer a per-column UI lock; add one when consumers need protected formulas. AG Grid exposes `calculatedColumnReadOnly` in its [column options](https://www.ag-grid.com/javascript-data-grid/column-properties/). |
+| Evaluation and export | Expressions evaluate same-row values. Sorting, filtering, row grouping, clipboard, and text, Excel, and PDF exports consume computed values. Excel receives values with the column's configured number format. | Keep value-based export because custom FormulaService functions may have no Excel equivalent. Broader Tree Data and formula-to-Excel integration are deferred. See AG Grid's [formula export](https://www.ag-grid.com/javascript-data-grid/excel-export-formulas/) for comparison. |
+
+This table records intentional differences, not a promise of feature-for-feature compatibility. Revisit deferred items when a concrete SlickGrid use case warrants the additional API and behavior.
 
 ## Demo
 
