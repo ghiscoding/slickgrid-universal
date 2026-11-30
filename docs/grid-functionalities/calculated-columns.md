@@ -112,6 +112,17 @@ const calculatedColumns = new CalculatedColumnsPlugin({
 
 The callback is checked when the dialog opens and when the expression is saved. It applies to existing source and calculated columns. Unknown references remain editable so users can correct them later; this restriction is not applied to programmatically declared expressions.
 
+## Handle removal of referenced columns
+
+Removing a calculated column that other calculated expressions directly reference proceeds silently by default. To add app-specific confirmation, configure `onBeforeRemoveCalculatedColumn`; its callback receives the column, its direct dependents, and the grid. Return `false` to cancel removal. If removal proceeds, the dependent expressions remain and display `#REF!` until corrected.
+
+```ts
+const calculatedColumns = new CalculatedColumnsPlugin({
+  onBeforeRemoveCalculatedColumn: ({ column, dependentColumns }) =>
+    window.confirm(`Remove ${column.id}? It is referenced by ${dependentColumns.map(({ id }) => id).join(', ')}.`),
+});
+```
+
 ## Programmatic dialog and grouping APIs
 
 The plugin exposes dialog methods for applications that want to open the editor outside the Header Menu:
@@ -148,7 +159,7 @@ For remote data, the plugin does not add calculated fields to server requests. I
 
 ## Current API scope
 
-Custom column formatters, FormulaService functions, locale, currency, header rendering, grouping adapters, Grid State, programmatic dialogs/removal, and reference restrictions are supported. The current plugin does not expose calculated-column lifecycle events, and the dialog type list is fixed to the four built-in types. These are differences from the broader AG Grid Calculated Columns API. See [AG Grid's Calculated Columns guide](https://www.ag-grid.com/react-data-grid/calculated-columns/) and [API reference](https://www.ag-grid.com/react-data-grid/calculated-columns-api/) for comparison.
+Custom column formatters, FormulaService functions, locale, currency, header rendering, grouping adapters, Grid State, programmatic dialogs/removal, reference restrictions, and the optional `onBeforeRemoveCalculatedColumn` callback are supported. The dialog type list is fixed to the four built-in types. These are differences from the broader AG Grid Calculated Columns API. See [AG Grid's Calculated Columns guide](https://www.ag-grid.com/react-data-grid/calculated-columns/) and [API reference](https://www.ag-grid.com/react-data-grid/calculated-columns-api/) for comparison.
 
 ## Demo
 

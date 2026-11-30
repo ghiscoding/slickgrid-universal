@@ -37,6 +37,7 @@ import type {
 } from './interfaces/calculatedColumnsInternal.interface.js';
 import type {
   CalculatedColumnReferenceParams,
+  CalculatedColumnRemovalParams,
   CalculatedColumnsPluginOptions,
   CalculatedColumnType,
   CalculatedColumnValueExtractor,
@@ -1062,9 +1063,24 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       (entry) => entry.id === columnId && entry.calculatedExpression !== undefined
     );
     if (column && grid?.getEditorLock()?.commitCurrentEdit()) {
+      const columns = grid.getColumns() as CalculatedColumn[];
+      const referencedIds = new Set([String(column.id), ...(column.field === undefined ? [] : [String(column.field)])]);
+      const dependentColumns = columns.filter(
+        (entry) =>
+          entry.id !== column.id &&
+          entry.calculatedExpression !== undefined &&
+          scanCalculatedColumnReferences(entry.calculatedExpression).referenceIds.some((id) => referencedIds.has(id))
+      );
+      const shouldCancel =
+        dependentColumns.length > 0 &&
+        this._options.onBeforeRemoveCalculatedColumn?.({ column, dependentColumns, grid } satisfies CalculatedColumnRemovalParams) ===
+          false;
+      if (shouldCancel) {
+        return;
+      }
       this.updateColumns(
         grid,
-        grid.getColumns().filter((entry) => entry.id !== columnId)
+        columns.filter((entry) => entry.id !== columnId)
       );
     }
   }

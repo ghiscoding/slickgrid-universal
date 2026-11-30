@@ -9,7 +9,17 @@ export interface CalculatedColumnReferenceParams {
   grid: SlickGrid;
 }
 
+export interface CalculatedColumnRemovalParams {
+  /** The calculated column being removed. */
+  column: Column & CalculatedColumnDefinition;
+  /** Calculated columns that directly reference the removed column by ID or field. */
+  dependentColumns: ReadonlyArray<Column & CalculatedColumnDefinition>;
+  grid: SlickGrid;
+}
+
 export interface CalculatedColumnsPluginOptions {
   /** Return false to hide a source column from pickers and reject references typed into the expression. */
   isColumnReferenceable?: (params: CalculatedColumnReferenceParams) => boolean;
+  /** Called before removing a column with direct formula dependents. Return false to cancel; omitted by default. */
+  onBeforeRemoveCalculatedColumn?: (params: CalculatedColumnRemovalParams) => boolean | void;
 }

@@ -19,7 +19,7 @@ import {
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '../index.js';
+import { CalculatedColumnsPlugin, type CalculatedColumnDefinition, type CalculatedColumnsPluginOptions } from '../index.js';
 
 type TestColumn = Column & CalculatedColumnDefinition;
 
@@ -53,7 +53,7 @@ afterAll(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
 });
 
-function setup(options: GridOption = {}, extension = false, dataView?: SlickDataView) {
+function setup(options: GridOption = {}, extension = false, dataView?: SlickDataView, pluginOptions: CalculatedColumnsPluginOptions = {}) {
   let columns: TestColumn[] = [
     { id: 'cost', field: 'cost', name: 'Cost' },
     { id: 'profit', field: 'profit', name: 'Profit', calculatedExpression: '[cost] * 2', calculatedType: 'currency' },
@@ -86,7 +86,7 @@ function setup(options: GridOption = {}, extension = false, dataView?: SlickData
   } as unknown as SlickGrid;
   const renderColumnHeaders = vi.fn(setColumns);
   const serviceContainer = { get: () => ({ renderColumnHeaders }) } as unknown as ContainerService;
-  const plugin = new CalculatedColumnsPlugin();
+  const plugin = new CalculatedColumnsPlugin(pluginOptions);
   const run = (id: string, command: string) => {
     const column = columns.find((entry) => entry.id === id)!;
     const item = findMenuCommand(column.header!.menu!.commandListBuilder!([]), command)! as unknown as MenuCommandItem;
@@ -1090,11 +1090,37 @@ describe('CalculatedColumnsPlugin', () => {
   });
 
   it('applies column commands through the core grid when no wrapper service is registered', () => {
-    const { plugin, start, grid, run, setColumns } = setup();
+    const { plugin, start, grid, run, setColumns, options } = setup();
     start();
     run('profit', 'remove-calculated-column');
     expect(setColumns).toHaveBeenCalledOnce();
     expect(grid.getColumns().map(({ id }) => id)).toEqual(['cost', 'margin']);
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, grid.getColumns()[1])).toBe('#REF!');
+    plugin.dispose();
+  });
+
+  it('notifies before removing a referenced calculated column and can cancel removal', () => {
+    const onBeforeRemoveCalculatedColumn = vi.fn(() => false);
+    const { plugin, start, grid, setColumns, options } = setup({}, false, undefined, { onBeforeRemoveCalculatedColumn });
+    const columns = grid.getColumns() as TestColumn[];
+    const profit = columns[1];
+    profit.field = 'profitAmount';
+    const fieldDependent: TestColumn = {
+      id: 'fieldMargin',
+      field: 'fieldMargin',
+      name: 'Field Margin',
+      calculatedExpression: '[profitAmount] / 100',
+    };
+    columns.push(fieldDependent);
+    const dependentColumns = [columns[2], fieldDependent];
+    start();
+
+    plugin.removeCalculatedColumn('profit');
+
+    expect(onBeforeRemoveCalculatedColumn).toHaveBeenCalledWith({ column: profit, dependentColumns, grid });
+    expect(setColumns).not.toHaveBeenCalled();
+    expect(grid.getColumns()).toHaveLength(4);
+    expect(options.dataItemColumnValueExtractor?.({ cost: 5 }, columns[2])).toBe(0.1);
     plugin.dispose();
   });
 
