@@ -686,7 +686,12 @@ const Example59: React.FC = () => {
       <div className="mb-2">
         <label>
           Sub-Total editor:{' '}
-          <select className="formula-demo-control" defaultValue="formula" data-test="formula-editor-mode" onChange={(event) => setEditorMode(event.target.value)}>
+          <select
+            className="formula-demo-control"
+            defaultValue="formula"
+            data-test="formula-editor-mode"
+            onChange={(event) => setEditorMode(event.target.value)}
+          >
             <option value="formula">Formula editor</option>
             <option value="text">Text editor</option>
             <option value="readonly">Read-only</option>

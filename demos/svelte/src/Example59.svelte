@@ -605,7 +605,12 @@
   <div class="mb-2">
     <label>
       Sub-Total editor:
-      <select class="formula-demo-control" value={editorMode} data-test="formula-editor-mode" onchange={(event) => setEditorMode(event.currentTarget.value)}>
+      <select
+        class="formula-demo-control"
+        value={editorMode}
+        data-test="formula-editor-mode"
+        onchange={(event) => setEditorMode(event.currentTarget.value)}
+      >
         <option value="formula">Formula editor</option>
         <option value="text">Text editor</option>
         <option value="readonly">Read-only</option>

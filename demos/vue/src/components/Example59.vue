@@ -637,7 +637,9 @@ onUnmounted(() => {
       <button class="btn btn-outline-secondary btn-sm me-1" data-test="restore-formula-state-btn" @click="restoreGridAndFormulas()">
         Restore Grid and Formulas
       </button>
-      <label>Tax Rate (%): <input v-model.number="taxRate" class="formula-demo-control" type="number" step="0.25" data-test="taxrate" /></label>
+      <label
+        >Tax Rate (%): <input v-model.number="taxRate" class="formula-demo-control" type="number" step="0.25" data-test="taxrate"
+      /></label>
       <button class="btn btn-outline-secondary btn-sm" data-test="update-btn" @click="updateTaxRate()">Update</button>
     </div>
     <div class="mb-2">
