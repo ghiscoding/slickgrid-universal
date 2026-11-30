@@ -95,4 +95,4 @@ Calculated values participate in local sorting, filtering, grouping, clipboard c
 
 `valueGetter` is a client-side hook. Remote backend sorting and filtering require equivalent server-side expressions.
 
-The current runnable reference is [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts). Aurelia-specific examples remain planned.
+See [Aurelia Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/aurelia/src/examples/slickgrid/example60.ts) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.

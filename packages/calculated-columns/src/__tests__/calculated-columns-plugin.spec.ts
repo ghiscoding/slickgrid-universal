@@ -184,6 +184,33 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('preserves runtime calculated columns across wrapper column rebinding and keeps edits and removals in sync', () => {
+    const { plugin, start, grid, setColumns, options } = setup();
+    start();
+    const wrapperColumns = grid.getColumns().map((column) => ({ ...column }));
+    plugin.openAddCalculatedColumnDialog('cost');
+
+    const dialog = document.querySelector<HTMLDialogElement>('.slick-calculated-column-dialog')!;
+    dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = 'Estimate';
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * 3';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    setColumns([...wrapperColumns] as TestColumn[]);
+    expect(grid.getColumns().map(({ id }) => id)).toEqual(['cost', 'profit', 'margin', 'calculated-1']);
+    expect(options.dataItemColumnValueExtractor?.({ id: 1, cost: 5 }, grid.getColumns()[3])).toBe(15);
+
+    plugin.openCalculatedColumnDialog('calculated-1');
+    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[cost] * 4';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    setColumns([...wrapperColumns] as TestColumn[]);
+    expect(options.dataItemColumnValueExtractor?.({ id: 1, cost: 5 }, grid.getColumns()[3])).toBe(20);
+
+    plugin.removeCalculatedColumn('calculated-1');
+    setColumns([...wrapperColumns] as TestColumn[]);
+    expect(grid.getColumns().map(({ id }) => id)).toEqual(['cost', 'profit', 'margin']);
+    plugin.dispose();
+  });
+
   it('filters restricted references from the picker and rejects manually entered references', () => {
     const { grid } = setup();
     const isColumnReferenceable = vi.fn(({ column }: { column: Column }) => column.id !== 'cost');

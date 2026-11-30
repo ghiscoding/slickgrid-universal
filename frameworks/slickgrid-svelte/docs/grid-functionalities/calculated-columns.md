@@ -72,4 +72,4 @@ If a custom function reads external application state, call `calculatedColumns.c
 
 Remote sorting/filtering must calculate the expression in the backend because `valueGetter` only runs in the browser.
 
-The current runnable reference is [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts). A Svelte-specific example remains planned.
+See [Svelte Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/svelte/src/Example60.svelte) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.

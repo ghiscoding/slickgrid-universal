@@ -293,6 +293,9 @@ importers:
       '@slickgrid-universal/aurelia-row-detail-plugin':
         specifier: workspace:*
         version: link:../../frameworks-plugins/aurelia-row-detail-plugin
+      '@slickgrid-universal/calculated-columns':
+        specifier: workspace:*
+        version: link:../../packages/calculated-columns
       '@slickgrid-universal/common':
         specifier: workspace:*
         version: link:../../packages/common
@@ -387,6 +390,9 @@ importers:
 
   demos/react:
     dependencies:
+      '@slickgrid-universal/calculated-columns':
+        specifier: workspace:*
+        version: link:../../packages/calculated-columns
       '@slickgrid-universal/common':
         specifier: workspace:*
         version: link:../../packages/common
@@ -632,6 +638,9 @@ importers:
       '@popperjs/core':
         specifier: 'catalog:'
         version: 2.11.8
+      '@slickgrid-universal/calculated-columns':
+        specifier: workspace:*
+        version: link:../../packages/calculated-columns
       '@slickgrid-universal/common':
         specifier: workspace:*
         version: link:../../packages/common
@@ -647,6 +656,9 @@ importers:
       '@slickgrid-universal/excel-export':
         specifier: workspace:*
         version: link:../../packages/excel-export
+      '@slickgrid-universal/formula-editor':
+        specifier: workspace:*
+        version: link:../../packages/formula-editor
       '@slickgrid-universal/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -823,6 +835,9 @@ importers:
       '@popperjs/core':
         specifier: 'catalog:'
         version: 2.11.8
+      '@slickgrid-universal/calculated-columns':
+        specifier: workspace:*
+        version: link:../../packages/calculated-columns
       '@slickgrid-universal/common':
         specifier: workspace:*
         version: link:../../packages/common
@@ -1155,6 +1170,9 @@ importers:
       '@slickgrid-universal/angular-row-detail-plugin':
         specifier: link:../../frameworks-plugins/angular-row-detail-plugin
         version: link:../../frameworks-plugins/angular-row-detail-plugin
+      '@slickgrid-universal/calculated-columns':
+        specifier: workspace:*
+        version: link:../../packages/calculated-columns
       '@slickgrid-universal/composite-editor-component':
         specifier: workspace:*
         version: link:../../packages/composite-editor-component

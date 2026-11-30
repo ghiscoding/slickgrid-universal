@@ -34,6 +34,7 @@ Handoff for future AI/dev sessions. Detailed history is in the git log of this f
 - [x] Reuse row coordinates during formula drag-fill and undo, clearing cached data when DataView changes.
 - [x] Avoid repeatedly scanning the expression when generating range reference placeholders.
 - [x] Consolidate the five Formula Editor Cypress suites while preserving serial order. Vanilla Cypress passed; framework runs remain for CI.
+- [x] Add the Svelte wrapper's matching Example 59 for cell Formula Editor, with editable spreadsheet formulas and focused Cypress coverage. Local Svelte diagnostics are blocked by the missing `slickgrid-svelte` workspace link in `node_modules`; verify the spec in CI.
 - [x] Share formula string-literal decoding between evaluation and Excel export.
 - [x] Final audit: one shared quoted-string pattern and scanner (fixes the Excel `COUNTA` helper rewrite treating `\"` as a string end), the function registry is copied only for lazy `IF`, column ids are reused by nested evaluations, references resolve by column index with one cell key each, sticky-regex tokenizer, and shared parser operand/error helpers. Benchmark of 3,000 formula cells went from about 253 ms to 182 ms.
 - [x] Evaluate Calculated Columns as a separate optional package and identify reusable Formula Editor code. The implementation belongs in a second PR stacked on PR #2716.

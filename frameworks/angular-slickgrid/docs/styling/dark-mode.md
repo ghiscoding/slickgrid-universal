@@ -15,7 +15,7 @@ export class MyDemo {
   prepareGrid() {
     this.gridOptions = {
       // ...
-      darkMode: this.isDarkModeEnabled;
+      darkMode: this.isDarkModeEnabled,
     }
   }
 
@@ -28,6 +28,8 @@ export class MyDemo {
   }
 }
 ```
+
+Always set `darkMode` in the initial `GridOption` from the same state used by the toggle, even when the toggle also calls `grid.setOptions()`. The initial option configures the first render and keeps the grid correctly themed when a wrapper recreates it.
 
 ### How to Auto-Detect Dark Mode?
 
@@ -45,15 +47,21 @@ export class MyDemo {
   prepareGrid() {
     this.gridOptions = {
       // ...
-      darkMode: this.isBrowserDarkModeEnabled();
+      darkMode: this.isBrowserDarkModeEnabled(),
     }
   }
 }
 ```
 
-### Composite Editor Modal (for Bootstrap users)
+### Bootstrap Page and Modal Themes
 
-For `Bootstrap` users, it will also require the developer to add a `data-bs-theme="dark"` attribute which is also another reason why we added `darkMode` as a grid option. So for Bootstrap users, you will have to add this required attribute by yourself for the Dark Mode to display properly. If you forget to add this attribute, you might see some of the filter inputs and other sections displayed with a white background instead of an expected dark gray backgroud.
+`GridOption.darkMode` applies to SlickGrid and its own popups; it does not switch the surrounding page to Bootstrap's dark theme. When adding a page-level toggle, also set `data-bs-theme` on the route or page container that wraps the grid. Otherwise Bootstrap controls, including filter inputs, can keep a light background.
+
+```ts
+document.querySelector<HTMLElement>('#demo-container')?.setAttribute('data-bs-theme', isDarkModeEnabled ? 'dark' : 'light');
+```
+
+Dialogs appended to `body` do not inherit the route container's attribute, so set `data-bs-theme` on the dialog root as well when needed.
 
 > **Note** the `onRendered` is a new lifecycle callback of Composite Editor Modal that was added specifically for this Bootstrap use case
 

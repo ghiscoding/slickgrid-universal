@@ -88,4 +88,4 @@ If a custom function reads external application state, call `calculatedColumns.c
 
 Remote sorting and filtering must implement equivalent backend expressions; `valueGetter` is a client-side read hook.
 
-The current runnable reference is [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts). A Vue-specific example remains planned.
+See [Vue Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vue/src/components/Example60.vue) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.

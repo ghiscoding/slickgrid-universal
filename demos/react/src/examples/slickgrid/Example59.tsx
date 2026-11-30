@@ -2,7 +2,7 @@ import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-editor';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import '@slickgrid-universal/formula-editor/dist/styles/css/slick-formula-salesforce.css';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Aggregators,
   Editors,
@@ -21,50 +21,57 @@ import {
 } from 'slickgrid-react';
 import './Example59.scss';
 
-function createFormulaDemo() {
-  interface GroceryItem {
-    id: number;
-    name: string;
-    qty: number;
-    price: number;
-    taxable: boolean;
-    subTotal: number | string;
-    taxes: number | string;
-    total: number | string;
-    customSum?: number | string;
-  }
-  interface SavedFormulaDemoState {
-    gridState: GridState;
-    formulas: FormulaStoreSnapshot;
-    dataset: GroceryItem[];
-  }
-  const stateKey = 'example59-formula-state';
-  const restoreKey = 'example59-formula-restore';
-  const shouldRestore = sessionStorage.getItem(restoreKey) === '1';
-  sessionStorage.removeItem(restoreKey);
-  const savedText = shouldRestore ? sessionStorage.getItem(stateKey) : null;
-  const saved: SavedFormulaDemoState | undefined = savedText ? JSON.parse(savedText) : undefined;
-  let taxRate = 7.5;
-  let isDarkMode = false;
-  let isDataGrouped = false;
-  let editorMode = 'formula';
+interface GroceryItem {
+  id: number;
+  name: string;
+  qty: number;
+  price: number;
+  taxable: boolean;
+  subTotal: number | string;
+  taxes: number | string;
+  total: number | string;
+  customSum?: number | string;
+}
+interface SavedFormulaDemoState {
+  gridState: GridState;
+  formulas: FormulaStoreSnapshot;
+  dataset: GroceryItem[];
+}
 
-  let headerResetTimer: ReturnType<typeof setTimeout> | undefined;
-  let reactGrid: SlickgridReactInstance;
+const stateKey = 'example59-formula-state';
+const restoreKey = 'example59-formula-restore';
 
+const Example59: React.FC = () => {
+  const [taxRate, setTaxRate] = useState(7.5);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const isDataGrouped = useRef(false);
+  const editorMode = useRef('formula');
+  const [showFallback, setShowFallback] = useState(false);
+  const headerResetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reactGrid = useRef<SlickgridReactInstance | undefined>(undefined);
+  const fallbackGrid = useRef<SlickgridReactInstance | undefined>(undefined);
+  const [saved] = useState<SavedFormulaDemoState | undefined>(() => {
+    const shouldRestore = sessionStorage.getItem(restoreKey) === '1';
+    sessionStorage.removeItem(restoreKey);
+    const savedText = shouldRestore ? sessionStorage.getItem(stateKey) : null;
+    return savedText ? (JSON.parse(savedText) as SavedFormulaDemoState) : undefined;
+  });
   function customSum({ values }: FormulaCustomFunctionParams): number {
     return values.reduce<number>((total, value) => {
       const number = Number(value);
       return total + (Number.isFinite(number) ? number : 0);
     }, 0);
   }
-  const formulaService = new FormulaService({
-    customFunctions: { CUSTOMSUM: { func: customSum } },
-    excelCustomFunctions: [{ name: 'CUSTOMSUM', args: ['values'], body: 'SUM(values)' }],
-  });
-  const excelExportService = new ExcelExportService();
-  const textExportService = new TextExportService();
-  const fallbackFormulaService = new FormulaService();
+  const [formulaService] = useState(
+    () =>
+      new FormulaService({
+        customFunctions: { CUSTOMSUM: { func: customSum } },
+        excelCustomFunctions: [{ name: 'CUSTOMSUM', args: ['values'], body: 'SUM(values)' }],
+      })
+  );
+  const [excelExportService] = useState(() => new ExcelExportService());
+  const [textExportService] = useState(() => new TextExportService());
+  const [fallbackFormulaService] = useState(() => new FormulaService());
   const customEditableInputFormatter: Formatter = (_row, _cell, value, columnDef, _dataContext, grid: SlickGrid) => {
     const options = grid.getOptions();
     const editable =
@@ -79,7 +86,7 @@ function createFormulaDemo() {
     }
     return editable ? elm : value;
   };
-  const columns: Column<GroceryItem>[] = [
+  const [columns] = useState<Column<GroceryItem>[]>(() => [
     {
       id: 'sel',
       name: '#',
@@ -262,10 +269,11 @@ function createFormulaDemo() {
         width: 14,
       },
     },
-  ];
+  ]);
 
-  const gridOptions: GridOption = {
+  const [gridOptions, setGridOptions] = useState<GridOption>(() => ({
     autoAddCustomEditorFormatter: customEditableInputFormatter,
+    ...(saved ? { presets: saved.gridState } : {}),
     darkMode: isDarkMode,
     gridHeight: 470,
     gridWidth: 1080,
@@ -300,7 +308,7 @@ function createFormulaDemo() {
         sheet.setRowInstructions(0, { height: 40 });
 
         const customTitle = 'Grocery Shopping List (Formula Editor)';
-        const lastCellMerge = isDataGrouped ? 'I1' : 'H1';
+        const lastCellMerge = isDataGrouped.current ? 'I1' : 'H1';
         sheet.mergeCells('A1', lastCellMerge);
         sheet.data.push([{ value: customTitle, metadata: { style: excelFormat.id } }]);
       },
@@ -309,15 +317,15 @@ function createFormulaDemo() {
     selectionOptions: {
       selectionType: 'mixed',
     },
-  };
+  }));
   function excelGroupCellParser(totals: SlickGroupTotals, { columnDef, excelFormatId, dataRowIdx }: ExcelGroupValueParserArgs) {
     const colOffset = 0;
     const rowOffset = 3;
-    const priceIdx = reactGrid?.slickGrid?.getColumnIndex('price') || 0;
-    const qtyIdx = reactGrid?.slickGrid?.getColumnIndex('qty') || 0;
-    const taxesIdx = reactGrid?.slickGrid?.getColumnIndex('taxes') || 0;
-    const subTotalIdx = reactGrid?.slickGrid?.getColumnIndex('subTotal') || 0;
-    const totalIdx = reactGrid?.slickGrid?.getColumnIndex('total') || 0;
+    const priceIdx = reactGrid.current?.slickGrid?.getColumnIndex('price') || 0;
+    const qtyIdx = reactGrid.current?.slickGrid?.getColumnIndex('qty') || 0;
+    const taxesIdx = reactGrid.current?.slickGrid?.getColumnIndex('taxes') || 0;
+    const subTotalIdx = reactGrid.current?.slickGrid?.getColumnIndex('subTotal') || 0;
+    const totalIdx = reactGrid.current?.slickGrid?.getColumnIndex('total') || 0;
     const groupItemCount = totals?.group?.count || 0;
 
     const excelPriceCol = `${String.fromCharCode('A'.charCodeAt(0) + priceIdx - colOffset)}`;
@@ -380,22 +388,20 @@ function createFormulaDemo() {
     });
   }
 
-  const dataset: GroceryItem[] = saved?.dataset ?? createDataset();
-  if (saved) {
-    gridOptions.presets = saved.gridState;
-  }
+  const [dataset] = useState<GroceryItem[]>(() => saved?.dataset ?? createDataset());
 
-  const fallbackColumns: Column[] = [
+  const [fallbackColumns] = useState<Column[]>(() => [
     { id: 'value', name: 'Value', field: 'value', width: 150 },
     { id: 'total', name: 'Formula', field: 'total', width: 200, allowFormula: true },
-  ];
-  const fallbackDataset = [
+  ]);
+  const [fallbackDataset] = useState(() => [
     { id: 1, value: 2, total: '=SUM(A1:A3)' },
     { id: 2, value: 3, total: '' },
     { id: 3, value: 4, total: '' },
-  ];
-  const fallbackOptions: GridOption = {
+  ]);
+  const [fallbackOptions, setFallbackOptions] = useState<GridOption>(() => ({
     autoEdit: false,
+    darkMode: isDarkMode,
     editable: true,
     enableCellNavigation: true,
     enableFormulas: true,
@@ -403,15 +409,15 @@ function createFormulaDemo() {
     externalResources: [fallbackFormulaService],
     gridHeight: 180,
     gridWidth: 400,
-  };
+  }));
 
   function invalidateAll() {
-    reactGrid?.dataView?.refresh();
-    reactGrid?.slickGrid?.invalidate();
-    reactGrid?.slickGrid?.render();
+    reactGrid.current?.dataView?.refresh();
+    reactGrid.current?.slickGrid?.invalidate();
+    reactGrid.current?.slickGrid?.render();
   }
   function reactGridReady(instance: SlickgridReactInstance) {
-    reactGrid = instance;
+    reactGrid.current = instance;
     if (saved) {
       formulaService.setFormulaStoreSnapshot(saved.formulas);
     } else {
@@ -420,13 +426,14 @@ function createFormulaDemo() {
     invalidateAll();
   }
   function fallbackGridReady(instance: SlickgridReactInstance) {
+    fallbackGrid.current = instance;
     fallbackFormulaService.syncFormulasFromDataset();
     instance.slickGrid?.invalidate();
     instance.slickGrid?.render();
   }
   function beforeEdit(event: Event, args: { column?: Column<GroceryItem> }) {
-    clearTimeout(headerResetTimer);
-    if (args.column?.id === 'subTotal' && editorMode === 'readonly') {
+    clearTimeout(headerResetTimer.current);
+    if (args.column?.id === 'subTotal' && editorMode.current === 'readonly') {
       event.preventDefault();
       return;
     }
@@ -439,8 +446,8 @@ function createFormulaDemo() {
   }
   function beforeEditorDestroy() {
     formulaService.clearFormulaReferenceHighlights();
-    clearTimeout(headerResetTimer);
-    headerResetTimer = setTimeout(() => formulaService.disableExcelHeaderPrefix(), 0);
+    clearTimeout(headerResetTimer.current);
+    headerResetTimer.current = setTimeout(() => formulaService.disableExcelHeaderPrefix(), 0);
   }
   function cellChanged() {
     formulaService.clearFormulaReferenceHighlights();
@@ -448,7 +455,7 @@ function createFormulaDemo() {
     invalidateAll();
   }
   function cellClicked(args: { cell?: number }) {
-    const column = args.cell === undefined ? undefined : reactGrid?.slickGrid?.getColumns()[args.cell];
+    const column = args.cell === undefined ? undefined : reactGrid.current?.slickGrid?.getColumns()[args.cell];
     if (!column?.allowFormula) {
       formulaService.clearFormulaReferenceHighlights();
       formulaService.disableExcelHeaderPrefix();
@@ -456,12 +463,12 @@ function createFormulaDemo() {
   }
   function setSubTotalEditorMode() {
     const original = columns.find((column) => column.id === 'subTotal');
-    if (!original || !reactGrid?.slickGrid) {
+    if (!original || !reactGrid.current?.slickGrid) {
       return;
     }
-    const textEditor = editorMode === 'text' ? Editors.text : undefined;
-    reactGrid.slickGrid.setColumns(
-      reactGrid.slickGrid.getColumns().map((column) =>
+    const textEditor = editorMode.current === 'text' ? Editors.text : undefined;
+    reactGrid.current.slickGrid.setColumns(
+      reactGrid.current.slickGrid.getColumns().map((column) =>
         column.id === 'subTotal'
           ? {
               ...column,
@@ -476,7 +483,7 @@ function createFormulaDemo() {
     invalidateAll();
   }
   function loadDefaultFormulas() {
-    const items = (reactGrid?.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset;
+    const items = (reactGrid.current?.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset;
     items.forEach((item, index) => {
       const row = index + 1;
       item.subTotal = `=C${row}*D${row}`;
@@ -487,15 +494,15 @@ function createFormulaDemo() {
     formulaService.syncFormulasFromDataset();
   }
   function updateTaxRate() {
-    if (isDataGrouped) {
+    if (isDataGrouped.current) {
       groupByTaxable();
     }
     loadDefaultFormulas();
     invalidateAll();
   }
   function groupByTaxable() {
-    isDataGrouped = true;
-    reactGrid?.dataView?.setGrouping({
+    isDataGrouped.current = true;
+    reactGrid.current?.dataView?.setGrouping({
       getter: 'taxable',
       formatter: (group) =>
         `Taxable: <span class="mdi ${group.value ? 'mdi-check-box-outline' : 'mdi-checkbox-blank-outline'}"></span> <span>(${group.count} items)</span>`,
@@ -510,18 +517,21 @@ function createFormulaDemo() {
       aggregateCollapsed: false,
       lazyTotalsCalculation: false,
     } as Grouping);
-    reactGrid?.dataView?.refresh();
+    reactGrid.current?.dataView?.refresh();
   }
   function clearGrouping() {
-    isDataGrouped = false;
-    reactGrid?.dataView?.setGrouping([]);
+    isDataGrouped.current = false;
+    reactGrid.current?.dataView?.setGrouping([]);
     formulaService.disableExcelHeaderPrefix();
   }
   function saveGridAndFormulas() {
+    if (!reactGrid.current) {
+      return;
+    }
     const state: SavedFormulaDemoState = {
-      gridState: reactGrid.gridStateService.getCurrentGridState(true),
+      gridState: reactGrid.current.gridStateService.getCurrentGridState(true),
       formulas: formulaService.getFormulaStoreSnapshot(),
-      dataset: (reactGrid.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset,
+      dataset: (reactGrid.current.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset,
     };
     sessionStorage.setItem(stateKey, JSON.stringify(state));
   }
@@ -532,10 +542,14 @@ function createFormulaDemo() {
     }
   }
   function toggleDarkMode() {
-    isDarkMode = !isDarkMode;
-    document.body.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
-    document.querySelector('.panel-wm-content')?.classList.toggle('dark-mode', isDarkMode);
-    reactGrid?.slickGrid?.setOptions({ darkMode: isDarkMode });
+    const nextDarkMode = !isDarkMode;
+    setIsDarkMode(nextDarkMode);
+    document.body.setAttribute('data-theme', nextDarkMode ? 'dark' : 'light');
+    document.querySelector('.panel-wm-content')?.classList.toggle('dark-mode', nextDarkMode);
+    reactGrid.current?.slickGrid?.setOptions({ darkMode: nextDarkMode });
+    fallbackGrid.current?.slickGrid?.setOptions({ darkMode: nextDarkMode });
+    setGridOptions((options) => ({ ...options, darkMode: nextDarkMode }));
+    setFallbackOptions((options) => ({ ...options, darkMode: nextDarkMode }));
   }
   function exportCsv() {
     textExportService.exportToFile({
@@ -546,7 +560,10 @@ function createFormulaDemo() {
     });
   }
   async function exportPortable() {
-    const items = (reactGrid.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset;
+    if (!reactGrid.current) {
+      return;
+    }
+    const items = (reactGrid.current.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset;
     const backups = new Map<number, string>();
     for (const item of items) {
       const formula = formulaService.getFormula(item.id, 'customSum');
@@ -580,58 +597,25 @@ function createFormulaDemo() {
     formulaService.unregisterCustomFunction('CUSTOMSUM');
   }
 
-  function dispose() {
-    clearTimeout(headerResetTimer);
-    document.body.setAttribute('data-theme', 'light');
-    document.querySelector('.panel-wm-content')?.classList.remove('dark-mode');
+  useEffect(
+    () => () => {
+      clearTimeout(headerResetTimer.current);
+      document.body.setAttribute('data-theme', 'light');
+      document.querySelector('.panel-wm-content')?.classList.remove('dark-mode');
+    },
+    []
+  );
+  function setEditorMode(value: string) {
+    editorMode.current = value;
+    setSubTotalEditorMode();
   }
-  return {
-    columns,
-    gridOptions,
-    dataset,
-    fallbackColumns,
-    fallbackOptions,
-    fallbackDataset,
-    formulaService,
-    excelExportService,
-    reactGridReady,
-    fallbackGridReady,
-    beforeEdit,
-    beforeEditorDestroy,
-    cellChanged,
-    cellClicked,
-    loadDefaultFormulas,
-    updateTaxRate,
-    groupByTaxable,
-    clearGrouping,
-    saveGridAndFormulas,
-    restoreGridAndFormulas,
-    toggleDarkMode,
-    exportCsv,
-    exportPortable,
-    registerCustomSum,
-    removeCustomSum,
-    dispose,
-    setTaxRate: (value: number) => {
-      taxRate = value;
-    },
-    setEditorMode: (value: string) => {
-      editorMode = value;
-      setSubTotalEditorMode();
-    },
-  };
-}
-
-const Example59: React.FC = () => {
-  const [demo] = useState(createFormulaDemo);
-  const [showFallback, setShowFallback] = useState(false);
-  useEffect(() => () => demo.dispose(), [demo]);
   return (
     <div id="demo-container" className="container-fluid">
       <h2>
         Example 59: Formula Editor{' '}
-        <button className="btn btn-outline-secondary btn-sm" data-test="toggle-dark-mode" onClick={demo.toggleDarkMode}>
-          Toggle Light/Dark
+        <button className="btn btn-outline-secondary btn-sm btn-icon" data-test="toggle-dark-mode" onClick={toggleDarkMode}>
+          <span className="mdi mdi-theme-light-dark"></span>
+          <span>Toggle Light/Dark</span>
         </button>
       </h2>
       <p>Edit a formula cell to use reference picking, colored highlights, autocomplete and drag-fill.</p>
@@ -639,73 +623,70 @@ const Example59: React.FC = () => {
         <button
           className="btn btn-outline-secondary btn-sm me-1"
           data-test="export-excel-btn"
-          onClick={() => demo.excelExportService.exportToExcel()}
+          onClick={() => excelExportService.exportToExcel()}
         >
           Export to Excel
         </button>
         <button
           className="btn btn-outline-secondary btn-sm me-1"
           data-test="export-excel-hidden-btn"
-          onClick={() => demo.excelExportService.exportToExcel({ includeHidden: true })}
+          onClick={() => excelExportService.exportToExcel({ includeHidden: true })}
         >
           Export Including Hidden Columns
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="export-csv-btn" onClick={demo.exportCsv}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="export-csv-btn" onClick={exportCsv}>
           Export CSV Values
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="export-excel-portable-btn" onClick={demo.exportPortable}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="export-excel-portable-btn" onClick={exportPortable}>
           Export Portable Values
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="group-by-btn" onClick={demo.groupByTaxable}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="group-by-btn" onClick={groupByTaxable}>
           Group by Taxable
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="clear-grouping-btn" onClick={demo.clearGrouping}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="clear-grouping-btn" onClick={clearGrouping}>
           Clear grouping
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="reload-formulas-btn" onClick={demo.loadDefaultFormulas}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="reload-formulas-btn" onClick={loadDefaultFormulas}>
           Load Default Formulas
         </button>
         <button
           className="btn btn-outline-secondary btn-sm me-1"
           data-test="clear-formulas-btn"
-          onClick={() => demo.formulaService.clearFormulas()}
+          onClick={() => formulaService.clearFormulas()}
         >
           Clear Formula Store
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="register-customsum-btn" onClick={demo.registerCustomSum}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="register-customsum-btn" onClick={registerCustomSum}>
           Register CUSTOMSUM
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="remove-customsum-btn" onClick={demo.removeCustomSum}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="remove-customsum-btn" onClick={removeCustomSum}>
           Remove CUSTOMSUM
         </button>
-        <button className="btn btn-outline-secondary btn-sm me-1" data-test="save-formula-state-btn" onClick={demo.saveGridAndFormulas}>
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="save-formula-state-btn" onClick={saveGridAndFormulas}>
           Save Grid and Formulas
         </button>
-        <button
-          className="btn btn-outline-secondary btn-sm me-1"
-          data-test="restore-formula-state-btn"
-          onClick={demo.restoreGridAndFormulas}
-        >
+        <button className="btn btn-outline-secondary btn-sm me-1" data-test="restore-formula-state-btn" onClick={restoreGridAndFormulas}>
           Restore Grid and Formulas
         </button>
         <label>
           Tax Rate (%):{' '}
           <input
+            className="formula-demo-control"
             type="number"
             step="0.25"
             defaultValue={7.5}
             data-test="taxrate"
-            onChange={(event) => demo.setTaxRate(Number(event.target.value))}
+            onChange={(event) => setTaxRate(Number(event.target.value))}
           />
         </label>
-        <button className="btn btn-outline-secondary btn-sm" data-test="update-btn" onClick={demo.updateTaxRate}>
+        <button className="btn btn-outline-secondary btn-sm" data-test="update-btn" onClick={updateTaxRate}>
           Update
         </button>
       </div>
       <div className="mb-2">
         <label>
           Sub-Total editor:{' '}
-          <select defaultValue="formula" data-test="formula-editor-mode" onChange={(event) => demo.setEditorMode(event.target.value)}>
+          <select className="formula-demo-control" defaultValue="formula" data-test="formula-editor-mode" onChange={(event) => setEditorMode(event.target.value)}>
             <option value="formula">Formula editor</option>
             <option value="text">Text editor</option>
             <option value="readonly">Read-only</option>
@@ -715,14 +696,14 @@ const Example59: React.FC = () => {
       <div className="grid59">
         <SlickgridReact
           gridId="grid59"
-          columns={demo.columns}
-          options={demo.gridOptions}
-          dataset={demo.dataset}
-          onReactGridCreated={(event) => demo.reactGridReady(event.detail)}
-          onBeforeEditCell={(event) => demo.beforeEdit(event.detail.eventData, event.detail.args)}
-          onBeforeCellEditorDestroy={demo.beforeEditorDestroy}
-          onCellChange={demo.cellChanged}
-          onClick={(event) => demo.cellClicked(event.detail.args)}
+          columns={columns}
+          options={gridOptions}
+          dataset={dataset}
+          onReactGridCreated={(event) => reactGridReady(event.detail)}
+          onBeforeEditCell={(event) => beforeEdit(event.detail.eventData, event.detail.args)}
+          onBeforeCellEditorDestroy={beforeEditorDestroy}
+          onCellChange={cellChanged}
+          onClick={(event) => cellClicked(event.detail.args)}
         />
       </div>
       <section className="mt-4">
@@ -733,10 +714,10 @@ const Example59: React.FC = () => {
           {showFallback && (
             <SlickgridReact
               gridId="formula-fallback"
-              columns={demo.fallbackColumns}
-              options={demo.fallbackOptions}
-              dataset={demo.fallbackDataset}
-              onReactGridCreated={(event) => demo.fallbackGridReady(event.detail)}
+              columns={fallbackColumns}
+              options={fallbackOptions}
+              dataset={fallbackDataset}
+              onReactGridCreated={(event) => fallbackGridReady(event.detail)}
             />
           )}
         </div>

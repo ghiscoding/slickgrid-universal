@@ -41,3 +41,17 @@ body[data-theme='dark'] .grid48,
   --slick-cell-selected-color: #2c2c2c;
   --slick-cell-selected-editable-color: #333333;
 }
+
+body[data-theme='dark'] .formula-demo-control,
+.dark-mode .formula-demo-control {
+  color-scheme: dark;
+  color: #f3f4f6;
+  background-color: #333333;
+  border-color: #6b7280;
+}
+
+body[data-theme='dark'] .formula-demo-control option,
+.dark-mode .formula-demo-control option {
+  color: #f3f4f6;
+  background-color: #333333;
+}

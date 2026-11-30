@@ -106,6 +106,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _wrappedColumnMenus: Map<Column, HeaderMenu> = new Map();
   protected _originalColumnOptions: Map<Column, CalculatedColumnOptions> = new Map();
   protected _calculatedColumns: Map<string | number, CalculatedColumn> = new Map();
+  protected _runtimeCalculatedColumns: Map<string | number, CalculatedColumn> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
   protected _sharedService?: SharedResourceRegistry;
   protected _getValue!: CalculatedColumnValueExtractor;
@@ -156,6 +157,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
           columns.splice(columns.indexOf(existing), 1, restored);
         } else {
           columns.push(restored);
+          this._runtimeCalculatedColumns.set(restored.id, restored);
         }
         byId.set(String(saved.id), restored);
       }
@@ -263,7 +265,18 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     options.dataItemColumnValueExtractor = this._extractValue;
 
     this.prepareColumns(columns);
-    this._eventHandler.subscribe(grid.onBeforeSetColumns, (_event, { newColumns }) => this.prepareColumns(newColumns));
+    this._eventHandler.subscribe(grid.onBeforeSetColumns, (_event, { newColumns }) => {
+      const columns = newColumns as CalculatedColumn[];
+      for (const [columnId, runtimeColumn] of this._runtimeCalculatedColumns) {
+        const index = columns.findIndex(({ id }) => id === columnId);
+        if (index < 0) {
+          columns.push(runtimeColumn);
+        } else {
+          columns[index] = runtimeColumn;
+        }
+      }
+      this.prepareColumns(columns);
+    });
     if (grid.hasDataView()) {
       const dataView = grid.getData<SlickDataView>();
       if (dataView.onRowsChanged) {
@@ -346,6 +359,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   dispose(): void {
     this._pendingGroupRefresh = undefined;
     this._calculatedColumns.clear();
+    this._runtimeCalculatedColumns.clear();
     this._getValue?.clearCache();
     this._eventHandler.unsubscribeAll();
     this.restoreColumnOptions();
@@ -768,25 +782,29 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       const updatedColumns = [...columns];
       const sourceColumnIndex =
         this._insertAfterColumnId === undefined ? -1 : columns.findIndex(({ id: columnId }) => columnId === this._insertAfterColumnId);
-      updatedColumns.splice(sourceColumnIndex >= 0 ? sourceColumnIndex + 1 : updatedColumns.length, 0, { id, field: id, ...updates });
+      const createdColumn = { id, field: id, ...updates };
+      this._runtimeCalculatedColumns.set(id, createdColumn);
+      updatedColumns.splice(sourceColumnIndex >= 0 ? sourceColumnIndex + 1 : updatedColumns.length, 0, createdColumn);
       this.updateColumns(grid, updatedColumns);
     } else {
-      this.updateColumns(
-        grid,
-        columns.map((column) => {
-          if (column.id !== this._editingColumnId) {
-            return column;
-          }
-          const formatter = column.formatter && !generatedFormatters.has(column.formatter) ? column.formatter : updates.formatter;
-          return {
-            ...column,
-            ...this._originalColumnOptions.get(column),
-            ...updates,
-            formatter,
-            ...(name !== getColumnLabel(column) ? { nameKey: undefined, columnPickerLabel: undefined } : {}),
-          };
-        })
-      );
+      const updatedColumns = columns.map((column) => {
+        if (column.id !== this._editingColumnId) {
+          return column;
+        }
+        const formatter = column.formatter && !generatedFormatters.has(column.formatter) ? column.formatter : updates.formatter;
+        return {
+          ...column,
+          ...this._originalColumnOptions.get(column),
+          ...updates,
+          formatter,
+          ...(name !== getColumnLabel(column) ? { nameKey: undefined, columnPickerLabel: undefined } : {}),
+        };
+      });
+      const updatedRuntimeColumn = updatedColumns.find(({ id }) => id === this._editingColumnId);
+      if (updatedRuntimeColumn && this._runtimeCalculatedColumns.has(this._editingColumnId)) {
+        this._runtimeCalculatedColumns.set(this._editingColumnId, updatedRuntimeColumn);
+      }
+      this.updateColumns(grid, updatedColumns);
     }
     this._dialog?.close();
   }
@@ -1078,6 +1096,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       if (shouldCancel) {
         return;
       }
+      this._runtimeCalculatedColumns.delete(columnId);
       this.updateColumns(
         grid,
         columns.filter((entry) => entry.id !== columnId)

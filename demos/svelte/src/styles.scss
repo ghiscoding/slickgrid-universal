@@ -7,6 +7,7 @@
 @use '@slickgrid-universal/row-detail-plugin/dist/styles/sass/slick-row-detail.scss';
 @use '@slickgrid-universal/composite-editor-component/dist/styles/sass/slick-composite-editor.scss';
 @use '@slickgrid-universal/custom-tooltip-plugin/dist/styles/sass/slick-custom-tooltip.scss';
+@use '@slickgrid-universal/calculated-columns/dist/styles/sass/slick-calculated-columns.scss';
 
 $navbar-height: 56px;
 $side-menu-width: 250px;
@@ -35,6 +36,36 @@ $side-menu-width: 250px;
   padding: 10px 15px;
   border-radius: 0;
 }
+
+.calculated-columns-controls {
+  display: flex;
+  align-items: center;
+  column-gap: 50px;
+}
+
+.calculated-columns-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calculated-columns-tax-rate-controls label {
+  margin: 0;
+}
+
+.calculated-columns-total-value {
+  font-weight: 700;
+}
+
+.calculated-columns-total-value--high {
+  color: var(--color-alt-warning, #d97706);
+}
+
+@media (max-width: 700px) {
+  .calculated-columns-controls {
+    flex-wrap: wrap;
+  }
+}
 .panel-wm-left {
   position: fixed;
   z-index: 400;
@@ -49,6 +80,16 @@ $side-menu-width: 250px;
 .panel-wm-content {
   margin-left: $side-menu-width;
   padding: 0 1rem;
+  min-height: calc(100vh - $navbar-height);
+  background-color: #fff;
+}
+.panel-wm-content.dark-mode {
+  background-color: #212529;
+  color: #dddddd;
+
+  .btn-outline-secondary {
+    color: #dfdfdf;
+  }
 }
 #demo-container {
   padding-top: 1rem;

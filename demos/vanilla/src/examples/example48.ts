@@ -464,6 +464,7 @@ export default class Example48 {
     this.toggleBodyBackground();
     this.sgb.options = { ...this.sgb.options, darkMode: this._darkMode };
     this.sgb.slickGrid?.setOptions({ darkMode: this._darkMode });
+    this.fallbackGrid?.slickGrid?.setOptions({ darkMode: this._darkMode });
   }
 
   toggleBodyBackground() {
@@ -501,6 +502,7 @@ export default class Example48 {
       {
         ...ExampleGridOptions,
         autoEdit: false,
+        darkMode: this._darkMode,
         editable: true,
         enableCellNavigation: true,
         enableFormulas: true,

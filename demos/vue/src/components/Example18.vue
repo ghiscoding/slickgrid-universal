@@ -465,7 +465,7 @@ function vueGridReady(grid: SlickgridVueInstance) {
     </button>
     <button class="btn btn-outline-secondary btn-sm btn-icon ms-1" data-test="toggle-dark-mode" @click="toggleDarkMode()">
       <span class="mdi mdi-theme-light-dark"></span>
-      <span>Toggle Dark Mode</span>
+      <span>Toggle Light/Dark</span>
     </button>
   </h2>
 

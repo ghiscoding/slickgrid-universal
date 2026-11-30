@@ -31,7 +31,7 @@ const currencyFormatter: Formatter<OrderRow> = (_row, _cell, value) => (typeof v
 const currencyExcelExportOptions = { style: { format: '$#,##0.00;[Red]($#,##0.00)' } };
 const orderCategories = ['Bakery', 'Beverages', 'Condiments', 'Dairy', 'Equipment', 'Pantry', 'Produce', 'Seafood'];
 const categoryFilterCollection = orderCategories.map((category) => ({ value: category, label: category }));
-const gridStateStorageKey = 'slickgrid-universal-example49-grid-state';
+const gridStateStorageKey = 'slickgrid-universal-calculated-columns-grid-state';
 
 export default class Example49 {
   private gridBundle?: SlickVanillaGridBundle;
@@ -136,16 +136,16 @@ export default class Example49 {
         groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
         formatter: (_row, _cell, value) => {
           const formattedValue = document.createElement('span');
-          formattedValue.className = 'example49-total-amount-value';
+          formattedValue.className = 'calculated-columns-total-value';
           if (typeof value === 'number' && value > 200) {
-            formattedValue.classList.add('example49-total-amount-value--high');
+            formattedValue.classList.add('calculated-columns-total-value--high');
           }
           formattedValue.textContent = typeof value === 'number' ? currency.format(value) : String(value ?? '');
           return formattedValue;
         },
         calculatedHeaderRenderer: ({ column }) => {
           const label = document.createElement('span');
-          label.className = 'example49-total-amount-title';
+          label.className = 'calculated-columns-total-title';
           label.style.color = 'MediumSeaGreen';
           label.textContent = typeof column.name === 'string' ? column.name : (column.name?.textContent ?? String(column.id));
           return label;

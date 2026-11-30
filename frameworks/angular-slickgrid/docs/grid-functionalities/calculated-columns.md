@@ -95,4 +95,4 @@ Calculated values support client-side sorting, filtering, grouping, clipboard co
 
 Grid State saves calculated definitions under `presets.extensions` and restores them through the registered plugin. Keep column IDs stable. Remote sorting and filtering are not calculated client-side; the backend must implement the same expression.
 
-The current runnable reference is [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts). Framework-specific demos remain planned.
+See [Angular Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example60.component.ts) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.
