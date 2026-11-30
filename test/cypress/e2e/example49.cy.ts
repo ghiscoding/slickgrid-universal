@@ -51,7 +51,7 @@ describe('Example 49 - Calculated Columns', () => {
         cy.get('[data-test="update-tax-rate-btn"]').click();
       }
     });
-    cy.window().then((window) => window.sessionStorage.removeItem(gridStateStorageKey));
+    cy.clearAllSessionStorage();
   });
 
   describe('declared calculated columns', () => {
@@ -675,10 +675,9 @@ describe('Example 49 - Calculated Columns', () => {
       cy.get(type).select('currency');
       save();
       cy.get(dialog).should('not.be.visible');
-      cy.get(`${grid} .slick-calculated-column-header`)
-        .should(($headers) => {
-          expect($headers.last().find('.slick-column-name').text().trim()).to.equal('Saved Estimate');
-        });
+      cy.get(`${grid} .slick-calculated-column-header`).should(($headers) => {
+        expect($headers.last().find('.slick-column-name').text().trim()).to.equal('Saved Estimate');
+      });
 
       openMenu('category');
       cy.get('.slick-header-menu:visible [data-command="hide-column"]').click();
@@ -688,27 +687,17 @@ describe('Example 49 - Calculated Columns', () => {
       cy.reload();
       cy.get(`${grid} .slick-header-column`).should(($headers) => {
         expect($headers).to.have.length(9);
-        expect($headers.toArray().slice(0, 8).map((element) => element.dataset.id)).to.deep.equal([
-          'orderId',
-          'productName',
-          'quantity',
-          'unitPrice',
-          'grossAmount',
-          'taxAmount',
-          'totalAmount',
-          'budgetStatus',
-        ]);
+        expect(
+          $headers
+            .toArray()
+            .slice(0, 8)
+            .map((element) => element.dataset.id)
+        ).to.deep.equal(['orderId', 'productName', 'quantity', 'unitPrice', 'grossAmount', 'taxAmount', 'totalAmount', 'budgetStatus']);
         expect($headers.last().find('.slick-column-name').text().trim()).to.equal('Saved Estimate');
       });
       header('category').should('not.exist');
       cell(0, 8).should('have.text', '$255.02');
       cell(1, 8).should('have.text', '$115.23');
-
-      cy.window().then((window) => {
-        const bundle = (window as any).Example49.gridBundle;
-        const allColumnIds = bundle.slickGrid.getColumns().map((column: { id: string }) => column.id);
-        bundle.gridService.showColumnByIds(allColumnIds, { autoResizeColumns: false, triggerEvent: false });
-      });
     });
   });
 });
