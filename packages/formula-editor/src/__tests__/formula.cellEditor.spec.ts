@@ -4,6 +4,52 @@ import { findFormulaReferenceTokens, FORMULA_REFERENCE_HIGHLIGHT_STYLE_KEY } fro
 import { FormulaCellEditor } from '../formula.cellEditor.js';
 
 describe('FormulaCellEditor', () => {
+  it('preserves the caret while editing plain-text values', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const editor = new FormulaCellEditor({
+      column: { field: 'total' },
+      container,
+      item: { total: '1' },
+      grid: { getContainerNode: () => container, getColumns: () => [], getDataLength: () => 0 },
+    } as any);
+    editor.loadValue({ total: '1' });
+    const input = (editor as any)._editorElm as HTMLElement;
+    input.textContent = '10';
+    (editor as any).restoreCaretOffset(2);
+
+    (editor as any).handleInput();
+
+    expect(editor.serializeValue()).toBe('10');
+    expect((editor as any).getCaretOffset()).toBe(2);
+    editor.destroy();
+    container.remove();
+  });
+
+  it('removes stale formula-token markup when input becomes plain text', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const editor = new FormulaCellEditor({
+      column: { field: 'total' },
+      container,
+      item: { total: '=A1' },
+      grid: { getContainerNode: () => container, getColumns: () => [{ id: 'a' }], getDataLength: () => 1 },
+    } as any);
+    editor.loadValue({ total: '=A1' });
+    const input = (editor as any)._editorElm as HTMLElement;
+    expect(input.querySelector('.formula-token')).not.toBeNull();
+    input.firstChild?.remove();
+    expect(input.textContent).toBe('A1');
+    (editor as any).restoreCaretOffset(2);
+
+    (editor as any).handleInput();
+
+    expect(editor.serializeValue()).toBe('A1');
+    expect(input.querySelector('.formula-token')).toBeNull();
+    editor.destroy();
+    container.remove();
+  });
+
   it('preserves composition and provides formula-local undo and redo', () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
