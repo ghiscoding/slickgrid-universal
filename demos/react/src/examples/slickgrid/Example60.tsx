@@ -58,11 +58,10 @@ const gridStateStorageKey = 'slickgrid-universal-calculated-columns-grid-state';
 function Example60() {
   const [calculatedColumnsPlugin] = useState(() => new CalculatedColumnsPlugin());
   const [excelExportService] = useState(() => new ExcelExportService());
-  const [taxRate, setTaxRate] = useState(15);
+  const [taxRate, setTaxRate] = useState('15');
   const [isDarkMode, setIsDarkMode] = useState(false);
   const reactGrid = useRef<SlickgridReactInstance | undefined>(undefined);
-  const taxRateRef = useRef(taxRate);
-  taxRateRef.current = taxRate;
+  const taxRateRef = useRef(15);
   const [formulaService] = useState(() => new FormulaService({ customFunctions: { TAX_RATE: () => taxRateRef.current / 100 } }));
   const [columns, setColumns] = useState<OrderColumn[]>([
     { id: 'orderId', name: 'Order ID', field: 'orderId', type: 'number', width: 100, filterable: true },
@@ -210,6 +209,7 @@ function Example60() {
     reactGrid.current?.dataView?.setGrouping([]);
   }
   function updateTaxRate() {
+    taxRateRef.current = Number(taxRate);
     calculatedColumnsPlugin.clearCache();
     reactGrid.current?.dataView?.refresh();
     reactGrid.current?.slickGrid?.invalidate();
@@ -237,7 +237,9 @@ function Example60() {
     const nextDarkMode = !isDarkMode;
     setIsDarkMode(nextDarkMode);
     toggleBodyBackground(nextDarkMode);
-    reactGrid.current?.slickGrid?.setOptions({ darkMode: nextDarkMode });
+    const grid = reactGrid.current?.slickGrid;
+    grid?.setOptions({ darkMode: nextDarkMode });
+    grid?.getContainerNode()?.classList.toggle('slick-dark-mode', nextDarkMode);
     setGridOptions((options) => ({ ...options, darkMode: nextDarkMode }));
   }
   function toggleBodyBackground(darkMode: boolean) {
@@ -299,7 +301,7 @@ function Example60() {
               step="0.25"
               value={taxRate}
               data-test="tax-rate-input"
-              onChange={(event) => setTaxRate(Number(event.target.value))}
+              onChange={(event) => setTaxRate(event.target.value)}
             />
           </label>
           <button className="btn btn-outline-secondary btn-sm" data-test="update-tax-rate-btn" onClick={updateTaxRate}>

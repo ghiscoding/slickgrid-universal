@@ -844,7 +844,11 @@ export class FormulaCellEditor implements Editor {
   protected renderTokens(): void {
     const raw = this.getPlainTextValue();
     if (!raw.startsWith('=')) {
-      this._editorElm.textContent = raw;
+      // Plain text has no formula tokens to render. Avoid replacing the content on every input
+      // event because resetting contentEditable text can move the caret and drop typed characters.
+      if (this._editorElm.textContent !== raw || this._editorElm.querySelector('.formula-token')) {
+        this._editorElm.textContent = raw;
+      }
       return;
     }
 

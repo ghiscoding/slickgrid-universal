@@ -34,7 +34,7 @@
           step="0.25"
           [value]="taxRate"
           data-test="tax-rate-input"
-          (input)="setTaxRate(+$any($event.target).value)"
+          (change)="setTaxRate(+$any($event.target).value)"
       /></label>
       <button class="btn btn-outline-secondary btn-sm" data-test="update-tax-rate-btn" (click)="updateTaxRate()">Update Tax Rate</button>
     </div>

@@ -242,7 +242,9 @@
   function toggleDarkMode() {
     isDarkMode = !isDarkMode;
     toggleBodyBackground();
-    svelteGrid?.slickGrid?.setOptions({ darkMode: isDarkMode });
+    const grid = svelteGrid?.slickGrid;
+    grid?.setOptions({ darkMode: isDarkMode });
+    grid?.getContainerNode()?.classList.toggle('slick-dark-mode', isDarkMode);
     gridOptions = { ...gridOptions, darkMode: isDarkMode };
   }
   function toggleBodyBackground() {

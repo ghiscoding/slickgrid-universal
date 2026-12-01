@@ -276,7 +276,9 @@ export default class Example49 {
     }
     if (this.gridBundle) {
       this.gridBundle.options = { ...this.gridBundle.options, darkMode: this._darkMode };
-      this.gridBundle.slickGrid?.setOptions({ darkMode: this._darkMode });
+      const grid = this.gridBundle.slickGrid;
+      grid?.setOptions({ darkMode: this._darkMode });
+      grid?.getContainerNode()?.classList.toggle('slick-dark-mode', this._darkMode);
     }
   }
 }

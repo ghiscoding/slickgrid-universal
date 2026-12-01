@@ -240,7 +240,9 @@ export class Example60Component {
   toggleDarkMode() {
     this.isDarkMode = !this.isDarkMode;
     this.toggleBodyBackground();
-    this.angularGrid?.slickGrid?.setOptions({ darkMode: this.isDarkMode });
+    const grid = this.angularGrid?.slickGrid;
+    grid?.setOptions({ darkMode: this.isDarkMode });
+    grid?.getContainerNode()?.classList.toggle('slick-dark-mode', this.isDarkMode);
     this.gridOptions.darkMode = this.isDarkMode;
   }
   private toggleBodyBackground() {

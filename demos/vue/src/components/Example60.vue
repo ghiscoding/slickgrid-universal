@@ -237,7 +237,9 @@ function saveGridState() {
 function toggleDarkMode() {
   isDarkMode.value = !isDarkMode.value;
   toggleBodyBackground();
-  vueGrid?.slickGrid?.setOptions({ darkMode: isDarkMode.value });
+  const grid = vueGrid?.slickGrid;
+  grid?.setOptions({ darkMode: isDarkMode.value });
+  grid?.getContainerNode()?.classList.toggle('slick-dark-mode', isDarkMode.value);
   gridOptions.darkMode = isDarkMode.value;
 }
 function toggleBodyBackground() {

@@ -597,7 +597,7 @@
         step="0.25"
         value={taxRate}
         data-test="taxrate"
-        oninput={(event) => setTaxRate(Number(event.currentTarget.value))}
+        onchange={(event) => setTaxRate(Number(event.currentTarget.value))}
       />
     </label>
     <button class="btn btn-outline-secondary btn-sm" data-test="update-btn" onclick={updateTaxRate}>Update</button>
