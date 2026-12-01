@@ -1,12 +1,15 @@
 /** Formula plugin styling; load after the SlickGrid theme to reuse its configured Sass variables. */
+@forward './slick-formula-variables';
 @use 'sass:meta';
 @use 'sass:map';
 @use '@slickgrid-universal/common/dist/styles/sass/variables' as v;
+@use './slick-formula-variables' as fv;
 
 $editor-properties:
   border, border-radius, background, color, padding-bottom, padding-left, padding-right, padding-top, margin-left, margin-bottom,
   margin-right, margin-top;
 $variables: meta.module-variables('v');
+$formula-variables: meta.module-variables('fv');
 
 .slick-cell .formula-editor-input {
   @each $property in $editor-properties {
@@ -44,9 +47,9 @@ $variables: meta.module-variables('v');
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  background: var(--slick-excel-col-prefix-bg-color, #{v.$slick-excel-col-prefix-bg-color});
-  color: var(--slick-excel-col-prefix-color, #{v.$slick-excel-col-prefix-color});
-  border: 1px solid var(--slick-excel-col-prefix-border-color, #{v.$slick-excel-col-prefix-border-color});
+  background: var(--slick-excel-col-prefix-bg-color, #{fv.$slick-excel-col-prefix-bg-color});
+  color: var(--slick-excel-col-prefix-color, #{fv.$slick-excel-col-prefix-color});
+  border: 1px solid var(--slick-excel-col-prefix-border-color, #{fv.$slick-excel-col-prefix-border-color});
   vertical-align: middle;
 }
 
@@ -64,7 +67,7 @@ $variables: meta.module-variables('v');
 // Ten reference color slots reuse six palette colors (slots 7-10 share colors 1-4).
 @mixin formula-palette($suffix: '') {
   @for $index from 1 through 6 {
-    $color: map.get($variables, 'slick-formula-token-#{$index}#{$suffix}-color');
+    $color: map.get($formula-variables, 'slick-formula-token-#{$index}#{$suffix}-color');
     $tokens: '.formula-token-color-#{$index}';
     $cells: '.formula-cell-color-#{$index}';
     @if $index <= 4 {
@@ -76,7 +79,7 @@ $variables: meta.module-variables('v');
     }
     #{$cells} {
       --formula-reference-color: #{$color};
-      background-color: map.get($variables, 'slick-formula-token-#{$index}#{$suffix}-background-color') !important;
+      background-color: map.get($formula-variables, 'slick-formula-token-#{$index}#{$suffix}-background-color') !important;
       box-shadow: inset 0 0 0 2px $color !important;
     }
   }
@@ -114,9 +117,9 @@ $variables: meta.module-variables('v');
 
 .slick-dark-mode {
   .excel-col-prefix {
-    background: var(--slick-excel-col-prefix-bg-color, #{v.$slick-excel-col-prefix-dark-bg-color});
-    color: var(--slick-excel-col-prefix-color, #{v.$slick-excel-col-prefix-dark-color});
-    border-color: var(--slick-excel-col-prefix-border-color, #{v.$slick-excel-col-prefix-dark-border-color});
+    background: var(--slick-excel-col-prefix-bg-color, #{fv.$slick-excel-col-prefix-dark-bg-color});
+    color: var(--slick-excel-col-prefix-color, #{fv.$slick-excel-col-prefix-dark-color});
+    border-color: var(--slick-excel-col-prefix-border-color, #{fv.$slick-excel-col-prefix-dark-border-color});
   }
 
   @include formula-palette('-dark');

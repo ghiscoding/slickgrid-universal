@@ -199,7 +199,7 @@ The shared engine adds 333 gzip bytes to the editor-only build across PR tips. A
 - [x] **R14 (small, low-risk hot-path reduction)** Skip lazy-function map allocation when an expression has no eligible lazy IF calls. For lazy IF calls, register callbacks directly into one copy of the custom-function map. Reuse the parser empty references map. Exact source bundle comparison saves 20 minified bytes and 5 gzip bytes. A Node 24 benchmark over 100,000 rows showed arithmetic at 294.9 ms before and 292.4 ms after, and IF at 520.4 ms before and 476.5 ms after, using the median of seven warmed runs. The three focused specs pass 163 tests.
 - [x] **R15 (bundle isolation)** Added the `@slickgrid-universal/calculated-columns/value-extractor` package subpath for the standalone evaluator and documented it. Node self-reference import and evaluation passed. In an esbuild consumer comparison, importing the extractor from the package root retained Common and Binding imports and measured 18,146 minified bytes / 6,954 gzip bytes. The subpath omitted both imports and measured 17,947 minified bytes / 6,840 gzip bytes.
 - [x] **R16 (Formula Editor, wide grids)** Formula Editor now builds the column ID list only when a formula contains stable `REF(COLUMN(...))` syntax outside quoted text. A FormulaService regression verifies ordinary and quoted text formulas skip enumeration while stable references still resolve after a simple formula. On a 5,000-column grid, 5,000 direct formula evaluations took 302.0 ms with the prior column scan and 26.8 ms with the change. The Formula Editor source bundle changed from 78,884 to 79,031 minified bytes and from 23,826 to 23,762 gzip bytes. Its focused spec passes 123 tests.
-- [x] **R17 (calculated sort)** Benchmarked the actual SortService comparator over 10,000 deterministic rows (median of five warmed runs), comparing live valueGetter calls with precomputed per-row keys while checking identical row order. Arithmetic sort improved from 112.4 ms to 62.9 ms; IF with a secondary tie-break improved from 140.1 ms to 98.1 ms; custom comparer from 115.1 ms to 62.0 ms; and sparse ties from 130.2 ms to 74.2 ms. Added a sort-pass-scoped WeakMap cache keyed by row and column; this evaluates each valueGetter once per row during a synchronous local sort, including multi-column and tree sorting, then clears/restores the cache in `finally`. Added regression coverage for multi-column order, one getter call per row and cleanup. Focused SortService tests pass (77); changed source line and statement coverage is 100%. The cache scope ends before tree DataView updates and row count notifications. The tree sort regression checks that the cache is already clear when DataView receives the sorted rows. With the narrower cache scope, an isolated esbuild bundle of SortService grew by 409 minified bytes / 117 gzip bytes over the pre-R17 baseline.
+- [x] **R17 (calculated sort) — reverted 2026-12-01.** A sort-pass `WeakMap` cache in `SortService` evaluated each `valueGetter` once per row, improving a 10k-row arithmetic sort from 112.4 ms to 62.9 ms. The 2026-12-01 audit removed it, because it added 395 minified / 120 gzip bytes to `common` for every user while only helping optional Calculated Columns sorts, which the plugin memo cache already accelerates. SortService again reads `valueGetter` inline.
 
 Fix pass 2026-11-30: implemented R11–R17 with regression coverage or package-entry smoke validation. Focused specs pass 163 tests for R11–R14, 123 Formula Editor tests for R16 and 77 SortService tests for R17. All listed findings are complete.
 
@@ -215,3 +215,33 @@ Reviewed Formula Editor #2716 at `6daf7303e` and Calculated Columns #2963 at `e9
 - [x] **R21 (P3, Calculated Columns)** Reuse the selected source extractor for ordinary columns and calculated dependencies, wrapping it for row-ID lookup only when Formula Editor is present. Regression coverage checks custom extractors, provider integration, missing IDs and standalone row-ID access. The plugin spec passes 39 tests with 100% statement and line coverage; TypeScript, lint and Prettier pass. For 20,000 rows with two calculated reads each, the median of nine warmed Node runs was 63.8 ms before and 63.0 ms after. The minified plugin bundle grew by 1 byte and 15 gzip bytes using the final audit settings.
 
 Final audit source bundle measurements with esbuild 0.28.2, minified ESM, Common and Binding external, CSS excluded: Formula Editor first PR 77,411 bytes / 23,498 gzip; Formula Editor stacked PR 78,524 / 23,893; Calculated Columns plugin 44,825 / 14,217; standalone extractor 17,966 / 6,849. These measurements use the same settings for all entries.
+
+### Shared-package footprint audit · 2026-12-01
+
+Goal: keep both optional features from affecting production size for users who do not install them. Measured with esbuild 0.28.2, minified ESM, all bare imports external, gzip optimal.
+
+| `common` entry | Minified | Gzip |
+| --- | ---: | ---: |
+| master | 697,725 | 170,908 |
+| Before this audit (PR #2963 tip) | 698,696 | 171,223 |
+| After this audit | 698,269 | 171,098 |
+
+- [x] **S1** Reverted R17's sort-pass cache in `SortService`, saving 395 minified / 120 gzip bytes. All 76 SortService tests pass with 100% statement and line coverage.
+- [x] **S2** Restored `export type * from './interfaces/index.js'` in `common/src/index.ts`. Since the interface index is type-only, this avoids emitting an empty runtime module.
+- [x] **S3** Removed the leftover `box-sizing: border-box` from the `input.editor-text` rule in `common` `slick-editors.scss`. It changed every text editor's sizing, while `slick-formula.scss` already sets it for `.formula-editor-input`.
+- [x] **S4** Moved the Formula Editor Sass variables from `common/_variables.scss` to `formula-editor/src/styles/_slick-formula-variables.scss`, which is forwarded by `slick-formula.scss` and configurable with `@use ... with (...)`. Dropped 36 unused variables (`ref-cell-*` and tokens 7–10). Compiled CSS is byte-identical for all themes, and `_variables.scss` matches master.
+- [x] **D9 (DRY)** Added `isFormulaPositionInString()` to `formula-engine`, replacing the duplicated quoted-text caret checks in the Formula Editor cell editor and the Calculated Columns dialog. The doubled-quote case (`"a""b"` with the caret between the quotes) is now treated as inside the string by both.
+- [x] **D10 (DRY)** `rewriteExcelHelperCounta()` reuses `parseFormulaFunctionArguments()` instead of its own argument scanner.
+
+Optional bundles with Common and Binding external and the engine resolved to source: Formula Editor went from 78,532 / 23,924 to 78,264 / 23,832 bytes (minified / gzip); Calculated Columns from 44,628 / 14,142 to 44,570 / 14,114; Formula Engine from 15,751 / 5,927 to 15,897 / 5,985.
+
+The remaining `common` changes are generic and additive: `Column.valueGetter` reads in filter, sort, copy, export and the DataView cache planner; the `GridState.extensions` hook; the `ExcelExportCellProvider` types; and the `enableFormulas` plugin flag mapping. Together, both PRs add 544 minified / 190 gzip bytes to `common`. `excel-export` adds 954 / 285 for its generic cell-provider hooks.
+
+Validation: 100 focused Formula Engine, Formula Range, cell editor and Calculated Columns plugin tests pass, with 100% statement and line coverage for the changed plugin, editor and range files; 76 SortService tests pass with 100% statement and line coverage. TypeScript passes for `common`, `formula-engine`, `formula-editor` and `calculated-columns`; OXLint and Prettier pass on changed files.
+
+### Package manifest audit · 2026-12-01
+
+- [x] All three new package manifests contain the standard `name`, `version`, `description`, ESM entry points, conditional exports, `types`, public publish config, publish files, scripts, MIT license, author/homepage/repository/bugs metadata, and the expected workspace dependencies.
+- [x] Formula Editor and Calculated Columns retain `browserslist` and Sass build dependencies because they publish compiled styles. Formula Engine no longer carries that unrelated styles-only field.
+- [x] All three package versions now match the repository's current `11.1.0` release line.
+- [x] Formula Editor's `tsconfig.json` now references `binding`, matching its runtime dependency.

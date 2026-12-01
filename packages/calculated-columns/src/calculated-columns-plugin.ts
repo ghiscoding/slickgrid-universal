@@ -19,6 +19,7 @@ import {
   evaluateFormulaWithParser,
   FORMULA_BUILT_IN_FUNCTIONS,
   isFormulaErrorCode,
+  isFormulaPositionInString,
   normalizeFormulaOperators,
   skipFormulaString,
 } from '@slickgrid-universal/formula-engine';
@@ -892,7 +893,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
 
     const expression = input.value;
     const caret = input.selectionStart ?? expression.length;
-    if (this.isExpressionCaretInsideQuotedText(expression, caret)) {
+    if (isFormulaPositionInString(expression, caret)) {
       this.hideExpressionAutocomplete();
       return;
     }
@@ -967,19 +968,6 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     } else {
       this.hideExpressionAutocomplete();
     }
-  }
-
-  protected isExpressionCaretInsideQuotedText(expression: string, caret: number): boolean {
-    for (let index = 0; index < caret; index++) {
-      if (expression[index] === '"' || expression[index] === "'") {
-        const stringEnd = skipFormulaString(expression, index);
-        if (stringEnd < 0 || caret < stringEnd) {
-          return true;
-        }
-        index = stringEnd - 1;
-      }
-    }
-    return false;
   }
 
   protected showExpressionSuggestions(suggestions: ExpressionSuggestion[]): void {

@@ -1,0 +1,35 @@
+/* Formula Editor variables, configurable with `@use '.../slick-formula' with (...)` */
+$slick-excel-col-prefix-bg-color: #dbeafe !default;
+$slick-excel-col-prefix-color: #1d4ed8 !default;
+$slick-excel-col-prefix-border-color: #93c5fd !default;
+$slick-excel-col-prefix-dark-bg-color: #1e3a8a !default;
+$slick-excel-col-prefix-dark-color: #bfdbfe !default;
+$slick-excel-col-prefix-dark-border-color: #3b82f6 !default;
+
+// reference colors, slots 7-10 reuse colors 1-4
+// light theme
+$slick-formula-token-1-color: #3269c6 !default;
+$slick-formula-token-1-background-color: rgba(50, 105, 198, 0.05) !default;
+$slick-formula-token-2-color: #c0343f !default;
+$slick-formula-token-2-background-color: rgba(192, 52, 63, 0.05) !default;
+$slick-formula-token-3-color: #8156b8 !default;
+$slick-formula-token-3-background-color: rgba(129, 86, 184, 0.05) !default;
+$slick-formula-token-4-color: #007c1f !default;
+$slick-formula-token-4-background-color: rgba(0, 124, 31, 0.05) !default;
+$slick-formula-token-5-color: #b03e85 !default;
+$slick-formula-token-5-background-color: rgba(176, 62, 133, 0.05) !default;
+$slick-formula-token-6-color: #b74900 !default;
+$slick-formula-token-6-background-color: rgba(183, 73, 0, 0.05) !default;
+// dark theme
+$slick-formula-token-1-dark-color: #8ab4ff !default;
+$slick-formula-token-1-dark-background-color: rgba(138, 180, 255, 0.2) !default;
+$slick-formula-token-2-dark-color: #ff9aa3 !default;
+$slick-formula-token-2-dark-background-color: rgba(255, 154, 163, 0.2) !default;
+$slick-formula-token-3-dark-color: #d6bcfa !default;
+$slick-formula-token-3-dark-background-color: rgba(214, 188, 250, 0.2) !default;
+$slick-formula-token-4-dark-color: #86efac !default;
+$slick-formula-token-4-dark-background-color: rgba(134, 239, 172, 0.2) !default;
+$slick-formula-token-5-dark-color: #f9a8d4 !default;
+$slick-formula-token-5-dark-background-color: rgba(249, 168, 212, 0.2) !default;
+$slick-formula-token-6-dark-color: #fdba74 !default;
+$slick-formula-token-6-dark-background-color: rgba(253, 186, 116, 0.2) !default;

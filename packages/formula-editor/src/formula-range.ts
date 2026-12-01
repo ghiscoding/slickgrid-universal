@@ -1,4 +1,4 @@
-import { readFormulaString } from '@slickgrid-universal/formula-engine';
+import { parseFormulaFunctionArguments, readFormulaString } from '@slickgrid-universal/formula-engine';
 import {
   FORMULA_MAX_REFERENCE_CELLS,
   FORMULA_QUOTED_STRING_PATTERN,
@@ -174,33 +174,13 @@ export function rewriteExcelHelperCounta(formula: string, helperRanges: Readonly
       index++;
       continue;
     }
-    const start = index;
-    index += match[0].length;
-    let depth = 0;
-    let argumentStart = index;
-    const args: string[] = [];
-    for (; index < formula.length; index++) {
-      const current = formula[index];
-      if (current === '"' || current === "'") {
-        const end = skipFormulaString(formula, index);
-        index = (end < 0 ? formula.length : end) - 1;
-      } else if (current === '(') {
-        depth++;
-      } else if (current === ')' && depth > 0) {
-        depth--;
-      } else if (current === ',' && depth === 0) {
-        args.push(formula.slice(argumentStart, index));
-        argumentStart = index + 1;
-      } else if (current === ')') {
-        args.push(formula.slice(argumentStart, index));
-        break;
-      }
-    }
-    if (index === formula.length) {
-      output += formula.slice(start);
+    const parsed = parseFormulaFunctionArguments(formula, index + match[0].length - 1);
+    if (!parsed) {
+      output += formula.slice(index);
       break;
     }
-    index++;
+    const { args } = parsed;
+    index = parsed.end + 1;
     const rewrittenArgs = args.map((arg) => rewriteExcelHelperCounta(arg, helperRanges));
     output += args.some((arg) => helperRanges.has(arg.trim()))
       ? `(${args.map((arg, index) => helperRanges.get(arg.trim())?.() ?? `COUNTA(${rewrittenArgs[index]})`).join('+')})`

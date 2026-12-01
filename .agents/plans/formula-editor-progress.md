@@ -28,6 +28,14 @@ Handoff for future AI/dev sessions. Detailed history is in the git log of this f
 - `formulaDataSource` does not persist absolute-reference (`$`) markers; use formula snapshots when they matter.
 
 ## Open Work
+- [x] Shared-package footprint audit (2026-12-01):
+  - Removed the leftover `box-sizing` rule from the `common` editor styles.
+  - Restored `export type *` for the `common` interfaces.
+  - Moved the formula Sass variables to `src/styles/_slick-formula-variables.scss`, dropping 36 unused ones; compiled CSS is identical.
+  - Added a shared quoted-text position helper to the engine and reused its argument parser for the Excel `COUNTA` rewrite.
+- [x] Package manifest audit (2026-12-01): aligned all three new packages with the `11.1.0` release line, removed the styles-only `browserslist` field from Formula Engine, and added Formula Editor's missing `binding` TypeScript project reference.
+
+  See S1–S4 and D9–D10 in the Calculated Columns progress file.
 - [x] Reuse export column indexes for direct A1 reference remapping, retaining standalone and missing-column fallbacks. The FormulaService spec passes 124 tests with 100% statement and line coverage. See R20 in the Calculated Columns progress file.
 - [x] Optimize wide horizontal drag-fill by reusing visible-column positions and source series calculations. A 5,000-column fill improved from 75.6 ms to 4.3 ms in a warmed Node benchmark; 17 focused tests pass with 100% statement and line coverage. See R19 in the Calculated Columns progress file.
 - [x] Fix cold dependency chains overflowing the call stack (depth-bounded deferral; keeps cycle detection and lazy IF for every formula shape).

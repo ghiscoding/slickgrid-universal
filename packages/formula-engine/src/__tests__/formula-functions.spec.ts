@@ -1,9 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FORMULA_ERROR } from '../formula-errors.js';
 import { createFormulaFunctionRegistry, FORMULA_BUILT_IN_FUNCTIONS, formulaDateToSerial, formulaReference } from '../formula-functions.js';
-import { compileFormulaLazyIfTree, normalizeFormulaOperators, rewriteFormulaLazyIfCalls } from '../formula-syntax.js';
+import { compileFormulaLazyIfTree, isFormulaPositionInString, normalizeFormulaOperators, rewriteFormulaLazyIfCalls } from '../formula-syntax.js';
 
 describe('formula syntax helpers', () => {
+  it('detects positions inside closed, doubled-quote, escaped and unterminated string literals', () => {
+    const formula = `A1&"a""b"&'c'&"d`;
+    expect(isFormulaPositionInString(formula, 2)).toBe(false);
+    expect(isFormulaPositionInString(formula, 6)).toBe(true);
+    expect(isFormulaPositionInString(formula, 9)).toBe(false);
+    expect(isFormulaPositionInString(formula, 12)).toBe(true);
+    expect(isFormulaPositionInString(formula, 14)).toBe(false);
+    expect(isFormulaPositionInString(formula, formula.length)).toBe(true);
+    expect(isFormulaPositionInString(`"a\\"b"+1`, 4)).toBe(true);
+  });
+
   it('normalizes operators outside quoted text', () => {
     expect(normalizeFormulaOperators(`1 <> 2 & "a=b" & '=b'`)).toBe(`1 != 2 & "a=b" & '=b'`);
   });

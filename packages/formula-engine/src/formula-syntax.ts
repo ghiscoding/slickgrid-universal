@@ -23,6 +23,20 @@ export function skipFormulaString(formula: string, start: number): number {
   return -1;
 }
 
+/** Return true when `position` falls inside a quoted string literal of `formula`, including an unterminated one. */
+export function isFormulaPositionInString(formula: string, position: number): boolean {
+  for (let index = 0; index < position; index++) {
+    if (formula[index] === '"' || formula[index] === "'") {
+      const end = skipFormulaString(formula, index);
+      if (end < 0 || position < end) {
+        return true;
+      }
+      index = end - 1;
+    }
+  }
+  return false;
+}
+
 /** Transform only formula text outside quoted string literals. */
 export function transformFormulaOutsideQuotedStrings(formula: string, transform: (segment: string) => string): string {
   const quotedTextRegex = new RegExp(FORMULA_QUOTED_STRING_PATTERN, 'g');

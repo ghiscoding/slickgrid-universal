@@ -1,6 +1,6 @@
 {
   "name": "@slickgrid-universal/formula-editor",
-  "version": "11.0.0",
+  "version": "11.1.0",
   "description": "Optional Formula Editor for Slickgrid-Universal.",
   "type": "module",
   "main": "./dist/index.js",

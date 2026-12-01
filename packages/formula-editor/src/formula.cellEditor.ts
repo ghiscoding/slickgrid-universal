@@ -1,6 +1,7 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import type { Editor, EditorArguments, EditorValidationResult, SelectionModel } from '@slickgrid-universal/common';
 import { createDomElement, SlickRange } from '@slickgrid-universal/common';
+import { isFormulaPositionInString } from '@slickgrid-universal/formula-engine';
 import {
   buildFormulaReferenceCssHash,
   findFormulaReferenceTokens,
@@ -10,7 +11,6 @@ import {
   normalizeFormulaReferenceToken,
   parseExcelReferenceCell,
   setFormulaObjectProperty,
-  skipFormulaString,
 } from './formula-reference.js';
 import type { FormulaEditorParams } from './interfaces/index.js';
 
@@ -895,7 +895,7 @@ export class FormulaCellEditor implements Editor {
     const caretOffset = this.getCaretOffset();
     const textBeforeCaret = text.slice(0, caretOffset);
     const allFunctions = this.getFormulaFunctionList();
-    if (!textBeforeCaret.startsWith('=') || allFunctions.length === 0 || this.isInsideQuotedText(textBeforeCaret)) {
+    if (!textBeforeCaret.startsWith('=') || allFunctions.length === 0 || isFormulaPositionInString(text, caretOffset)) {
       this.hideAutocomplete();
       return;
     }
@@ -924,18 +924,6 @@ export class FormulaCellEditor implements Editor {
     this.positionAutocomplete();
     this._autocompleteElm!.style.display = 'block';
     this._editorElm.setAttribute('aria-expanded', 'true');
-  }
-
-  protected isInsideQuotedText(text: string): boolean {
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] === '"' || text[i] === "'") {
-        i = skipFormulaString(text, i) - 1;
-        if (i < 0) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   protected ensureAutocompleteElement(): void {
@@ -1014,7 +1002,7 @@ export class FormulaCellEditor implements Editor {
     const textBeforeCaret = text.slice(0, caretOffset);
     const textAfterCaret = text.slice(caretOffset).replace(/^[A-Za-z0-9_]*/, '');
     const match = textBeforeCaret.match(/(?:^|[^A-Za-z0-9_]\s*)([A-Za-z_][A-Za-z0-9_]*)?$/);
-    if (!match || this.isInsideQuotedText(textBeforeCaret)) {
+    if (!match || isFormulaPositionInString(text, caretOffset)) {
       return;
     }
 

@@ -22,6 +22,15 @@ Load the plugin styles after the SlickGrid theme:
 
 Alternatively, import the matching precompiled CSS, for example `@slickgrid-universal/formula-editor/dist/styles/css/slick-formula-default.css`.
 
+The reference colors and column-letter badge are Sass variables of this package (see `_slick-formula-variables.scss`), configure them with `@use` and `with`:
+
+```scss
+@use '@slickgrid-universal/formula-editor/dist/styles/sass/slick-formula.scss' with (
+  $slick-formula-token-1-color: #3269c6,
+  $slick-excel-col-prefix-bg-color: #dbeafe
+);
+```
+
 ```ts
 import { FormulaService } from '@slickgrid-universal/formula-editor';
 
