@@ -13,6 +13,7 @@ import type { FormulaCallback, FormulaParserOptions } from './interfaces.js';
 
 const FORMULA_NUMBER_TOKEN_REGEX = /(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/iy;
 const FORMULA_IDENTIFIER_TOKEN_REGEX = /[A-Za-z_][A-Za-z0-9_]*/y;
+const EMPTY_FORMULA_REFERENCES = new Map<string, unknown>();
 
 export type { FormulaParserOptions } from './interfaces.js';
 
@@ -24,7 +25,7 @@ export function evaluateFormulaWithParser(
     additionalFunctions,
     customFunctions,
     syntaxOnly = false,
-    references = new Map(),
+    references = EMPTY_FORMULA_REFERENCES,
     resolveReference,
     preserveLiteral = false,
   }: FormulaParserOptions = {}

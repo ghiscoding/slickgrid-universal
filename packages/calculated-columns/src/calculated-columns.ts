@@ -41,8 +41,8 @@ function evaluateExpression(
   const sourceExpression = isCalculatedExpression ? expression.expression : (expression.sourceExpression ?? expression.expression);
   const invalidCalls = invalidLazyIfCalls ?? (isCalculatedExpression ? expression.invalidLazyIfCalls : undefined);
   let normalizedExpression = sourceExpression;
-  if (!customFunctions.has('IF')) {
-    lazyFunctions = new Map();
+  if (!customFunctions.has('IF') && lazyIf.calls.length > 0) {
+    lazyFunctions = new Map(customFunctions);
     normalizedExpression = registerFormulaLazyIfCalls(lazyIf, lazyFunctions, {
       evaluate: (_branch, compiledBranch) =>
         evaluateExpression(compiledBranch!, functions, customFunctions, resolveReference, invalidCalls),
@@ -51,11 +51,7 @@ function evaluateExpression(
   }
   let additionalFunctions: ReadonlyMap<string, FormulaCallback> = customFunctions;
   if (lazyFunctions) {
-    const combinedFunctions = new Map(customFunctions);
-    for (const [name, callback] of lazyFunctions) {
-      combinedFunctions.set(name, callback);
-    }
-    additionalFunctions = combinedFunctions;
+    additionalFunctions = lazyFunctions;
   }
   return evaluateFormulaWithParser(normalizedExpression, functions, {
     additionalFunctions,
