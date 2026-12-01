@@ -524,6 +524,29 @@ describe('CalculatedColumnsPlugin', () => {
     plugin.dispose();
   });
 
+  it('only reads row identity for calculated dependencies when FormulaService is present', () => {
+    const extractor = vi.fn((row, column) => row[column.field] + 1);
+    const { plugin, start, grid, options } = setup({ dataItemColumnValueExtractor: extractor });
+    start();
+    const get = vi.fn((target, key) => Reflect.get(target, key));
+    const row = new Proxy({ id: 'r1', cost: 5 }, { get });
+    expect(options.dataItemColumnValueExtractor?.(row, grid.getColumns()[1])).toBe(12);
+    expect(options.dataItemColumnValueExtractor?.(row, grid.getColumns()[1])).toBe(12);
+    expect(get.mock.calls.map(([, key]) => key)).not.toContain('id');
+    plugin.dispose();
+
+    const evaluated = vi.fn((_rowId, _columnId, value) => value * 2);
+    const next = setup({ dataItemColumnValueExtractor: extractor });
+    next.plugin.init(next.grid, {
+      get: (key: string) =>
+        key === 'SharedService' ? { externalRegisteredResources: [{ pluginName: 'FormulaService', getEvaluatedCellValue: evaluated }] } : undefined,
+    } as unknown as ContainerService);
+    expect(next.options.dataItemColumnValueExtractor?.(row, next.grid.getColumns()[1])).toBe(24);
+    expect(evaluated).toHaveBeenCalledWith('r1', 'cost', 6, 6);
+    expect(next.options.dataItemColumnValueExtractor?.({ cost: 5 }, next.grid.getColumns()[1])).toBe(12);
+    next.plugin.dispose();
+  });
+
   it('reads inherited source values without FormulaService lookup on ordinary columns', () => {
     class Row {
       id = 1;

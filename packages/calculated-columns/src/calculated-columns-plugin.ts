@@ -47,6 +47,7 @@ const headerClass = 'slick-calculated-column-header';
 const headerNoIconClass = 'slick-calculated-column-header-no-icon';
 const headerIconColorProperty = '--slick-calculated-column-header-icon-color';
 const formulaFunctions = FORMULA_BUILT_IN_FUNCTIONS;
+const defaultSourceExtractor: ColumnValueExtractor = (item, column) => Reflect.get(item, (column.field ?? column.id) as PropertyKey);
 
 const generatedFormatters = new WeakSet<Formatter>();
 
@@ -108,12 +109,12 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _calculatedColumns: Map<string | number, CalculatedColumn> = new Map();
   protected _runtimeCalculatedColumns: Map<string | number, CalculatedColumn> = new Map();
   protected _originalExtractor?: GridOption['dataItemColumnValueExtractor'];
+  protected _sourceExtractor: ColumnValueExtractor = defaultSourceExtractor;
   protected _sharedService?: SharedResourceRegistry;
   protected _getValue!: CalculatedColumnValueExtractor;
   protected _extractValue: ColumnValueExtractor = (item, column) => {
     if ((column as CalculatedColumn).calculatedExpression === undefined) {
-      const field = column.field ?? column.id;
-      return this._originalExtractor ? this._originalExtractor(item, column) : Reflect.get(item, field as PropertyKey);
+      return this._sourceExtractor(item, column);
     }
     return this._getValue(item, column);
   };
@@ -262,6 +263,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     const restoredColumnsChanged =
       columns.length !== originalColumns.length || columns.some((column, index) => column !== originalColumns[index]);
     this._originalExtractor = options.dataItemColumnValueExtractor;
+    this._sourceExtractor = this._originalExtractor ?? defaultSourceExtractor;
     options.dataItemColumnValueExtractor = this._extractValue;
 
     this.prepareColumns(columns);
@@ -400,7 +402,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
     this._getValue?.clearCache();
     this.restoreColumnOptions();
     this.restoreRemovedMenuBuilders(columns);
-    const originalExtractor = this._originalExtractor;
+    const sourceExtractor = this._sourceExtractor;
     const datasetIdPropertyName = this._grid?.getOptions().datasetIdPropertyName ?? 'id';
     const formulaService = this.getFormulaValueProvider();
     const getCustomFunction = formulaService?.getCustomFunction
@@ -408,15 +410,13 @@ export class CalculatedColumnsPlugin implements ExternalResource {
       : undefined;
     this._getValue = createCalculatedColumnValueExtractor(
       columns,
-      (item, column) => {
-        const field = column.field ?? column.id;
-        const value = originalExtractor ? originalExtractor(item, column as Column) : Reflect.get(item, field as PropertyKey);
-        const rowId = Reflect.get(item, datasetIdPropertyName) as number | string | undefined;
-        if (rowId === undefined || rowId === null) {
-          return value;
-        }
-        return formulaService ? formulaService.getEvaluatedCellValue(rowId, column.id, value, value) : value;
-      },
+      formulaService
+        ? (item, column) => {
+            const value = sourceExtractor(item, column as Column);
+            const rowId = Reflect.get(item, datasetIdPropertyName) as number | string | undefined;
+            return rowId === undefined || rowId === null ? value : formulaService.getEvaluatedCellValue(rowId, column.id, value, value);
+          }
+        : (item, column) => sourceExtractor(item, column as Column),
       getCustomFunction,
       formulaService?.getCustomFunctionVersion ? () => formulaService.getCustomFunctionVersion!() : undefined
     );
