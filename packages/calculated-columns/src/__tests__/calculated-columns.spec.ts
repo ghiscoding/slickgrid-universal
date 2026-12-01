@@ -119,6 +119,15 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getValue({}, calculated)).toBe('built-in');
   });
 
+  it('avoids case-insensitive collisions with generated lazy IF function names', () => {
+    const calculated = { id: 'calculated', calculatedExpression: 'IF(TRUE, 1, 2) + __calculated_if_0()' };
+    const getValue = createCalculatedColumnValueExtractor([calculated], undefined, (functionName) =>
+      functionName === '__CALCULATED_IF_0' ? () => 10 : undefined
+    );
+
+    expect(getValue({}, calculated)).toBe(11);
+  });
+
   it('checks versioned custom-function registries only when the registry changes', () => {
     const source = { id: 'source' };
     const calculated = { id: 'calculated', calculatedExpression: 'SUM([source]) + RATE()' };
@@ -158,6 +167,34 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getValue(item, gross)).toBe(200);
     expect(getValue(item, tax)).toBe(30);
     expect(rateCalls).toBe(1);
+  });
+
+  it('revalidates sibling columns that share a source value', () => {
+    const source = { id: 'source' };
+    const first = { id: 'first', calculatedExpression: '[source] + 1' };
+    const second = { id: 'second', calculatedExpression: '[source] + 2' };
+    const total = { id: 'total', calculatedExpression: '[first] + [second]' };
+    const getValue = createCalculatedColumnValueExtractor([source, first, second, total]);
+    const item = { source: 1 };
+
+    expect(getValue(item, total)).toBe(5);
+    item.source = 10;
+    expect(getValue(item, second)).toBe(12);
+  });
+
+  it('carries dependencies from a cached intermediate into sibling evaluations', () => {
+    const source = { id: 'source' };
+    const shared = { id: 'shared', calculatedExpression: '[source] + 1' };
+    const first = { id: 'first', calculatedExpression: '[shared] + 2' };
+    const second = { id: 'second', calculatedExpression: '[shared] + 3' };
+    const total = { id: 'total', calculatedExpression: '[first] + [second]' };
+    const getValue = createCalculatedColumnValueExtractor([source, shared, first, second, total]);
+    const item = { source: 1 };
+
+    expect(getValue(item, shared)).toBe(2);
+    expect(getValue(item, total)).toBe(9);
+    item.source = 10;
+    expect(getValue(item, second)).toBe(14);
   });
 
   it('memoizes calculated values until cache invalidation or the next microtask', async () => {
@@ -217,5 +254,23 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getValue(item, next)).toEqual(new Date(2026, 0, 2));
     item.date = new Date(2026, 0, 10);
     expect(getValue(item, next)).toEqual(new Date(2026, 0, 11));
+  });
+
+  it('revalidates cached values after an in-place Date mutation or type replacement', () => {
+    const source = { id: 'date' };
+    const calculated = { id: 'millis', calculatedExpression: 'MILLIS([date])' };
+    const millis = vi.fn((value: unknown) => (value instanceof Date ? value.getTime() : value));
+    const getValue = createCalculatedColumnValueExtractor([source, calculated], undefined, (name) =>
+      name === 'MILLIS' ? millis : undefined
+    );
+    const date = new Date(1);
+    const item: { date: unknown } = { date };
+
+    expect(getValue(item, calculated)).toBe(1);
+    date.setTime(2);
+    expect(getValue(item, calculated)).toBe(2);
+    item.date = 2;
+    expect(getValue(item, calculated)).toBe(2);
+    expect(millis).toHaveBeenCalledTimes(3);
   });
 });

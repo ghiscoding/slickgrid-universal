@@ -163,12 +163,16 @@ export function createCalculatedColumnValueExtractor(
     for (const [id, previousValue] of entry.dependencies) {
       const definition = columns.get(id)!;
       const currentValue = getSourceValue(item, definition);
+      if (previousValue instanceof Date) {
+        if (!(currentValue instanceof Date) || !Object.is(previousValue.getTime(), currentValue.getTime())) {
+          return false;
+        }
+        continue;
+      }
       if (typeof currentValue === 'object' && currentValue !== null && !(currentValue instanceof Date)) {
         return false;
       }
-      const previousComparable = previousValue instanceof Date ? previousValue.getTime() : previousValue;
-      const currentComparable = currentValue instanceof Date ? currentValue.getTime() : currentValue;
-      if (!Object.is(previousComparable, currentComparable)) {
+      if (!Object.is(previousValue, currentValue)) {
         return false;
       }
     }
@@ -234,7 +238,7 @@ export function createCalculatedColumnValueExtractor(
       const compiled = expressions.get(id);
       if (!compiled) {
         const value = getSourceValue(item, definition);
-        const sourceDependencies = new Map([[id, value]]);
+        const sourceDependencies = new Map([[id, value instanceof Date ? new Date(value.getTime()) : value]]);
         dependenciesByColumn.set(id, sourceDependencies);
         mergeDependenciesIntoActiveColumns(sourceDependencies);
         const result = typeof value === 'string' ? formulaLiteralText(value) : (value ?? null);

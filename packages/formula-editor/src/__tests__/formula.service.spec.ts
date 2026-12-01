@@ -610,8 +610,8 @@ describe('FormulaService', () => {
     expect(evaluate('=IF(TRUE,1,CALLED(1/0))')).toBe(1);
     expect(evaluate('=SUM(1')).toBe('#PARSE!');
     expect(evaluate('=IF(FALSE,1;2,3)')).toBe('#PARSE!');
-    service.registerCustomFunction('__FORMULA_LAZY_IF_0', () => 10);
-    expect(evaluate('=IF(TRUE,1,2)+__FORMULA_LAZY_IF_0()')).toBe(11);
+    service.registerCustomFunction('__formula_lazy_if_0', () => 10);
+    expect(evaluate('=IF(TRUE,1,2)+__formula_lazy_if_0()')).toBe(11);
     service.registerCustomFunction('IF', () => 17);
     expect(evaluate('=IF(TRUE,1,2)')).toBe(17);
     service.unregisterCustomFunction('IF');

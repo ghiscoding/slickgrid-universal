@@ -32,6 +32,16 @@ describe('formula syntax helpers', () => {
     expect(compiled.sourceExpression).toBe('IF(TRUE, 1, IF(FALSE, 2, IF(TRUE, 3, 4)))');
     expect(deepest?.compiledArgs?.[1].sourceExpression.trim()).toBe('3');
   });
+
+  it('reserves occupied lazy IF names without regard to case', () => {
+    const compiled = compileFormulaLazyIfTree('IF(TRUE, 1, IF(FALSE, 2, 3)) + __test_0()', '__TEST_');
+    const outer = compiled.calls[0];
+    const nested = outer.compiledArgs?.[2].calls[0];
+
+    expect(outer.name).toBe('__TEST_1');
+    expect(nested?.name).not.toBe('__test_0');
+    expect(nested?.name).not.toBe(outer.name);
+  });
 });
 
 describe('createFormulaFunctionRegistry', () => {

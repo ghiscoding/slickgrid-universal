@@ -49,7 +49,9 @@ export function compileFormulaLazyIfCalls(
   occupiedNames: Iterable<string> = []
 ): CompiledFormulaLazyIf {
   const pattern = new RegExp(String.raw`${FORMULA_QUOTED_STRING_PATTERN}|(?<![A-Za-z0-9_])IF\s*\(`, 'gi');
-  const reservedNames = new Set([...occupiedNames, ...((formula.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) as string[])]);
+  const reservedNames = new Set(
+    [...occupiedNames, ...((formula.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) as string[])].map((name) => name.toUpperCase())
+  );
   let result = '';
   let previous = 0;
   let sequence = 0;
@@ -63,10 +65,10 @@ export function compileFormulaLazyIfCalls(
       continue;
     }
     let name = `${functionPrefix}${sequence++}`;
-    while (reservedNames.has(name) || reservedNames.has(name.toUpperCase())) {
+    while (reservedNames.has(name.toUpperCase())) {
       name = `${functionPrefix}${sequence++}`;
     }
-    reservedNames.add(name);
+    reservedNames.add(name.toUpperCase());
     calls.push({ args: parsed.args, name });
     result += formula.slice(previous, match.index) + `${name}()`;
     previous = parsed.end + 1;
