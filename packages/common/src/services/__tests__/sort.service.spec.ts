@@ -1173,6 +1173,37 @@ describe('SortService', () => {
       expect(spyInvalidate).toHaveBeenCalled();
       expect(spyResort).not.toHaveBeenCalled();
     });
+
+    it('evaluates computed sort values once per row during a local sort pass', async () => {
+      const items = [
+        { id: 1, value: 3, tie: 1 },
+        { id: 2, value: 1, tie: 2 },
+        { id: 3, value: 2, tie: 1 },
+        { id: 4, value: 1, tie: 1 },
+      ];
+      const valueGetter = vi.fn((item: (typeof items)[number]) => item.value * 2);
+      const sortColumn = { id: 'computed', field: 'computed', type: 'number', valueGetter } as Column;
+      const sortColumns = [
+        { columnId: 'computed', sortCol: sortColumn, sortAsc: true },
+        { columnId: 'tie', sortCol: { id: 'tie', field: 'tie', type: 'number' }, sortAsc: true },
+      ] as ColumnSort[];
+      const originalSort = dataViewStub.sort;
+      const sortSpy = vi.spyOn(dataViewStub, 'sort').mockImplementation((comparer: any) => {
+        items.sort(comparer);
+      });
+
+      try {
+        service.bindLocalOnSort(gridStub);
+        await service.onLocalSortChanged(gridStub, sortColumns);
+
+        expect(items.map(({ id }) => id)).toEqual([4, 2, 3, 1]);
+        expect(valueGetter).toHaveBeenCalledTimes(items.length);
+        expect(service['_sortValueCache']).toBeUndefined();
+      } finally {
+        sortSpy.mockRestore();
+        dataViewStub.sort = originalSort;
+      }
+    });
   });
 
   describe('sortComparer method', () => {
@@ -1624,7 +1655,12 @@ describe('SortService', () => {
         sharedService.hierarchicalDataset = tree;
         service.bindLocalOnSort(gridStub);
         await new Promise(process.nextTick);
-        const setItemsSpy = vi.spyOn(dataViewStub, 'setItems').mockClear();
+        const setItemsSpy = vi
+          .spyOn(dataViewStub, 'setItems')
+          .mockClear()
+          .mockImplementationOnce(() => {
+            expect(service['_sortValueCache']).toBeUndefined();
+          });
 
         const sortCols: ColumnSort[] = [
           { columnId: 'file', sortCol: { id: 'file', field: 'file' }, sortAsc: true },

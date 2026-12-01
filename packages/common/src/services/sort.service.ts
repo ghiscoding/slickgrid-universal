@@ -26,6 +26,7 @@ export class SortService {
   protected _currentLocalSorters: CurrentSorter[] = [];
   protected _dataView?: SlickDataView;
   protected _eventHandler: SlickEventHandler;
+  protected _sortValueCache?: WeakMap<object, Map<Column, unknown>>;
   protected _grid!: SlickGrid;
   protected _isBackendGrid = false;
   protected _sortWasDisabled = false;
@@ -484,7 +485,8 @@ export class SortService {
       }
 
       if (isTreeDataEnabled && this._dataView && this.sharedService && Array.isArray(this.sharedService.hierarchicalDataset)) {
-        const datasetSortResult = this.sortHierarchicalDataset(this.sharedService.hierarchicalDataset, sortColumns);
+        const dataset = this.sharedService.hierarchicalDataset;
+        const datasetSortResult = this.withSortValueCache(() => this.sortHierarchicalDataset(dataset, sortColumns));
 
         // we could use the DataView sort but that would require re-sorting again (since the 2nd array that is currently in the DataView would have to be resorted against the 1st array that was sorting from tree sort)
         // it is simply much faster to just replace the entire dataset
@@ -501,7 +503,7 @@ export class SortService {
           callingOnRowsChanged: true,
         });
       } else {
-        dataView.sort(this.sortComparers.bind(this, sortColumns));
+        this.withSortValueCache(() => dataView.sort(this.sortComparers.bind(this, sortColumns)));
       }
 
       grid.invalidate();
@@ -572,6 +574,37 @@ export class SortService {
     return SortDirectionNumber.neutral;
   }
 
+  protected withSortValueCache<T>(sort: () => T): T {
+    const previousSortValueCache = this._sortValueCache;
+    this._sortValueCache = new WeakMap();
+    try {
+      return sort();
+    } finally {
+      this._sortValueCache = previousSortValueCache;
+    }
+  }
+
+  protected getSortValue(dataRow: any, columnDef: Column, queryFieldName?: string): unknown {
+    if (columnDef.valueGetter && queryFieldName === columnDef.field) {
+      const rowCache = dataRow && typeof dataRow === 'object' ? this._sortValueCache?.get(dataRow) : undefined;
+      if (rowCache?.has(columnDef)) {
+        return rowCache.get(columnDef);
+      }
+
+      const value = columnDef.valueGetter(dataRow, columnDef);
+      if (this._sortValueCache && dataRow && typeof dataRow === 'object') {
+        const values = rowCache ?? new Map<Column, unknown>();
+        values.set(columnDef, value);
+        this._sortValueCache.set(dataRow, values);
+      }
+      return value;
+    }
+
+    // Preserve the property key JavaScript uses when no field is supplied.
+    const field = queryFieldName ?? 'undefined';
+    return field.includes('.') ? getDescendantProperty(dataRow, field) : dataRow[field];
+  }
+
   sortComparer(sortColumn: ColumnSort, dataRow1: any, dataRow2: any, querySortField?: string): number | undefined {
     if (sortColumn?.sortCol) {
       const columnDef = sortColumn.sortCol;
@@ -593,18 +626,8 @@ export class SortService {
         queryFieldName2 = columnDef.queryFieldNameGetterFn(dataRow2);
       }
 
-      const value1 =
-        columnDef.valueGetter && queryFieldName1 === columnDef.field
-          ? columnDef.valueGetter(dataRow1, columnDef)
-          : queryFieldName1?.indexOf('.') >= 0
-            ? getDescendantProperty(dataRow1, queryFieldName1)
-            : dataRow1[queryFieldName1];
-      const value2 =
-        columnDef.valueGetter && queryFieldName2 === columnDef.field
-          ? columnDef.valueGetter(dataRow2, columnDef)
-          : queryFieldName2?.indexOf('.') >= 0
-            ? getDescendantProperty(dataRow2, queryFieldName2)
-            : dataRow2[queryFieldName2];
+      const value1 = this.getSortValue(dataRow1, columnDef, queryFieldName1);
+      const value2 = this.getSortValue(dataRow2, columnDef, queryFieldName2);
 
       // user could provide his own custom Sorter
       if (columnDef.sortComparer) {
