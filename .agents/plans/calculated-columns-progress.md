@@ -170,3 +170,37 @@ R1 to R10 are listed under [Re-audit follow-ups](#re-audit-follow-ups-2026-11-29
 - [AG Grid Calculated Columns API and state](https://www.ag-grid.com/react-data-grid/calculated-columns-api/)
 - [AG Grid validation and restrictions](https://www.ag-grid.com/react-data-grid/calculated-columns-validation/)
 - [Formula Editor progress](./formula-editor-progress.md)
+
+## Stacked PR audit · 2026-11-30
+
+Reviewed Formula Editor #2716 at `6daf7303e` (then named `formula-plugin`) and Calculated Columns #2963 at `ae8f2975e`. The following are open follow-ups to the earlier audit.
+
+### Correctness before further optimization
+
+- [ ] **R11 (high) Preserve dependencies on memo hits inside a calculation.** Reproduced through the standalone extractor. With x=1, A=[x]+1, B=[x]+2 and Total=[A]+[B], reading Total yields 5. Change x to 10 in the same turn and read B. It returned 3 instead of 12. Implementation is in the working tree. Add regression coverage for cold and partially warm diamond reads in both sibling orders.
+- [ ] **R12 (high) Snapshot mutable Dates when recording dependencies.** A custom MILLIS([x]) returning x.getTime() yielded 1, then still yielded 1 after x.setTime(2) in the same turn. Clearing the cache produced 2. The first read stores the Date object. Validation subsequently compares the mutated object to itself. Record a snapshot that distinguishes Dates from numeric inputs. Cover in-place mutation and replacement.
+- [ ] **R13 (medium) Reserve synthetic IF names case-insensitively in Formula Engine.** With a registered __CALCULATED_IF_0 returning 10, `IF(TRUE,1,2)+__calculated_if_0()` returned 2 instead of 11. The parser folds identifiers to uppercase, while the shared compiler reserves source spellings verbatim. Normalize occupied names and cover mixed case and nested branches in both clients.
+
+### Production size, reuse and runtime
+
+Measured source entry points before the fix pass with esbuild 0.28.2, minified browser ESM, Common and Binding external, and Formula Engine resolved to source. Sizes are bytes, compressed independently using gzip -n. The combined entry exports both packages in one build.
+
+| Public entry | Minified JS | Gzip |
+| --- | ---: | ---: |
+| Formula Editor on PR #2716 | 77,343 | 23,426 |
+| Formula Editor on PR #2963 | 78,259 | 23,759 |
+| Formula Engine | 15,717 | 5,946 |
+| Calculated Columns | 44,515 | 14,107 |
+| Calculated extractor only, imported through package root | 18,056 | 6,948 |
+| Formula Editor and Calculated Columns together | 108,366 | 32,169 |
+
+The shared engine adds 333 gzip bytes to the editor-only build across PR tips. Adding Calculated Columns to the current editor costs 8,410 gzip bytes in the combined build. Keep the shared engine and independent optional packages. Existing default-theme CSS artifacts measure another 1,118 bytes gzip for Formula Editor and 2,069 for Calculated Columns. CSS was measured from local dist without rebuilding.
+
+- [ ] **R14 (small, low-risk hot-path reduction)** In calculated evaluateExpression, pass customFunctions through when the compiled plan has no lazy calls. For lazy calls, register callbacks directly into one copy. In the shared parser avoid allocating an empty references Map for every evaluation. Verify precedence and compare bytes and cold-read throughput.
+- [ ] **R15 (bundle isolation)** The root extractor-only bundle imports Common and Binding and executes the plugin module's top-level sorted function-list initialization. Consider a standalone extractor subpath. Compare consumer bundles with and without Common already loaded. Preserve CSS side effects.
+- [ ] **R16 (Formula Editor, wide grids)** Each top-level evaluation rebuilds all column IDs in getFormulaColumnIds(), including expressions without stable references. Measure cold reads on wide grids, then skip the work when no conversion is needed or reuse column IDs across the pass with reorder and replacement coverage.
+- [ ] **R17 (calculated sort, benchmark first)** Measure one key per row per sort for calculated columns in the actual SortService comparator, including multi-column sorts, custom comparers and sparse tie-breaks. In a standalone Node 24 test over 10,000 deterministic rows, median of five warmed runs with the extractor cache cleared before each run, arithmetic reads took 47.6 ms, live sorting 91.6 ms and extracting then sorting numeric keys 35.5 ms. For IF the corresponding times were 61.6, 97.4 and 61.4 ms. The key-only timing excludes row decoration/reordering. These estimates do not justify adding a general sort cache without a grid-level measurement.
+
+Fix pass 2026-11-30: implemented R11 in the working tree. Its regression coverage and validation remain pending. R12–R17 remain open.
+
+Validation from the preceding audit: 458 tests passed across 13 focused Vitest files in Calculated Columns, Formula Engine, Formula Editor and Excel Export. R11–R13 were separately reproduced against a fresh source bundle. Browser interactions, wrapper Cypress suites, full coverage and end-user application bundle sizes were outside that measurement.

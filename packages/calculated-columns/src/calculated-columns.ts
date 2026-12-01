@@ -234,7 +234,9 @@ export function createCalculatedColumnValueExtractor(
       const compiled = expressions.get(id);
       if (!compiled) {
         const value = getSourceValue(item, definition);
-        mergeDependenciesIntoActiveColumns(new Map([[id, value]]));
+        const sourceDependencies = new Map([[id, value]]);
+        dependenciesByColumn.set(id, sourceDependencies);
+        mergeDependenciesIntoActiveColumns(sourceDependencies);
         const result = typeof value === 'string' ? formulaLiteralText(value) : (value ?? null);
         results.set(id, result);
         return result;
@@ -242,6 +244,7 @@ export function createCalculatedColumnValueExtractor(
       const existingCacheEntry = rowCache?.get(id);
       if (existingCacheEntry && isCacheEntryCurrent(existingCacheEntry, item)) {
         results.set(id, existingCacheEntry.value);
+        dependenciesByColumn.set(id, existingCacheEntry.dependencies);
         mergeDependenciesIntoActiveColumns(existingCacheEntry.dependencies);
         return existingCacheEntry.value;
       }
