@@ -30,6 +30,25 @@ describe('FormulaService', () => {
     expect(evaluate('=CONCAT("")')).toBe('');
   });
 
+  it('skips column enumeration unless an expression contains a stable column reference', () => {
+    const items = [{ id: 'r', source: 3, total: '=REF(COLUMN("source"),ROW("r"))*2' }];
+    const columns: Column[] = [
+      { id: 'source', field: 'source' },
+      { id: 'total', field: 'total', allowFormula: true },
+    ];
+    const service = new FormulaService({ autoAssignEditor: false });
+    service.init({ getColumns: () => columns, getData: () => ({ getItems: () => items }), getOptions: () => ({}) } as any);
+    const getFormulaColumnIds = vi.spyOn(service as any, 'getFormulaColumnIds');
+    const evaluate = (formula: string) => (service as any).evaluateFormulaExpression(formula, { visited: new Set(), memo: new Map() });
+
+    expect(evaluate('=1+2')).toBe(3);
+    expect(evaluate('="REF(COLUMN(\\"source\\"),ROW(\\"r\\"))"')).toBe('REF(COLUMN("source"),ROW("r"))');
+    expect(getFormulaColumnIds).not.toHaveBeenCalled();
+    expect(service.getEvaluatedCellValue('r', 'total')).toBe(6);
+    expect(getFormulaColumnIds).toHaveBeenCalledOnce();
+    service.dispose();
+  });
+
   it('evaluates a cold arithmetic dependency chain without overflowing the stack', () => {
     const items = Array.from({ length: 2000 }, (_, index) => ({ id: index + 1, value: index ? `=A${index}+1` : 1 }));
     const columns: Column[] = [{ id: 'value', field: 'value', allowFormula: true }];
