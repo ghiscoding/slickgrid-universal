@@ -398,6 +398,36 @@ describe('formula drag-fill', () => {
     expect(item).toEqual({ id: 'a', a: 2, hidden: 100, b: 4, c: 6 });
   });
 
+  it('fills left across hidden columns with numeric and mixed series on separate rows', () => {
+    const columns: Column[] = ['a', 'hidden', 'b', 'c', 'd', 'e'].map((id) => ({
+      id,
+      field: id,
+      hidden: id === 'hidden',
+      allowFormula: true,
+    }));
+    const items = [
+      { id: 1, a: 0, hidden: 99, b: 0, c: 0, d: 10, e: 12 },
+      { id: 2, a: '', hidden: 99, b: '', c: '', d: 'A', e: 'B' },
+    ];
+    const grid = {
+      getColumns: () => columns,
+      getVisibleColumns: () => columns.filter((column) => !column.hidden),
+      getDataItem: (row: number) => items[row],
+      getOptions: () => ({}),
+    } as any;
+    handleFormulaDragFill({ grid, prevSelectedRange: new SlickRange(0, 4, 1, 5), selectedRange: new SlickRange(0, 0, 1, 5) } as any, {
+      grid,
+      dataView: {} as any,
+      getDatasetIdPropertyName: () => 'id',
+      getFormula: () => undefined,
+      setFormula: vi.fn(),
+      toStoredFormula: (formula) => formula,
+      toDisplayFormulaForCell: (formula) => formula,
+    });
+    expect(items[0]).toEqual({ id: 1, a: 4, hidden: 99, b: 6, c: 8, d: 10, e: 12 });
+    expect(items[1]).toEqual({ id: 2, a: 'B', hidden: 99, b: 'A', c: 'B', d: 'A', e: 'B' });
+  });
+
   it('shifts horizontal formula references by logical columns across a hidden destination', () => {
     const columns: Column[] = [
       { id: 'a', field: 'a', allowFormula: true },

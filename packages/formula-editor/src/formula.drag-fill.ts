@@ -39,11 +39,19 @@ export function handleFormulaDragFill(args: OnDragReplaceCellsEventArgs, context
   }
 
   const allColumns = (context.grid.getColumns?.() || []) as Column[];
+  let visibleCount = 0;
+  const visibleIndexes = allColumns.map((column) => {
+    const index = visibleCount;
+    if (!column.hidden) {
+      visibleCount++;
+    }
+    return index;
+  });
   const sourceCells = allColumns.flatMap((column, index) =>
     index >= baseRange.fromCell && index <= baseRange.toCell && !column.hidden ? [index] : []
   );
   const changes = new Map<string, FormulaFillChange>();
-  const valueSeriesCache = new Map<string, unknown[]>();
+  const valueSeriesCache = new Map<string, (index: number) => unknown>();
   const rowIdProperty = context.getDatasetIdPropertyName();
 
   for (const { direction, range: targetRange } of fillTargets) {
@@ -81,17 +89,18 @@ export function handleFormulaDragFill(args: OnDragReplaceCellsEventArgs, context
           nextValue = context.toStoredFormula(translatedFormula);
           nextFormula = translatedFormula;
         } else {
-          const { seriesIndex, sourceValues } = getSourceValueSeries(
+          const { seriesIndex, getValue } = getSourceValueSeries(
             baseRange,
             direction,
             targetRow,
             targetCell,
             sourceCell,
             allColumns,
+            visibleIndexes,
             context.grid,
             valueSeriesCache
           );
-          nextValue = getFillSeriesValue(sourceValues, seriesIndex);
+          nextValue = getValue(seriesIndex);
           nextFormula = null;
         }
         const key = `${targetRow}:${targetCell}`;
@@ -178,9 +187,10 @@ function getSourceValueSeries(
   targetCell: number,
   sourceCell: number,
   columns: Column[],
+  visibleIndexes: number[],
   grid: SlickGrid,
-  cache: Map<string, unknown[]>
-): { seriesIndex: number; sourceValues: unknown[] } {
+  cache: Map<string, (index: number) => unknown>
+): { seriesIndex: number; getValue: (index: number) => unknown } {
   const options = grid.getOptions();
   const getSourceValue = (row: number, cell: number): unknown => {
     const column = columns[cell];
@@ -193,38 +203,43 @@ function getSourceValueSeries(
 
   if (direction === 'vertical') {
     const cacheKey = `v${sourceCell}`;
-    let sourceValues = cache.get(cacheKey);
-    if (!sourceValues) {
-      sourceValues = [];
+    let getValue = cache.get(cacheKey);
+    if (!getValue) {
+      const sourceValues = [];
       for (let sourceRow = baseRange.fromRow; sourceRow <= baseRange.toRow; sourceRow++) {
         sourceValues.push(getSourceValue(sourceRow, sourceCell));
       }
-      cache.set(cacheKey, sourceValues);
+      getValue = createFillSeries(sourceValues);
+      cache.set(cacheKey, getValue);
     }
-    return { seriesIndex: targetRow - baseRange.fromRow, sourceValues };
+    return { seriesIndex: targetRow - baseRange.fromRow, getValue };
   }
 
   const sourceRow = baseRange.fromRow + positiveModulo(targetRow - baseRange.fromRow, baseRange.rowCount());
   const cacheKey = `h${sourceRow}`;
-  let sourceValues = cache.get(cacheKey);
-  if (!sourceValues) {
-    sourceValues = [];
+  let getValue = cache.get(cacheKey);
+  if (!getValue) {
+    const sourceValues = [];
     for (let sourceCell = baseRange.fromCell; sourceCell <= baseRange.toCell; sourceCell++) {
       if (!columns[sourceCell]?.hidden) {
         sourceValues.push(getSourceValue(sourceRow, sourceCell));
       }
     }
-    cache.set(cacheKey, sourceValues);
+    getValue = createFillSeries(sourceValues);
+    cache.set(cacheKey, getValue);
   }
-  const visibleIndex = (cell: number) => columns.slice(0, cell).filter((column) => !column.hidden).length;
-  return { seriesIndex: visibleIndex(targetCell) - visibleIndex(baseRange.fromCell), sourceValues };
+  return { seriesIndex: visibleIndexes[targetCell] - visibleIndexes[baseRange.fromCell], getValue };
 }
 
 /** AG Grid-style default: copy one value, continue numeric ranges, and repeat mixed ranges. */
 // fallow-ignore-next-line unused-export
 export function getFillSeriesValue(sourceValues: unknown[], seriesIndex: number): unknown {
+  return createFillSeries(sourceValues)(seriesIndex);
+}
+
+function createFillSeries(sourceValues: unknown[]): (index: number) => unknown {
   if (sourceValues.length === 0) {
-    return undefined;
+    return () => undefined;
   }
 
   const numericValues = sourceValues.map((value) => {
@@ -242,10 +257,10 @@ export function getFillSeriesValue(sourceValues: unknown[], seriesIndex: number)
     const firstValue = numericValues[0];
     const lastValue = numericValues[numericValues.length - 1];
     const step = (lastValue - firstValue) / (sourceValues.length - 1);
-    return firstValue + step * seriesIndex;
+    return (index) => firstValue + step * index;
   }
 
-  return sourceValues[positiveModulo(seriesIndex, sourceValues.length)];
+  return (index) => sourceValues[positiveModulo(index, sourceValues.length)];
 }
 
 function positiveModulo(value: number, divisor: number): number {
