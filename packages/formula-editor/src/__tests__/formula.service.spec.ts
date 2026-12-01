@@ -226,6 +226,38 @@ describe('FormulaService', () => {
     service.dispose();
   });
 
+  it('remaps direct export references with cached and standalone column lookups', () => {
+    const columns: Column[] = ['a', 'b', 'c'].map((id) => ({ id, field: id, allowFormula: true }));
+    const service = new FormulaService({ autoAssignEditor: false });
+    service.init({ getColumns: () => columns, getData: () => ({ getItems: () => [{ id: 'r' }] }), getOptions: () => ({}) } as any);
+    vi.spyOn(service, 'getFormula').mockReturnValue('=$A$1+B2+C3');
+    vi.spyOn(service, 'toStoredFormula').mockImplementation((formula) => formula);
+    const columnIds = ['c', 'a'];
+    const context: FormulaExcelExportContext = {
+      rowId: 'r',
+      columnId: 'a',
+      columnIds,
+      dataRowIdx: 0,
+      datasetIdPropertyName: 'id',
+      gridOptions: {},
+      rowIds: ['r'],
+      excelRowOffset: 2,
+    };
+    const columnIndexes = new Map([
+      ['c', 0],
+      ['a', 1],
+    ]);
+    const lookupSpy = vi.spyOn(columnIndexes, 'get');
+    const referenceLookups = { columnIds, columnIndexes, rowIds: ['r'], rowIndexes: new Map([['r', 0]]) };
+
+    expect(service.getExcelFormula(context)).toBe('$B$2+B3+A4');
+    expect(service.getExcelFormula({ ...context, referenceLookups })).toBe('$B$2+B3+A4');
+    expect(lookupSpy).toHaveBeenCalledWith('a');
+    expect(lookupSpy).toHaveBeenCalledWith('b');
+    expect(lookupSpy).toHaveBeenCalledWith('c');
+    service.dispose();
+  });
+
   it('keeps formulas distinct when row and column IDs contain key separators', () => {
     const columns: Column[] = [
       { id: 'c', field: 'c', allowFormula: true },

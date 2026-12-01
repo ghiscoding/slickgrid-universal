@@ -28,6 +28,7 @@ Handoff for future AI/dev sessions. Detailed history is in the git log of this f
 - `formulaDataSource` does not persist absolute-reference (`$`) markers; use formula snapshots when they matter.
 
 ## Open Work
+- [x] Reuse export column indexes for direct A1 reference remapping, retaining standalone and missing-column fallbacks. The FormulaService spec passes 124 tests with 100% statement and line coverage. See R20 in the Calculated Columns progress file.
 - [x] Optimize wide horizontal drag-fill by reusing visible-column positions and source series calculations. A 5,000-column fill improved from 75.6 ms to 4.3 ms in a warmed Node benchmark; 17 focused tests pass with 100% statement and line coverage. See R19 in the Calculated Columns progress file.
 - [x] Fix cold dependency chains overflowing the call stack (depth-bounded deferral; keeps cycle detection and lazy IF for every formula shape).
 - [x] Avoid exponential work when rewriting nested COUNTA calls for Excel export; regression added.

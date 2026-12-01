@@ -1035,7 +1035,13 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
     // Numeric ROW(n) and legacy A1 references remain supported for ungrouped exports.
     if (!context.groupedRowPositions) {
       if (mapped === stableFormula) {
-        mapped = this.shiftDirectExcelReferences(mapped, this.getFormulaColumnIds(), columns, Math.max(0, context.excelRowOffset - 1));
+        mapped = this.shiftDirectExcelReferences(
+          mapped,
+          this.getFormulaColumnIds(),
+          columns,
+          Math.max(0, context.excelRowOffset - 1),
+          context.referenceLookups?.columnIndexes
+        );
       }
       mapped = this.replaceRefFunctionsWithA1Refs(
         mapped,
@@ -1087,7 +1093,13 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
   }
 
   /** Shift only direct A1 references left after stable references have been canonicalized. */
-  protected shiftDirectExcelReferences(formula: string, gridColumnIds: string[], exportedColumnIds: string[], rowDelta: number): string {
+  protected shiftDirectExcelReferences(
+    formula: string,
+    gridColumnIds: string[],
+    exportedColumnIds: string[],
+    rowDelta: number,
+    columnIndexes?: ReadonlyMap<string, number>
+  ): string {
     if (!formula || (rowDelta === 0 && gridColumnIds.length === 0)) {
       return formula;
     }
@@ -1100,15 +1112,15 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
       }
 
       const sourceColumnId = gridColumnIds[parsed.cell];
-      const exportedColumnIndex = sourceColumnId === undefined ? -1 : exportedColumnIds.indexOf(sourceColumnId);
+      const exportedColumnIndex =
+        sourceColumnId === undefined ? -1 : (columnIndexes?.get(sourceColumnId) ?? exportedColumnIds.indexOf(sourceColumnId));
       const sourceColumnName = token.replace(/\$/g, '').replace(/\d+$/, '').toUpperCase();
       const columnName = exportedColumnIndex >= 0 ? getExcelColumnNameByIndex(exportedColumnIndex + 1) : sourceColumnName;
       const rowMatch = token.match(/(\d+)$/);
       const rowNumber = rowMatch ? Number(rowMatch[1]) + rowDelta : parsed.row + 1 + rowDelta;
-      const hasLeadingDollar = token.startsWith('$');
-      const columnDollar = token.match(/^\$/) ? '$' : '';
+      const columnDollar = token.startsWith('$') ? '$' : '';
       const rowDollar = /\$\d+$/.test(token) ? '$' : '';
-      return `${hasLeadingDollar || columnDollar ? '$' : ''}${columnName}${rowDollar}${rowNumber}`;
+      return `${columnDollar}${columnName}${rowDollar}${rowNumber}`;
     };
 
     return transformFormulaOutsideQuotedStrings(formula, (segment) =>
