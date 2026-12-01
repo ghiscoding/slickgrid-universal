@@ -197,6 +197,25 @@ describe('createCalculatedColumnValueExtractor', () => {
     expect(getValue(item, second)).toBe(14);
   });
 
+  it('preserves literal text and errors through cached calculated references', () => {
+    const literal = { id: 'literal', calculatedExpression: '"#REF!"' };
+    const error = { id: 'error', calculatedExpression: '[missing]' };
+    const literalResult = { id: 'literalResult', calculatedExpression: '[literal] & "x"' };
+    const errorResult = { id: 'errorResult', calculatedExpression: '[error] & "x"' };
+    const columns = [literal, error, literalResult, errorResult];
+    const cold = createCalculatedColumnValueExtractor(columns);
+    const warm = createCalculatedColumnValueExtractor(columns);
+    const item = {};
+
+    expect(cold(item, literalResult)).toBe('#REF!x');
+    expect(cold(item, errorResult)).toBe('#REF!');
+    expect(warm(item, literal)).toBe('#REF!');
+    expect(warm(item, literal)).toBe('#REF!');
+    expect(warm(item, error)).toBe('#REF!');
+    expect(warm(item, literalResult)).toBe('#REF!x');
+    expect(warm(item, errorResult)).toBe('#REF!');
+  });
+
   it('memoizes calculated values until cache invalidation or the next microtask', async () => {
     const source = { id: 'source' };
     const calculated = { id: 'calculated', calculatedExpression: 'DOUBLE([source])' };
@@ -260,9 +279,7 @@ describe('createCalculatedColumnValueExtractor', () => {
     const source = { id: 'date' };
     const calculated = { id: 'millis', calculatedExpression: 'MILLIS([date])' };
     const millis = vi.fn((value: unknown) => (value instanceof Date ? value.getTime() : value));
-    const getValue = createCalculatedColumnValueExtractor([source, calculated], undefined, (name) =>
-      name === 'MILLIS' ? millis : undefined
-    );
+    const getValue = createCalculatedColumnValueExtractor([source, calculated], undefined, (name) => (name === 'MILLIS' ? millis : undefined));
     const date = new Date(1);
     const item: { date: unknown } = { date };
 

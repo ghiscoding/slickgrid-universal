@@ -1225,10 +1225,7 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
           evaluate: (branch) => this.evaluateFormulaExpression(branch, { ...context, preserveLiteral: true }),
         })
       : normalized;
-    const needsStableReferenceResolution = this.matchesOutsideQuotedStrings(
-      lazyExpression,
-      /(?<![A-Za-z0-9_])REF\s*\(\s*COLUMN\s*\(/i
-    );
+    const needsStableReferenceResolution = this.matchesOutsideQuotedStrings(lazyExpression, /(?<![A-Za-z0-9_])REF\s*\(\s*COLUMN\s*\(/i);
     if (this._nestedDepth === 0) {
       this._evaluationColumnIds = needsStableReferenceResolution ? this.getFormulaColumnIds() : [];
     } else if (needsStableReferenceResolution && this._evaluationColumnIds.length === 0) {

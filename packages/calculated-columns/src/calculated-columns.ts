@@ -200,7 +200,7 @@ export function createCalculatedColumnValueExtractor(
     const rowCache = valueCache.get(item);
     const cached = rowCache?.get(columnId);
     if (cached && isCacheEntryCurrent(cached, item)) {
-      return cached.value;
+      return unwrapFormulaReference(cached.value);
     }
     scheduleCacheClear();
 
@@ -291,7 +291,7 @@ export function createCalculatedColumnValueExtractor(
         if (expressions.has(evaluatedColumnId) && dependencies) {
           updatedRowCache.set(evaluatedColumnId, {
             version: customFunctionVersion,
-            value: unwrapFormulaReference(evaluatedValue),
+            value: evaluatedValue,
             dependencies,
           });
         }

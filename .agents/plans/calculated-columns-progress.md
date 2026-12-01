@@ -204,3 +204,14 @@ The shared engine adds 333 gzip bytes to the editor-only build across PR tips. A
 Fix pass 2026-11-30: implemented R11–R17 with regression coverage or package-entry smoke validation. Focused specs pass 163 tests for R11–R14, 123 Formula Editor tests for R16 and 77 SortService tests for R17. All listed findings are complete.
 
 Validation from the preceding audit: 458 tests passed across 13 focused Vitest files in Calculated Columns, Formula Engine, Formula Editor and Excel Export. R11–R13 were separately reproduced against a fresh source bundle. Browser interactions, wrapper Cypress suites, full coverage and end-user application bundle sizes were outside that measurement.
+
+### Final audit follow-up · 2026-11-30
+
+Reviewed Formula Editor #2716 at `6daf7303e` and Calculated Columns #2963 at `e90e4886d`. The current checkout passed 541 tests across 14 focused Vitest files. Browser timing, Cypress, and a separate test run on the first branch were not included.
+
+- [x] **R18 (P1, Calculated Columns)** Preserve tagged literal values in cached intermediate results and unwrap at the public extractor boundary. With `A = "#REF!"` and `B = [A]&"x"`, B now returns `#REF!x` regardless of read order. Regression coverage includes both read orders and actual errors. The focused spec passes 19 tests with 100% statement and line coverage for `calculated-columns.ts`; package TypeScript and Prettier checks pass.
+- [ ] **R19 (P2, Formula Editor)** Reduce horizontal drag-fill work on wide selections. Calculate visible-column positions once per drag and reuse numeric-series calculations for each source series. Cover hidden columns, leftward fills, and numeric and mixed series. Benchmark a wide selection before and after.
+- [ ] **R20 (P3, Formula Editor)** Reuse the existing exported-column index lookup when remapping direct A1 references during Excel export, retaining the standalone export fallback. Simplify redundant endpoint parsing and dollar-sign checks. Cover reordered columns and absolute references, and measure bundle size.
+- [ ] **R21 (P3, Calculated Columns)** Reuse the source extractor selected during column preparation and avoid reading row IDs when no Formula Editor provider exists. Verify custom extractors and integration with Formula Editor, then measure the runtime and bundle impact.
+
+Final audit source bundle measurements with esbuild 0.28.2, minified ESM, Common and Binding external, CSS excluded: Formula Editor first PR 77,411 bytes / 23,498 gzip; Formula Editor stacked PR 78,524 / 23,893; Calculated Columns plugin 44,825 / 14,217; standalone extractor 17,966 / 6,849. These measurements use the same settings for all entries.
