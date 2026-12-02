@@ -29,6 +29,24 @@ describe('Example 13 - Grouping & Aggregators', () => {
     cy.get('[data-row="1"] > .slick-cell.l2').contains('0');
   });
 
+  it('should expose and update focused group row ARIA state', () => {
+    const groupRow = '#grid13 .slick-row[data-row="0"]';
+    const groupCell = `${groupRow} .slick-cell`;
+    cy.get(groupCell).click({ force: true }).focus().should('have.focus');
+    cy.get(groupRow).should('have.attr', 'aria-level', '1');
+    cy.get(groupRow).should('have.attr', 'aria-expanded', 'true');
+    cy.get(`${groupRow} .slick-group-toggle`).should('have.attr', 'aria-hidden', 'true');
+    cy.get(groupCell).should('have.attr', 'aria-label').and('include', 'expanded');
+
+    cy.focused().type('{leftArrow}');
+    cy.get(groupRow).should('have.attr', 'aria-expanded', 'false');
+    cy.get(groupCell).should('have.focus').and('have.attr', 'aria-label').and('include', 'collapsed');
+
+    cy.focused().type('{rightArrow}');
+    cy.get(groupRow).should('have.attr', 'aria-expanded', 'true');
+    cy.get(groupCell).should('have.focus').and('have.attr', 'aria-label').and('include', 'expanded');
+  });
+
   it('should clear all Groupings', () => {
     cy.get('[data-test="clear-grouping-btn"]').click();
 

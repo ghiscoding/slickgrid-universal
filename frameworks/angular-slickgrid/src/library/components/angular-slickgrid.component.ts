@@ -77,7 +77,7 @@ import type { AngularSlickgridOutputs, RegularEventOutput, SlickEventOutput } fr
 
 const WARN_NO_PREPARSE_DATE_SIZE = 10000; // data size to warn user when pre-parse isn't enabled
 
-export interface AngularRowDetailView {
+interface AngularRowDetailView {
   create(columns: Column[], gridOptions: GridOption): any;
   init(grid: SlickGrid, containerService?: ContainerService): void;
 }

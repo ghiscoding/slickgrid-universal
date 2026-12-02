@@ -310,8 +310,12 @@ addressed by the implementation described in the progress section.
   collapse/expand with focus retained.
 - [x] Applied the same review to grouping. `aria-level` and `aria-expanded` now belong
   to the group row, the focused group cell receives a localized state label, and the
-  visual `.slick-group-toggle` is `aria-hidden`. Vanilla Example 02 and React
-  Example 13 cover collapse/expand state and focus retention.
+  visual `.slick-group-toggle` is `aria-hidden`. Vanilla Example 02 and all five
+  framework Example 13 demos cover collapse/expand state and focus retention.
+- [x] 2026-12-02 CI follow-up: React Example 13 had `enableCellNavigation: false`,
+  so DOM focus alone did not establish SlickGrid's internal active cell and Left Arrow
+  was a no-op. Enabled cell navigation consistently in Angular, React, Vue, Aurelia,
+  and Svelte Example 13, and aligned the same ARIA test across all five specs.
 
 ### 4. P2 — Column resizing (WCAG 2.5.7 and keyboard)
 
