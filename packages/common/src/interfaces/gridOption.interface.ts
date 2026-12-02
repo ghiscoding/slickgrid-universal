@@ -222,6 +222,12 @@ export interface GridOption<C extends Column = Column> {
   /** Defaults to 300, Column Resize delay before UI is stable */
   columnResizingDelay?: number;
 
+  /** Optional formatter for the accessible label of a keyboard-operable column resize handle. */
+  columnResizeAriaLabelFormatter?: (column: Column, width: number) => string;
+
+  /** Defaults to 10, width change in pixels for one keyboard resize arrow step. Hold Shift for a 1px adjustment. */
+  keyboardColumnResizeStep?: number;
+
   /**
    * Compound Filters alternate texts, there are 2 filter categories that can be changed
    * 1. text: CompoundInputFilter, CompoundInputPassword

@@ -606,9 +606,10 @@ export class TreeDataService {
   }
 
   handleOnKeyDown(e: SlickEventData, args: OnKeyDownEventArgs): void {
+    const isReadOnlyTreeToggle = e.key === 'Enter' && !this._grid.getOptions().editable;
     if (
       !this._grid.getEditorLock()?.isActive() && // do not intercept keyboard actions while inline editor is active
-      (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ')
+      (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ' || isReadOnlyTreeToggle)
     ) {
       const row = args?.row ?? this._grid.getActiveCell()?.row;
       const cell = args?.cell ?? this._grid.getActiveCell()?.cell;
@@ -618,7 +619,7 @@ export class TreeDataService {
         const isCollapsed = !!item?.[this._collapsedPropName];
         const shouldToggle =
           !!item?.[this._hasChildrenPropName] &&
-          (e.key === ' ' || (e.key === 'ArrowRight' && isCollapsed) || (e.key === 'ArrowLeft' && !isCollapsed));
+          (e.key === ' ' || isReadOnlyTreeToggle || (e.key === 'ArrowRight' && isCollapsed) || (e.key === 'ArrowLeft' && !isCollapsed));
 
         if (shouldToggle) {
           const cellGroupToggleElm = this._grid.getActiveCellNode()?.querySelector<HTMLDivElement>('.slick-tree-toggle');

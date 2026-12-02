@@ -400,7 +400,7 @@ describe('SlickGrid unified pinning', () => {
     expect(dockingScroller.tabIndex).toBe(0);
     expect(dockingScroller.ariaLabel).toBe('Horizontal grid scroll');
     expect(dockedRow.getAttribute('role')).toBe('row');
-    expect(dockedRow.getAttribute('aria-rowindex')).toBe('1');
+    expect(dockedRow.getAttribute('aria-rowindex')).toBe('2');
     expect(dockedRow.querySelectorAll(':scope > [role="presentation"]')).toHaveLength(3);
     const cells = [...dockedRow.querySelectorAll<HTMLElement>('[role="gridcell"]')];
     expect(cells.length).toBeGreaterThan(0);
@@ -409,6 +409,25 @@ describe('SlickGrid unified pinning', () => {
       const cellIndex = [...cell.classList].find((className) => /^l\d+$/.test(className))!;
       expect(cell.getAttribute('aria-colindex')).toBe(`${Number(cellIndex.slice(1)) + 1}`);
     });
+  });
+
+  it('uses rendered docking order for ARIA column indexes', () => {
+    createGrid({ pinning: { columns: { left: ['d'], right: ['a'] } } });
+
+    const headers = [...container.querySelectorAll<HTMLElement>('[role="columnheader"]')];
+    expect(headers.map((header) => header.dataset.id)).toEqual(['d', 'b', 'c', 'a']);
+    expect(headers.map((header) => header.getAttribute('aria-colindex'))).toEqual(['1', '2', '3', '4']);
+
+    const row = container.querySelector<HTMLElement>('.slick-row[data-row="0"]')!;
+    const cells = [...row.querySelectorAll<HTMLElement>('[role="gridcell"]')];
+    expect(
+      Object.fromEntries(
+        cells.map((cell) => {
+          const columnIndex = Number([...cell.classList].find((className) => /^l\d+$/.test(className))!.slice(1));
+          return [grid!.getColumns()[columnIndex].id, cell.getAttribute('aria-colindex')];
+        })
+      )
+    ).toMatchObject({ d: '1', b: '2', a: '4' });
   });
 
   it('reorders docking chrome only when needed', () => {

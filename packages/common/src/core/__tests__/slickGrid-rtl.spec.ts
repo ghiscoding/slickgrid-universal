@@ -57,6 +57,25 @@ describe('SlickGrid RTL (Right-to-Left)', () => {
   });
 
   describe('RTL Option', () => {
+    it('should invert keyboard resize direction visually in RTL', () => {
+      const gridContainer = document.getElementById(gridId) as HTMLElement;
+      grid = new SlickGrid<any, Column>(gridContainer, items, columns, {
+        ...defaultOptions,
+        rtl: true,
+        forceFitColumns: false,
+        keyboardColumnResizeStep: 10,
+      });
+      grid.init();
+      const initialWidth = grid.getColumns()[0].width!;
+      const handle = container.querySelector<HTMLElement>('.slick-resizable-handle')!;
+
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+      expect(grid.getColumns()[0].width).toBe(initialWidth - 10);
+
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+      expect(grid.getColumns()[0].width).toBe(initialWidth);
+    });
+
     it('should have rtl option set to false by default', () => {
       const gridContainer = document.getElementById(gridId) as HTMLElement;
       grid = new SlickGrid<any, Column>(gridContainer, items, columns, defaultOptions);

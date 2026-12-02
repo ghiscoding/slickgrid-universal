@@ -38,6 +38,12 @@ export interface Locale {
   /** Text "Column Resize by Content" title displayed in the Header Menu */
   TEXT_COLUMN_RESIZE_BY_CONTENT?: string;
 
+  /** Accessible resize-handle label, with {{column}} replaced by the column title. */
+  TEXT_COLUMN_RESIZE?: string;
+
+  /** Accessible resize-handle value, with {{width}} replaced by the pixel width. */
+  TEXT_COLUMN_RESIZE_VALUE?: string;
+
   /** Text "Commands" title displayed in the Column Picker & Grid Menu (when enabled) */
   TEXT_COMMANDS: string;
 
@@ -200,6 +206,12 @@ export interface Locale {
   /** Text "Select All" displayed in the Multiple Select Editor/Filter */
   TEXT_SELECT_ALL: string;
 
+  /** Accessible text "Select all rows" used by the checkbox selector header. */
+  TEXT_SELECT_ALL_ROWS?: string;
+
+  /** Accessible text "Select row" used by each checkbox selector row. */
+  TEXT_SELECT_ROW?: string;
+
   /** Text "Clear Sort Ascending" shown in Header Menu */
   TEXT_SORT_ASCENDING: string;
 
@@ -223,6 +235,15 @@ export interface Locale {
 
   /** Text "Toggle Pre-Header Row" shown in Grid Menu (when enabled) */
   TEXT_TOGGLE_PRE_HEADER_ROW?: string;
+
+  /** Accessible tree state "collapsed". */
+  TEXT_TREE_COLLAPSED?: string;
+
+  /** Accessible tree state "expanded". */
+  TEXT_TREE_EXPANDED?: string;
+
+  /** Accessible tree level prefix "level". */
+  TEXT_TREE_LEVEL?: string;
 
   /** Text "Unpin All Columns" shown in Header Menu */
   TEXT_UNPIN_ALL_COLUMNS?: string;

@@ -795,6 +795,7 @@ describe('ExtensionService', () => {
     it('should call all extensions translate methods when calling "translateAllExtensions"', () => {
       const cellMenuSpy = vi.spyOn(service, 'translateCellMenu');
       const contextMenuSpy = vi.spyOn(service, 'translateContextMenu');
+      const checkboxSpy = vi.spyOn(service, 'translateCheckboxSelector');
       const colHeaderSpy = vi.spyOn(service, 'translateColumnHeaders');
       const headerMenuSpy = vi.spyOn(service, 'translateHeaderMenu');
 
@@ -802,6 +803,7 @@ describe('ExtensionService', () => {
 
       expect(cellMenuSpy).toHaveBeenCalled();
       expect(contextMenuSpy).toHaveBeenCalled();
+      expect(checkboxSpy).toHaveBeenCalled();
       expect(colHeaderSpy).toHaveBeenCalled();
       expect(headerMenuSpy).toHaveBeenCalled();
     });
