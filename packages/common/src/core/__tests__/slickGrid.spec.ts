@@ -40,11 +40,12 @@ class TestGrid extends SlickGrid<any, Column> {
     this.appendCellHtml(divRow, row, cell, 1, 1, null, this.getDataItem(row));
     return divRow.firstElementChild as HTMLDivElement;
   }
-  public callResizeColumnByKeyboard(visibleColumnIndex: number, delta: number, handle: HTMLElement) {
-    return this.resizeColumnByKeyboard(visibleColumnIndex, delta, handle);
+  public callApplyCellAria(cellNode: HTMLElement, cell: number, item?: any) {
+    this.applyCellAria(cellNode, cell, item);
   }
-  public callApplyTreeCellAria(cellNode: HTMLElement, column: Column, item?: any) {
-    this.applyTreeCellAria(cellNode, column, item);
+  public callApplyGroupAria(rowNode: HTMLElement, cellNode: HTMLElement, item: any, cell = 0) {
+    this.applyRowAria(rowNode, item);
+    this.applyCellAria(cellNode, cell, item);
   }
   public setCurrentEditorNull() {
     (this as any).currentEditor = null;
@@ -1055,6 +1056,25 @@ describe('SlickGrid core file', () => {
       const rerenderedCell = grid.getCellNode(0, 0);
       expect(rerenderedCell).not.toBe(previousCell);
       expect(document.activeElement).toBe(rerenderedCell);
+    });
+
+    it.each([
+      ['commit', 'commitCurrentEdit', 'commitEditAndSetFocus'],
+      ['cancel', 'cancelCurrentEdit', 'cancelEditAndSetFocus'],
+    ] as const)('should restore active-cell focus after editor %s', (_label, lockMethod, closeMethod) => {
+      grid.focusGridCell();
+      const activeCell = grid.getCellNode(0, 0);
+      const outsideControl = document.createElement('button');
+      container.appendChild(outsideControl);
+      outsideControl.focus();
+      const lockSpy = vi.spyOn(grid.getEditorLock(), lockMethod).mockReturnValue(true);
+
+      try {
+        (grid as any)[closeMethod](closeMethod === 'commitEditAndSetFocus' ? false : undefined);
+        expect(document.activeElement).toBe(activeCell);
+      } finally {
+        lockSpy.mockRestore();
+      }
     });
 
     it('should retain the legacy focus sink for explicit internal focus handoffs', () => {
@@ -3464,12 +3484,34 @@ describe('SlickGrid core file', () => {
         expect(container.querySelector('.slick-row[data-row="0"]')?.getAttribute('aria-rowindex')).toBe('2');
       });
 
+      it('should set and remove the grid accessible name through options', () => {
+        grid = new SlickGrid<any, Column>(container, items, columns, {
+          ...defaultOptions,
+          ariaLabel: 'Project tasks',
+          ariaLabelledBy: 'tasks-title tasks-caption',
+        });
+        const gridContainer = grid.getContainerNode();
+
+        expect(gridContainer.getAttribute('aria-label')).toBe('Project tasks');
+        expect(gridContainer.getAttribute('aria-labelledby')).toBe('tasks-title tasks-caption');
+
+        grid.setOptions({ ariaLabel: 'Renamed tasks', ariaLabelledBy: '' });
+        expect(gridContainer.getAttribute('aria-label')).toBe('Renamed tasks');
+        expect(gridContainer.hasAttribute('aria-labelledby')).toBe(false);
+
+        grid.setOptions({ ariaLabel: '', ariaLabelledBy: 'page-title' });
+        expect(gridContainer.hasAttribute('aria-label')).toBe(false);
+        expect(gridContainer.getAttribute('aria-labelledby')).toBe('page-title');
+      });
+
       it('should expect the header structure to have required ARIA rowgroup/row roles', () => {
         grid = new SlickGrid<any, Column>(container, items, columns, { ...defaultOptions, showHeaderRow: true });
 
         const headerColumnElm = container.querySelector('[role="columnheader"]') as HTMLDivElement;
         expect(headerColumnElm).toBeTruthy();
         expect(document.getElementById(headerColumnElm.getAttribute('aria-labelledby')!)?.classList.contains('slick-column-name')).toBe(true);
+        const firstCell = container.querySelector('.slick-row[data-row="0"] .slick-cell') as HTMLDivElement;
+        expect(document.getElementById(firstCell.getAttribute('aria-describedby')!)?.classList.contains('slick-column-name')).toBe(true);
         expect(headerColumnElm.parentElement!.classList.contains('slick-header-columns')).toBe(true);
         expect(headerColumnElm.parentElement!.getAttribute('role')).toBe('row');
         expect(headerColumnElm.parentElement!.parentElement!.getAttribute('role')).toBe('rowgroup');
@@ -3551,6 +3593,26 @@ describe('SlickGrid core file', () => {
         expect(grid.getCellNode(0, 0)?.getAttribute('aria-label')).toBe('Parent, level 1, expanded');
       });
 
+      it('should expose group hierarchy state on the row and focused cell', () => {
+        const groupGrid = new TestGrid(container, [{ id: 0 }], columns, defaultOptions);
+        const rowNode = document.createElement('div');
+        const cellNode = document.createElement('div');
+        cellNode.textContent = 'Duration: 0';
+        const group = { __group: true, level: 0, collapsed: true };
+
+        groupGrid.callApplyGroupAria(rowNode, cellNode, group);
+
+        expect(rowNode.getAttribute('aria-level')).toBe('1');
+        expect(rowNode.getAttribute('aria-expanded')).toBe('false');
+        expect(cellNode.hasAttribute('aria-expanded')).toBe(false);
+        expect(cellNode.getAttribute('aria-label')).toBe('Duration: 0, level 1, collapsed');
+
+        group.collapsed = false;
+        groupGrid.callApplyGroupAria(rowNode, cellNode, group);
+        expect(rowNode.getAttribute('aria-expanded')).toBe('true');
+        expect(cellNode.getAttribute('aria-label')).toBe('Duration: 0, level 1, expanded');
+      });
+
       it('should expose lazy tree loading on the row', () => {
         const treeColumns = [{ id: 'title', field: 'title', name: 'Title' }] as Column[];
         const treeData = [{ id: 0, title: 'Loading', __treeLevel: 0, __hasChildren: true, __collapsed: true, __lazyLoading: 'loading' }];
@@ -3585,22 +3647,6 @@ describe('SlickGrid core file', () => {
         expect(grid.getCellNode(0, 0)?.getAttribute('aria-label')).toBe('Parent, niveau 1, réduit');
       });
 
-      it('should allow a custom localized tree cell label formatter', () => {
-        const treeColumns = [{ id: 'title', field: 'title', name: 'Title' }] as Column[];
-        const treeData = [{ id: 0, title: 'Parent', __treeLevel: 0, __hasChildren: true, __collapsed: true }];
-        const ariaLabelFormatter = vi.fn(({ content, level, state }) => `${content}, n${level}, ${state === 'collapsed' ? 'fermé' : state}`);
-        grid = new SlickGrid<any, Column>(container, treeData, treeColumns, {
-          ...defaultOptions,
-          enableTreeData: true,
-          treeDataOptions: { columnId: 'title', ariaLabelFormatter },
-        });
-        grid.init();
-        grid.render();
-
-        expect(grid.getCellNode(0, 0)?.getAttribute('aria-label')).toBe('Parent, n1, fermé');
-        expect(ariaLabelFormatter).toHaveBeenCalledWith(expect.objectContaining({ content: 'Parent', level: 1, state: 'collapsed' }));
-      });
-
       it('should ignore tree aria updates before the row data is available', () => {
         const treeGrid = new TestGrid(container, [], columns, {
           ...defaultOptions,
@@ -3610,7 +3656,7 @@ describe('SlickGrid core file', () => {
         treeGrid.init();
         const cell = document.createElement('div');
 
-        treeGrid.callApplyTreeCellAria(cell, columns[0], undefined);
+        treeGrid.callApplyCellAria(cell, 0, undefined);
 
         expect(cell.hasAttribute('aria-level')).toBe(false);
         expect(cell.hasAttribute('aria-expanded')).toBe(false);
@@ -4728,7 +4774,14 @@ describe('SlickGrid core file', () => {
         { id: 1, firstName: 'Jane', lastName: 'Doe', age: 28 },
       ];
 
+      // jsdom has no layout: report each header's inline width as its offsetWidth, which every resize reads when it starts
+      const mockHeaderOffsetWidth = () =>
+        vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+          return parseFloat(this.style.width) || 0;
+        });
+
       it('should expose a focusable localized column resize separator and resize with arrow keys', () => {
+        const offsetWidthSpy = mockHeaderOffsetWidth();
         grid = new SlickGrid<any, Column>(container, data, columns, {
           ...defaultOptions,
           forceFitColumns: false,
@@ -4736,7 +4789,6 @@ describe('SlickGrid core file', () => {
           locales: {
             ...Constants.locales,
             TEXT_COLUMN_RESIZE: 'Largeur de la colonne {{column}}',
-            TEXT_COLUMN_RESIZE_VALUE: '{{width}} pixels',
           },
         });
         grid.init();
@@ -4749,12 +4801,11 @@ describe('SlickGrid core file', () => {
         expect(handle.getAttribute('aria-orientation')).toBe('vertical');
         expect(handle.getAttribute('aria-label')).toBe('Largeur de la colonne First Name');
         expect(handle.getAttribute('aria-valuenow')).toBe(`${initialWidth}`);
-        expect(handle.getAttribute('aria-valuetext')).toBe(`${initialWidth} pixels`);
+        expect(handle.hasAttribute('aria-valuetext')).toBe(false);
 
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
         expect(grid.getColumns()[1].width).toBe(initialWidth + 10);
         expect(handle.getAttribute('aria-valuenow')).toBe(`${initialWidth + 10}`);
-        expect(handle.getAttribute('aria-valuetext')).toBe(`${initialWidth + 10} pixels`);
 
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true, cancelable: true }));
         expect(grid.getColumns()[1].width).toBe(initialWidth + 9);
@@ -4762,6 +4813,7 @@ describe('SlickGrid core file', () => {
         const beforeUnrelatedKey = grid.getColumns()[1].width;
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
         expect(grid.getColumns()[1].width).toBe(beforeUnrelatedKey);
+        offsetWidthSpy.mockRestore();
       });
 
       it('should support custom resize labels and reject keyboard resizing when editing cannot commit', () => {
@@ -4791,31 +4843,27 @@ describe('SlickGrid core file', () => {
         expect(recalcSpy).toHaveBeenCalled();
       });
 
-      it('should refuse keyboard resizing at bounds, without a force-fit neighbor, or after a resize veto', () => {
-        const keyboardGrid = new TestGrid(container, data, columns, {
+      it('should keep keyboard resizing within the column max width, like a pointer drag', () => {
+        const offsetWidthSpy = mockHeaderOffsetWidth();
+        const maxColumn = { ...columns[2], width: columns[2].maxWidth };
+        grid = new SlickGrid<any, Column>(container, data, [columns[1], maxColumn, columns[4]], {
           ...defaultOptions,
           forceFitColumns: false,
           keyboardColumnResizeStep: 10,
         });
-        keyboardGrid.init();
-        grid = keyboardGrid;
-        const handle = container.querySelector<HTMLElement>('.slick-resizable-handle')!;
+        grid.init();
+        const handle = container.querySelectorAll<HTMLElement>('.slick-header-column')[1].querySelector<HTMLElement>('.slick-resizable-handle')!;
 
-        const maxColumn = keyboardGrid.getColumns()[2];
-        maxColumn.width = maxColumn.maxWidth;
-        expect(keyboardGrid.callResizeColumnByKeyboard(1, 10, handle)).toBe(false);
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
 
-        keyboardGrid.setOptions({ forceFitColumns: true }, true, true, true);
-        expect(keyboardGrid.callResizeColumnByKeyboard(keyboardGrid.getVisibleColumns().length - 1, -10, handle)).toBe(false);
-
-        keyboardGrid.setOptions({ forceFitColumns: false }, true, true, true);
-        const resizeEvent = new SlickEventData();
-        resizeEvent.addReturnValue(false);
-        vi.spyOn(keyboardGrid.onBeforeColumnsResize, 'notify').mockReturnValue(resizeEvent);
-        expect(keyboardGrid.callResizeColumnByKeyboard(0, -10, handle)).toBe(false);
+        expect(grid.getColumns()[1].width).toBe(maxColumn.maxWidth);
+        expect(handle.getAttribute('aria-valuenow')).toBe(`${maxColumn.maxWidth}`);
+        expect(handle.getAttribute('aria-valuemax')).toBe(`${maxColumn.maxWidth}`);
+        offsetWidthSpy.mockRestore();
       });
 
       it('should clamp keyboard column resizing to min and preserve force-fit total width', () => {
+        const offsetWidthSpy = mockHeaderOffsetWidth();
         const forceFitColumns = [
           { id: 'firstName', field: 'firstName', name: 'First Name', minWidth: 40 },
           { id: 'lastName', field: 'lastName', name: 'Last Name', minWidth: 40 },
@@ -4835,6 +4883,7 @@ describe('SlickGrid core file', () => {
         grid.getColumns()[1].minWidth = initialWidths[1] - 10;
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
         expect(grid.getColumns().map((column) => column.width)).toEqual(initialWidths);
+        offsetWidthSpy.mockRestore();
       });
 
       it('should resize should not go through when column has an editor', () => {

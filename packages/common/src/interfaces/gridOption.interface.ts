@@ -107,6 +107,12 @@ export interface GridOption<C extends Column = Column> {
   /** Defaults to true, which leads to always show a vertical scrolling. This is rather important to use when using the Grid Menu (hamburger) */
   alwaysShowVerticalScroll?: boolean;
 
+  /** Accessible name for the grid container. Use an empty string to remove it at runtime. */
+  ariaLabel?: string;
+
+  /** Space-separated element IDs that name the grid. Use an empty string to remove it at runtime. */
+  ariaLabelledBy?: string;
+
   /** Defaults to 100, which is the asynchronous editor loading delay */
   asyncEditorLoadDelay?: number;
 

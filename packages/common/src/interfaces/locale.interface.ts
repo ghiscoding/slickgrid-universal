@@ -41,9 +41,6 @@ export interface Locale {
   /** Accessible resize-handle label, with {{column}} replaced by the column title. */
   TEXT_COLUMN_RESIZE?: string;
 
-  /** Accessible resize-handle value, with {{width}} replaced by the pixel width. */
-  TEXT_COLUMN_RESIZE_VALUE?: string;
-
   /** Text "Commands" title displayed in the Column Picker & Grid Menu (when enabled) */
   TEXT_COMMANDS: string;
 

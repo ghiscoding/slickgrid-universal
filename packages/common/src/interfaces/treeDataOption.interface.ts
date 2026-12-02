@@ -78,15 +78,6 @@ export interface TreeDataOption extends TreeDataPropNames {
   /** Optional Title Formatter (allows you to format/style the title text differently) */
   titleFormatter?: Formatter;
 
-  /** Localized accessible-name formatter for the tree column. Receives rendered text plus hierarchy state. */
-  ariaLabelFormatter?: (args: {
-    content: string;
-    item: any;
-    level: number;
-    state: 'collapsed' | 'expanded' | 'leaf';
-    loading: boolean;
-  }) => string;
-
   /**
    * Optional maximum visible tree depth. When provided, any tree node with a level
    * greater than this number will be hidden from the grid display (but not removed

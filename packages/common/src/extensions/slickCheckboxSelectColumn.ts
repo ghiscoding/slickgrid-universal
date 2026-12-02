@@ -212,11 +212,14 @@ export class SlickCheckboxSelectColumn<T = any> {
         const selectAllContainerElm = this.headerRowNode?.querySelector<HTMLSpanElement>('#filter-checkbox-selectall-container');
         if (selectAllContainerElm) {
           selectAllContainerElm.style.display = 'flex';
-          selectAllContainerElm.ariaChecked = this.getCheckboxAriaChecked(this._isSelectAllChecked, this._isPartialSelectAllChecked);
           const selectAllInputElm = selectAllContainerElm.querySelector<HTMLInputElement>('input[type="checkbox"]');
           if (selectAllInputElm) {
             selectAllInputElm.ariaLabel = this.getSelectAllAriaLabel();
-            this.setCheckboxState(selectAllInputElm, this._isSelectAllChecked, this._isPartialSelectAllChecked);
+            selectAllContainerElm.ariaChecked = this.setCheckboxState(
+              selectAllInputElm,
+              this._isSelectAllChecked,
+              this._isPartialSelectAllChecked
+            );
           }
         }
       } else {
@@ -417,9 +420,7 @@ export class SlickCheckboxSelectColumn<T = any> {
   ): DocumentFragment | HTMLSpanElement | null {
     if (dataContext && this.checkSelectableOverride(row, dataContext, grid)) {
       const UID = this.createUID() + row;
-      const labelOption = this._addonOptions.rowSelectAriaLabel;
-      const ariaLabel =
-        typeof labelOption === 'function' ? labelOption(row, dataContext, grid) : this.getAriaLabel(labelOption, 'SELECT_ROW');
+      const ariaLabel = this.getAriaLabel(this._addonOptions.rowSelectAriaLabel, 'SELECT_ROW');
       return this.createCheckboxElement(`selector${UID}`, !!this._selectedRowsLookup[row], false, ariaLabel);
     }
     return null;
@@ -458,15 +459,11 @@ export class SlickCheckboxSelectColumn<T = any> {
     return `sgi ${iconClass}`;
   }
 
-  protected getCheckboxAriaChecked(isChecked: boolean, isPartialChecked: boolean): 'false' | 'mixed' | 'true' {
-    return isChecked ? 'true' : isPartialChecked ? 'mixed' : 'false';
-  }
-
-  protected setCheckboxState(input: HTMLInputElement, isChecked: boolean, isPartialChecked: boolean): void {
-    const ariaChecked = this.getCheckboxAriaChecked(isChecked, isPartialChecked);
+  /** Sync the native and ARIA checked state, then return the `aria-checked` value. */
+  protected setCheckboxState(input: HTMLInputElement, isChecked: boolean, isPartialChecked: boolean): string {
     input.checked = isChecked;
-    input.indeterminate = ariaChecked === 'mixed';
-    input.ariaChecked = ariaChecked;
+    input.indeterminate = !isChecked && isPartialChecked;
+    return (input.ariaChecked = isChecked ? 'true' : isPartialChecked ? 'mixed' : 'false');
   }
 
   /** Accessible checkbox label from the option, translation service, or locales (in that order). */

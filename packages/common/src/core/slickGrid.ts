@@ -11,7 +11,6 @@ import {
   isDefinedNumber,
   isEmptyObject,
   isPrimitiveOrHTML,
-  stripTags,
   windowScrollPosition,
   type CSSStyleDeclarationWritable,
 } from '@slickgrid-universal/utils';
@@ -95,6 +94,7 @@ import type {
   OnValidationErrorEventArgs,
   PagingInfo,
   PinnedColumns,
+  ResizableOption,
   RowDockingLayout,
   RowReference,
   SingleColumnSort,
@@ -125,7 +125,7 @@ const DEFAULT_DOCKING_SCROLLBAR_HEIGHT = 15;
 const RESIZE_AUTOSCROLL_BROWSER_EDGE_PX = 1;
 const RESIZE_AUTOSCROLL_BROWSER_EDGE_LEFT_DELAY_MS = 300;
 const RESIZE_AUTOSCROLL_BROWSER_EDGE_RIGHT_DELAY_MS = 1200;
-const MAX_KEYBOARD_COLUMN_WIDTH = 100000;
+const MAX_ARIA_COLUMN_WIDTH = 100000;
 
 /**
  * @license
@@ -731,8 +731,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     this._container.style.outline = String(0);
     this._container.classList.add(this.uid);
     this._container.classList.add('slick-widget');
-    this._container.setAttribute('role', 'grid');
-    this._container.setAttribute('aria-colcount', this.getVisibleColumns().length.toString());
+    this.updateGridAriaLabel();
     this.updateAriaRowMetadata();
 
     const containerStyles = getComputedStyle(this._container);
@@ -2469,66 +2468,16 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     this.triggerEvent(this.onColumnsResizeDblClick, { triggeredByColumn });
   }
 
-  protected clampColumnWidth(column: C, width: number): number {
-    return Math.min(column.maxWidth ?? MAX_KEYBOARD_COLUMN_WIDTH, Math.max(column.minWidth ?? 0, this.absoluteColumnMinWidth, width));
-  }
-
   protected updateColumnResizeAria(handle: HTMLElement, column: C): void {
-    const width = this.clampColumnWidth(column, column.width || 0);
-    const title = column.name instanceof Node ? column.name.textContent || '' : stripTags(`${column.name ?? column.id}`);
-    handle.setAttribute('aria-valuemin', `${this.clampColumnWidth(column, 0)}`);
-    handle.setAttribute('aria-valuemax', `${this.clampColumnWidth(column, MAX_KEYBOARD_COLUMN_WIDTH)}`);
+    const width = column.width || 0;
+    const title = handle.parentElement?.querySelector('.slick-column-name')?.textContent?.trim() || `${column.id}`;
+    handle.setAttribute('aria-valuemin', `${Math.max(column.minWidth || 0, this.absoluteColumnMinWidth)}`);
+    handle.setAttribute('aria-valuemax', `${column.maxWidth || MAX_ARIA_COLUMN_WIDTH}`);
     handle.setAttribute('aria-valuenow', `${width}`);
-    handle.setAttribute('aria-valuetext', this.getLocaleText('TEXT_COLUMN_RESIZE_VALUE').replace('{{width}}', `${width}`));
     handle.setAttribute(
       'aria-label',
-      this._options.columnResizeAriaLabelFormatter?.(column, width) ??
-        this.getLocaleText('TEXT_COLUMN_RESIZE').replace('{{column}}', title.trim())
+      this._options.columnResizeAriaLabelFormatter?.(column, width) ?? this.getLocaleText('TEXT_COLUMN_RESIZE').replace('{{column}}', title)
     );
-  }
-
-  protected resizeColumnByKeyboard(visibleColumnIndex: number, delta: number, handle: HTMLElement): boolean {
-    const visibleColumns = this.getVisibleColumns();
-    const column = visibleColumns[visibleColumnIndex];
-    const neighbor = this._options.forceFitColumns
-      ? visibleColumns.slice(visibleColumnIndex + 1).find((candidate) => candidate?.resizable)
-      : undefined;
-    if (!column || (this._options.forceFitColumns && !neighbor) || !this.getEditorLock()?.commitCurrentEdit()) {
-      return false;
-    }
-
-    const currentWidth = column.width || 0;
-    const neighborWidth = neighbor?.width || 0;
-    let appliedDelta = this.clampColumnWidth(column, currentWidth + delta) - currentWidth;
-    if (neighbor) {
-      // force-fit keeps the total width by resizing the next resizable column in the opposite direction
-      appliedDelta = neighborWidth - this.clampColumnWidth(neighbor, neighborWidth - appliedDelta);
-    }
-    if (!appliedDelta || this.triggerEvent(this.onBeforeColumnsResize, { triggeredByColumn: `${column.id}` }).getReturnValue() === false) {
-      return false;
-    }
-
-    column.width = currentWidth + appliedDelta;
-    if (neighbor) {
-      neighbor.width = neighborWidth - appliedDelta;
-    }
-    this.applyColumnHeaderWidths();
-    if (this._options.syncColumnCellResize || this.usesStickyColumnTransformPath()) {
-      this.applyColumnWidths();
-    }
-    this.updateColumnResizeAria(handle, column);
-    this.updateCanvasWidth();
-    if (column.rerenderOnResize || neighbor?.rerenderOnResize) {
-      this.invalidateAllRows();
-    }
-    this.triggerEvent(this.onColumnsDrag, { triggeredByColumn: handle.parentElement, resizeHandle: handle });
-    this.triggerEvent(this.onColumnsResized, { triggeredByColumn: `${column.id}` });
-    if (this._options.autoHeaderHeight) {
-      this.recalculateHeaderHeight();
-    } else {
-      this.render();
-    }
-    return true;
   }
 
   protected setupColumnResize(): void {
@@ -2646,21 +2595,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         colElm
       );
       this.updateColumnResizeAria(resizeableHandle, vc[i]);
-      this._bindingEventService.bind(
-        resizeableHandle,
-        'keydown',
-        ((e: KeyboardEvent) => {
-          const direction = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-          if (direction) {
-            e.preventDefault();
-            e.stopPropagation();
-            const step = e.shiftKey ? 1 : (this._options.keyboardColumnResizeStep ?? 10);
-            this.resizeColumnByKeyboard(i, direction * step * (this._options.rtl ? -1 : 1), resizeableHandle);
-          }
-        }) as EventListener,
-        {},
-        'colresizes'
-      );
       this._bindingEventService.bind(
         resizeableHandle,
         'dblclick',
@@ -2860,114 +2794,134 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         });
       };
 
-      this.slickResizableInstances.push(
-        Resizable({
-          resizeableElement: colElm as HTMLElement,
-          resizeableHandleElement: resizeableHandle,
-          onResizeStart: (e, resizeElms): boolean | void => {
-            const targetEvent = (e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e;
-            if (!this.getEditorLock()?.commitCurrentEdit()) {
-              return false;
+      const resizeOptions = {
+        resizeableElement: colElm as HTMLElement,
+        resizeableHandleElement: resizeableHandle,
+        onResizeStart: (e, resizeElms): boolean | void => {
+          const targetEvent = (e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e;
+          if (!this.getEditorLock()?.commitCurrentEdit()) {
+            return false;
+          }
+          pageX = (targetEvent as MouseEvent).pageX;
+          resizeElms.resizeableElement.classList.add('slick-header-column-active');
+          let shrinkLeewayOnRight: number | null = null;
+          let stretchLeewayOnRight: number | null = null;
+          // lock each column's width option to current width
+          for (let pw = 0; pw < children.length; pw++) {
+            if (pw < vc.length && vc[pw]) {
+              vc[pw].previousWidth = children[pw].offsetWidth;
             }
-            pageX = (targetEvent as MouseEvent).pageX;
-            resizeElms.resizeableElement.classList.add('slick-header-column-active');
-            let shrinkLeewayOnRight: number | null = null;
-            let stretchLeewayOnRight: number | null = null;
-            // lock each column's width option to current width
-            for (let pw = 0; pw < children.length; pw++) {
-              if (pw < vc.length && vc[pw]) {
-                vc[pw].previousWidth = children[pw].offsetWidth;
-              }
-            }
-            if (this._options.forceFitColumns) {
-              shrinkLeewayOnRight = 0;
-              stretchLeewayOnRight = 0;
-              // colums on right affect maxPageX/minPageX
-              for (j = i + 1; j < vc.length; j++) {
-                c = vc[j];
-                if (c?.resizable) {
-                  if (stretchLeewayOnRight !== null) {
-                    if (c.maxWidth) {
-                      stretchLeewayOnRight += c.maxWidth - (c.previousWidth || 0);
-                    } else {
-                      stretchLeewayOnRight = null;
-                    }
-                  }
-                  shrinkLeewayOnRight += (c.previousWidth || 0) - Math.max(c.minWidth || 0, this.absoluteColumnMinWidth);
-                }
-              }
-            }
-            let shrinkLeewayOnLeft = 0;
-            let stretchLeewayOnLeft: number | null = 0;
-            for (j = 0; j <= i; j++) {
-              // columns on left only affect minPageX
+          }
+          if (this._options.forceFitColumns) {
+            shrinkLeewayOnRight = 0;
+            stretchLeewayOnRight = 0;
+            // colums on right affect maxPageX/minPageX
+            for (j = i + 1; j < vc.length; j++) {
               c = vc[j];
               if (c?.resizable) {
-                if (stretchLeewayOnLeft !== null) {
-                  /* v8 ignore if */
+                if (stretchLeewayOnRight !== null) {
                   if (c.maxWidth) {
-                    stretchLeewayOnLeft += c.maxWidth - (c.previousWidth || 0);
+                    stretchLeewayOnRight += c.maxWidth - (c.previousWidth || 0);
                   } else {
-                    stretchLeewayOnLeft = null;
+                    stretchLeewayOnRight = null;
                   }
                 }
-                shrinkLeewayOnLeft += (c.previousWidth || 0) - Math.max(c.minWidth || 0, this.absoluteColumnMinWidth);
+                shrinkLeewayOnRight += (c.previousWidth || 0) - Math.max(c.minWidth || 0, this.absoluteColumnMinWidth);
               }
             }
-            if (this._options.rtl) {
-              maxPageX = pageX + Math.min(shrinkLeewayOnLeft ?? 100000, stretchLeewayOnRight ?? 100000);
-              minPageX = pageX - Math.min(shrinkLeewayOnRight ?? 100000, stretchLeewayOnLeft ?? 100000);
-            } else {
-              maxPageX = pageX + Math.min(shrinkLeewayOnRight ?? 100000, stretchLeewayOnLeft ?? 100000);
-              minPageX = pageX - Math.min(shrinkLeewayOnLeft ?? 100000, stretchLeewayOnRight ?? 100000);
-            }
-            resizeAutoScrollDeltaX = 0;
-            autoScrollClientX = (targetEvent as MouseEvent).clientX;
-            stopColumnResizeAutoScroll();
-          },
-          onResize: (e, resizeElms) => {
-            const targetEvent = (e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e;
-            let targetPageX = (targetEvent as MouseEvent).pageX;
-            if (this.getColumnDockingBand(i) === 'center') {
-              targetPageX = updateColumnResizeAutoScroll((targetEvent as MouseEvent).clientX, targetPageX, (resizePageX) =>
-                applyColumnResize(resizePageX, resizeElms)
-              );
-            }
-            applyColumnResize(targetPageX + resizeAutoScrollDeltaX, resizeElms);
-          },
-          onResizeEnd: (_e, resizeElms) => {
-            stopColumnResizeAutoScroll();
-            resizeAutoScrollDeltaX = 0;
-            this._isResizingColumn = false;
-            resizeElms.resizeableElement.classList.remove('slick-header-column-active');
-
-            const triggeredByColumn = resizeElms.resizeableElement.id.replace(this.uid, '');
-            if (this.triggerEvent(this.onBeforeColumnsResize, { triggeredByColumn }).getReturnValue() === true) {
-              this.applyColumnHeaderWidths();
-            }
-            let newWidth;
-            for (j = 0; j < vc.length; j++) {
-              c = vc[j];
-              if (c && !c.hidden && children[j]) {
-                newWidth = children[j].offsetWidth;
-
-                if (c.previousWidth !== newWidth && c.rerenderOnResize) {
-                  this.invalidateAllRows();
+          }
+          let shrinkLeewayOnLeft = 0;
+          let stretchLeewayOnLeft: number | null = 0;
+          for (j = 0; j <= i; j++) {
+            // columns on left only affect minPageX
+            c = vc[j];
+            if (c?.resizable) {
+              if (stretchLeewayOnLeft !== null) {
+                /* v8 ignore if */
+                if (c.maxWidth) {
+                  stretchLeewayOnLeft += c.maxWidth - (c.previousWidth || 0);
+                } else {
+                  stretchLeewayOnLeft = null;
                 }
               }
+              shrinkLeewayOnLeft += (c.previousWidth || 0) - Math.max(c.minWidth || 0, this.absoluteColumnMinWidth);
             }
-            this.updateCanvasWidth(true);
-            if (this._options.autoHeaderHeight) {
-              this.recalculateHeaderHeight();
-            } else {
-              this.render();
+          }
+          if (this._options.rtl) {
+            maxPageX = pageX + Math.min(shrinkLeewayOnLeft ?? 100000, stretchLeewayOnRight ?? 100000);
+            minPageX = pageX - Math.min(shrinkLeewayOnRight ?? 100000, stretchLeewayOnLeft ?? 100000);
+          } else {
+            maxPageX = pageX + Math.min(shrinkLeewayOnRight ?? 100000, stretchLeewayOnLeft ?? 100000);
+            minPageX = pageX - Math.min(shrinkLeewayOnLeft ?? 100000, stretchLeewayOnRight ?? 100000);
+          }
+          resizeAutoScrollDeltaX = 0;
+          autoScrollClientX = (targetEvent as MouseEvent).clientX;
+          stopColumnResizeAutoScroll();
+        },
+        onResize: (e, resizeElms) => {
+          const targetEvent = (e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e;
+          let targetPageX = (targetEvent as MouseEvent).pageX;
+          if (this.getColumnDockingBand(i) === 'center') {
+            targetPageX = updateColumnResizeAutoScroll((targetEvent as MouseEvent).clientX, targetPageX, (resizePageX) =>
+              applyColumnResize(resizePageX, resizeElms)
+            );
+          }
+          applyColumnResize(targetPageX + resizeAutoScrollDeltaX, resizeElms);
+        },
+        onResizeEnd: (_e, resizeElms) => {
+          stopColumnResizeAutoScroll();
+          resizeAutoScrollDeltaX = 0;
+          this._isResizingColumn = false;
+          resizeElms.resizeableElement.classList.remove('slick-header-column-active');
+
+          const triggeredByColumn = resizeElms.resizeableElement.id.replace(this.uid, '');
+          if (this.triggerEvent(this.onBeforeColumnsResize, { triggeredByColumn }).getReturnValue() === true) {
+            this.applyColumnHeaderWidths();
+          }
+          let newWidth;
+          for (j = 0; j < vc.length; j++) {
+            c = vc[j];
+            if (c && !c.hidden && children[j]) {
+              newWidth = children[j].offsetWidth;
+
+              if (c.previousWidth !== newWidth && c.rerenderOnResize) {
+                this.invalidateAllRows();
+              }
             }
-            this.scrollToX(this._viewportScrollContainerX.scrollLeft);
-            this.triggerEvent(this.onColumnsResized, { triggeredByColumn });
-            clearTimeout(this._columnResizeTimer);
-            this._columnResizeTimer = setTimeout(() => (this.columnResizeDragging = false), this._options.columnResizingDelay);
-          },
-        })
+          }
+          this.updateCanvasWidth(true);
+          if (this._options.autoHeaderHeight) {
+            this.recalculateHeaderHeight();
+          } else {
+            this.render();
+          }
+          this.scrollToX(this._viewportScrollContainerX.scrollLeft);
+          this.triggerEvent(this.onColumnsResized, { triggeredByColumn });
+          clearTimeout(this._columnResizeTimer);
+          this._columnResizeTimer = setTimeout(() => (this.columnResizeDragging = false), this._options.columnResizingDelay);
+        },
+      } satisfies ResizableOption;
+      this.slickResizableInstances.push(Resizable(resizeOptions));
+
+      // keyboard resize replays a short pointer drag of the handle, so it shares the same bounds, force-fit, RTL and events
+      this._bindingEventService.bind(
+        resizeableHandle,
+        'keydown',
+        ((e: KeyboardEvent) => {
+          const direction = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+          if (direction) {
+            e.preventDefault();
+            e.stopPropagation();
+            const elms = { resizeableElement: colElm, resizeableHandleElement: resizeableHandle };
+            const startEvent = { pageX: 0 } as MouseEvent;
+            if (resizeOptions.onResizeStart(startEvent, elms) !== false) {
+              applyColumnResize(direction * (e.shiftKey ? 1 : (this._options.keyboardColumnResizeStep ?? 10)), elms);
+              resizeOptions.onResizeEnd(startEvent, elms);
+            }
+          }
+        }) as EventListener,
+        {},
+        'colresizes'
       );
     }
   }
@@ -4237,15 +4191,10 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   protected updateColumnCaches(): void {
     this.refreshDockingLayout();
     this.updateColumnPositionCaches();
-    this.updateAriaColumnMetadata();
-  }
-
-  protected updateAriaColumnMetadata(): void {
+    const renderedColumns = this.getColumnsInRenderedOrder();
     this.ariaColumnIndexById = Object.create(null);
-    this.getColumnsInRenderedOrder().forEach((column, index) => {
-      this.ariaColumnIndexById[column.id] = index + 1;
-    });
-    this._container?.setAttribute('aria-colcount', `${Object.keys(this.ariaColumnIndexById).length}`);
+    renderedColumns.forEach((column, index) => (this.ariaColumnIndexById[column.id] = index + 1));
+    this._container?.setAttribute('aria-colcount', `${renderedColumns.length}`);
   }
 
   protected getAriaColumnIndex(columnIndex: number): number {
@@ -4596,7 +4545,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     this.triggerEvent(this.onBeforeSetColumns, { previousColumns: this.columns, newColumns, grid: this });
     this.dockingController.reset();
     this.columns = newColumns;
-    this._container.setAttribute('aria-colcount', this.getVisibleColumns().length.toString());
     const updateCols = () => {
       this.updateColumns();
       this.triggerEvent(this.onAfterSetColumns, { newColumns, grid: this });
@@ -4871,6 +4819,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   }
 
   protected internal_setOptions(suppressRender?: boolean, suppressColumnSet?: boolean, suppressSetOverflow?: boolean): void {
+    this.updateGridAriaLabel();
     this.updateAriaSelectedCells();
     if (this._options.showColumnHeader !== undefined) {
       this.setColumnHeaderVisibility(this._options.showColumnHeader);
@@ -5443,7 +5392,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       dataset: { row: `${row}` },
     });
     this.setAttributeOrRemove(rowDiv, 'aria-selected', this.getAriaSelected(this.selectedRows.includes(row)));
-    this.applyTreeRowAria(rowDiv, d);
+    this.applyRowAria(rowDiv, d);
     const rowDocking = this.dockingByRow.get(row);
     if (rowDocking && rowDocking.band !== 'center') {
       rowDiv.classList.add(`slick-row-pinned-${rowDocking.band}`);
@@ -5722,7 +5671,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     if (usesStickyTransform) {
       this.applyStickyColumnTransform(cellDiv, cell, 'cell');
     }
-    cellDiv.setAttribute('aria-describedby', this.uid + m.id);
+    cellDiv.setAttribute('aria-describedby', `${this.uid + m.id}-name`);
     if (colspan > 1) {
       const visibleColspan = this.columns.slice(cell, cell + colspan).filter((column) => !column.hidden).length;
       if (visibleColspan > 1) {
@@ -5756,7 +5705,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         ? formatterResult
         : (formatterResult as FormatterResultWithHtml).html || (formatterResult as FormatterResultWithText).text;
       applyHtmlToElement(cellDiv, cellResult as string | HTMLElement, this._options);
-      this.applyTreeCellAria(cellDiv, m, item);
+      this.applyCellAria(cellDiv, cell, item);
 
       // add drag-to-replace handle
       const selectionType = this.getSelectionModel()?.getOptions()?.selectionType;
@@ -6188,7 +6137,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           ? this.getFormatter(row, m)(row, cell, this.getDataItemValueForColumn(d, m), m, d, this as unknown as SlickGrid)
           : '';
         this.applyFormatResultToCellNode(formatterResult, cellNode);
-        this.applyTreeCellAria(cellNode as HTMLElement, m, d);
+        this.applyCellAria(cellNode as HTMLElement, cell, d);
         this.invalidatePostProcessingResults(row);
       }
     }
@@ -6227,7 +6176,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
             this as unknown as SlickGrid
           );
           this.applyFormatResultToCellNode(formatterResult, node as HTMLDivElement);
-          this.applyTreeCellAria(node as HTMLElement, m, d);
+          this.applyCellAria(node as HTMLElement, columnIdx, d);
         } else {
           emptyElement(node);
         }
@@ -7992,22 +7941,14 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     }
   }
 
-  protected isRowSelectionActive(): boolean {
-    const selectionModel = this.selectionModel as (SelectionModel & { currentSelectionModeIsRow?: () => boolean }) | undefined;
-    const selectionType = selectionModel?.getOptions?.()?.selectionType ?? this._options.selectionOptions?.selectionType;
-    return selectionType === 'row' || (selectionType !== 'cell' && !!selectionModel?.currentSelectionModeIsRow?.());
+  protected updateGridAriaLabel(): void {
+    this.setAttributeOrRemove(this._container, 'aria-label', this._options.ariaLabel || null);
+    this.setAttributeOrRemove(this._container, 'aria-labelledby', this._options.ariaLabelledBy || null);
   }
 
   protected isMultiSelectionEnabled(): boolean {
-    const modelOptions = this.getSelectionModel()?.getOptions?.();
-    return (
-      (modelOptions?.enableMultiSelection ?? this._options.selectionOptions?.enableMultiSelection ?? this._options.multiSelect) !== false
-    );
-  }
-
-  protected isCheckboxSelectorCell(cell: number): boolean {
-    const selectorColumnId = this._options.checkboxSelector?.columnId ?? '_checkbox_selector';
-    return this._options.enableCheckboxSelector === true && `${this.columns[cell]?.id}` === selectorColumnId;
+    const { selectionOptions, multiSelect } = this._options;
+    return (this.selectionModel?.getOptions?.()?.enableMultiSelection ?? selectionOptions?.enableMultiSelection ?? multiSelect) !== false;
   }
 
   /**
@@ -8016,57 +7957,64 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
    * and unselected nodes only receive "false" in multi-select grids.
    */
   protected getAriaSelected(selected: boolean, cell?: number): string | null {
-    const isRowSelection = this.isRowSelectionActive();
-    if (!this.selectionModel || (cell === undefined ? !isRowSelection : isRowSelection && !this.isCheckboxSelectorCell(cell))) {
+    const model = this.selectionModel as (SelectionModel & { currentSelectionModeIsRow?: () => boolean }) | undefined;
+    const type = model?.getOptions?.()?.selectionType ?? this._options.selectionOptions?.selectionType;
+    const isRow = type === 'row' || (type !== 'cell' && !!model?.currentSelectionModeIsRow?.());
+    const isSelectorCell =
+      this._options.enableCheckboxSelector &&
+      `${this.columns[cell!]?.id}` === (this._options.checkboxSelector?.columnId ?? '_checkbox_selector');
+    if (!model || (cell === undefined ? !isRow : isRow && !isSelectorCell)) {
       return null;
     }
     return selected ? 'true' : this.isMultiSelectionEnabled() ? 'false' : null;
   }
 
-  /** Read hierarchy state without depending on a consumer formatter. */
-  protected getTreeAriaState(item?: TData): { level: number; expanded?: boolean; busy: boolean } | undefined {
-    if (!this._options.enableTreeData || !item) {
-      return undefined;
-    }
-    const treeOptions = this._options.treeDataOptions;
+  /** Hierarchy state of a group row or tree item, read without depending on a consumer formatter. */
+  protected getHierarchyAria(item?: any): { level: number; expanded?: boolean; busy?: boolean } | undefined {
+    const tree = this._options.treeDataOptions;
     const props = Constants.treeDataProperties;
-    const dataContext = item as Record<string, any>;
-    return {
-      level: (Math.max(0, Number(dataContext[treeOptions?.levelPropName ?? props.TREE_LEVEL_PROP])) || 0) + 1,
-      expanded: dataContext[treeOptions?.hasChildrenPropName ?? props.HAS_CHILDREN_PROP]
-        ? !dataContext[treeOptions?.collapsedPropName ?? props.COLLAPSED_PROP]
-        : undefined,
-      busy: dataContext[treeOptions?.lazyLoadingPropName ?? props.LAZY_LOADING_PROP] === 'loading',
-    };
+    const toLevel = (level: unknown) => Math.max(0, Number(level) || 0) + 1;
+    if (item?.__group) {
+      return { level: toLevel(item.level), expanded: !item.collapsed };
+    }
+    if (item && this._options.enableTreeData) {
+      return {
+        level: toLevel(item[tree?.levelPropName ?? props.TREE_LEVEL_PROP]),
+        expanded: item[tree?.hasChildrenPropName ?? props.HAS_CHILDREN_PROP]
+          ? !item[tree?.collapsedPropName ?? props.COLLAPSED_PROP]
+          : undefined,
+        busy: item[tree?.lazyLoadingPropName ?? props.LAZY_LOADING_PROP] === 'loading',
+      };
+    }
+    return undefined;
   }
 
-  /** Expose hierarchy state on the `treegrid` row of a tree item. */
-  protected applyTreeRowAria(rowNode: HTMLElement, item?: TData): void {
-    const treeState = this.getTreeAriaState(item);
-    if (treeState) {
-      rowNode.setAttribute('aria-level', `${treeState.level}`);
-      this.setAttributeOrRemove(rowNode, 'aria-expanded', treeState.expanded?.toString());
-      this.setAttributeOrRemove(rowNode, 'aria-busy', treeState.busy ? 'true' : null);
+  /** Expose hierarchy state on group and tree rows. */
+  protected applyRowAria(rowNode: HTMLElement, item?: TData): void {
+    const state = this.getHierarchyAria(item);
+    if (state) {
+      rowNode.setAttribute('aria-level', `${state.level}`);
+      this.setAttributeOrRemove(rowNode, 'aria-expanded', state.expanded?.toString());
+      this.setAttributeOrRemove(rowNode, 'aria-busy', state.busy ? 'true' : null);
     }
   }
 
-  /** Screen readers announce the focused cell rather than its row, so the tree cell gets one label with its level and state. */
-  protected applyTreeCellAria(cellNode: HTMLElement, column?: C, item?: TData): void {
-    const treeState = column && `${column.id}` === `${this._options.treeDataOptions?.columnId}` && this.getTreeAriaState(item);
-    if (treeState) {
-      const { level, expanded, busy } = treeState;
+  /** Screen readers announce the focused cell rather than its row, so the group/tree cell gets one label with its level and state. */
+  protected applyCellAria(cellNode: HTMLElement, cell: number, item?: any): void {
+    const state = this.getHierarchyAria(item);
+    const tree = this._options.treeDataOptions;
+    if (state && cell === (item.__group ? this.getVisibleColumnIndexes()[0] : this.getColumnIndex(tree?.columnId as string))) {
+      const { level, expanded } = state;
       const content = cellNode.textContent?.replace(/\s+/g, ' ').trim() || '';
-      const state = expanded === undefined ? 'leaf' : expanded ? 'expanded' : 'collapsed';
       cellNode.setAttribute(
         'aria-label',
-        this._options.treeDataOptions?.ariaLabelFormatter?.({ content, item, level, state, loading: busy }) ??
-          [
-            content,
-            `${this.getLocaleText('TEXT_TREE_LEVEL')} ${level}`,
-            expanded !== undefined && this.getLocaleText(expanded ? 'TEXT_TREE_EXPANDED' : 'TEXT_TREE_COLLAPSED'),
-          ]
-            .filter(Boolean)
-            .join(', ')
+        [
+          content,
+          `${this.getLocaleText('TEXT_TREE_LEVEL')} ${level}`,
+          expanded !== undefined && this.getLocaleText(expanded ? 'TEXT_TREE_EXPANDED' : 'TEXT_TREE_COLLAPSED'),
+        ]
+          .filter(Boolean)
+          .join(', ')
       );
     }
   }

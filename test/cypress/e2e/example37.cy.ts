@@ -301,6 +301,18 @@ describe('Example 37 - Hybrid Selection Model', () => {
         });
     });
 
+    it('should focus gridcells after click, arrow navigation, and virtualization', () => {
+      const activeCell = '.grid37-2 .slick-row[data-row="1"] .slick-cell.l2.r2';
+      cy.get(activeCell).click().should('have.focus').and('have.attr', 'role', 'gridcell');
+      cy.get(activeCell).type('{rightArrow}');
+      cy.get('.grid37-2 .slick-row[data-row="1"] .slick-cell.l3.r3').should('have.focus').and('have.class', 'active');
+
+      cy.get('.grid37-2 .slick-vertical-scroller').scrollTo(0, 100 * 35);
+      cy.get('.grid37-2 .slick-vertical-scroller').scrollTo('top');
+      cy.get('.grid37-2 .slick-row[data-row="1"] .slick-cell.l3.r3').should('have.focus');
+      cy.get('.grid37-2').should('not.have.attr', 'aria-activedescendant');
+    });
+
     it('should click on Task 1 and be able to drag from bottom right corner to expand the cell selections to include 4 cells', () => {
       cy.get('.grid37-2 .slick-row[data-row="1"] .slick-cell.l2.r2').as('task1');
       cy.get('@task1').should('contain', 'Task 1');

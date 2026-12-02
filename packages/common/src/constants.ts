@@ -19,7 +19,6 @@ export class Constants {
     TEXT_CONTAINS: 'Contains',
     TEXT_COLUMNS: 'Columns',
     TEXT_COLUMN_RESIZE: '{{column}} column width',
-    TEXT_COLUMN_RESIZE_VALUE: '{{width}} pixels',
     TEXT_COLUMN_RESIZE_BY_CONTENT: 'Resize by Content',
     TEXT_COMMANDS: 'Commands',
     TEXT_COPY: 'Copy',

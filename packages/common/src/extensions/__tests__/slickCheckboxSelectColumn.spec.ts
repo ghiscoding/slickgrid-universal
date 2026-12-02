@@ -691,10 +691,10 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
     expect(output.querySelector('label')?.htmlFor).toMatch(/^selector.*/);
   });
 
-  it('should use a custom row selector aria-label callback with row data', () => {
+  it('should use a custom row selector aria-label', () => {
     plugin.init(gridStub);
     plugin.setOptions({
-      rowSelectAriaLabel: (row, dataContext) => `Select ${dataContext.firstName} at row ${row + 1}`,
+      rowSelectAriaLabel: 'Select this row',
     });
     plugin.selectableOverride(() => true);
     const output = plugin.getColumnDefinition().formatter!(
@@ -706,7 +706,7 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
       gridStub
     ) as DocumentFragment;
 
-    expect(output.querySelector('input')?.getAttribute('aria-label')).toBe('Select Jane at row 2');
+    expect(output.querySelector('input')?.getAttribute('aria-label')).toBe('Select this row');
   });
 
   it('should expose partial Select All as indeterminate and mixed', () => {

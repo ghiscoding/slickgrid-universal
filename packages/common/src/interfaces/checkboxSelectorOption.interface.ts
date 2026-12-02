@@ -1,5 +1,4 @@
 import type { SlickEventData } from '../core/slickCore.js';
-import type { SlickGrid } from '../core/slickGrid.js';
 import type { UsabilityOverrideFn } from '../enums/usabilityOverrideFn.type.js';
 import type { SlickCheckboxSelectColumn } from '../extensions/slickCheckboxSelectColumn.js';
 
@@ -51,8 +50,8 @@ export interface CheckboxSelectorOption {
   /** Defaults to false, makes the column reorderable to another position in the grid. */
   reorderable?: boolean;
 
-  /** Accessible label for each row selector, a callback can include row data in the label. Defaults to the "TEXT_SELECT_ROW" locale ("Select row"). */
-  rowSelectAriaLabel?: string | ((row: number, dataContext: any, grid: SlickGrid) => string);
+  /** Accessible label for each row selector. Defaults to the "TEXT_SELECT_ROW" locale ("Select row"). */
+  rowSelectAriaLabel?: string;
 
   /** Accessible label for the Select All checkbox. Defaults to the "TEXT_SELECT_ALL_ROWS" locale ("Select all rows"). */
   selectAllAriaLabel?: string;
