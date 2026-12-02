@@ -7,6 +7,7 @@ import {
   SlickAutoTooltip,
   SlickCellExcelCopyManager,
   SlickCellMenu,
+  SlickCheckboxSelectColumn,
   SlickColumnPicker,
   SlickContextMenu,
   SlickDraggableGrouping,
@@ -15,7 +16,6 @@ import {
   SlickHeaderMenu,
   SlickHybridSelectionModel,
   SlickRowBasedEdit,
-  type SlickCheckboxSelectColumn,
   type SlickRowMoveManager,
 } from '../../extensions/index.js';
 import type { Column, ExtensionModel, GridOption } from '../../interfaces/index.js';
@@ -433,6 +433,17 @@ describe('ExtensionService', () => {
 
         expect(onRegisteredMock).toHaveBeenCalledWith(expect.any(Object));
         expect(output!.instance instanceof SlickGridMenu).toBe(true);
+      });
+
+      it('should create the CheckboxSelector addon during binding when it was not pre-created', () => {
+        const checkboxSelector = { rowSelectAriaLabel: 'Select this row' };
+        const gridOptionsMock = { enableCheckboxSelector: true, checkboxSelector } as GridOption;
+        vi.spyOn(SharedService.prototype, 'gridOptions', 'get').mockReturnValue(gridOptionsMock);
+
+        service.bindDifferentExtensions();
+
+        expect(SlickCheckboxSelectColumn).toHaveBeenCalledWith(pubSubServiceStub, checkboxSelector, extensionUtility);
+        expect(mockCheckboxSelectColumn.init).toHaveBeenCalledWith(gridStub);
       });
 
       it('should register the CheckboxSelector addon when "enableCheckboxSelector" is set in the grid options and enableSelection', () => {

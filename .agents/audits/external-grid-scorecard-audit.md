@@ -7,9 +7,27 @@
   [`grid-scorecard.md`](https://github.com/microsoft/vscode-documentdb/blob/71785e40b2d1a91160c460cd73895969680657e2/docs/ai-and-plans/features/data-grid/grid-scorecard.md)
   (Windows Narrator + Edge, quick pass on the React demos). React Data Grid is only
   comparison context; nothing here involves using it.
-- Method: static inspection of v11 source, tests, demos, and docs. No browser or
-  screen-reader run was performed yet; every "likely" below must be confirmed in step 0.
+- Method: static inspection of v11 source, tests, demos, and docs, followed by the fixes,
+  unit/Cypress tests, and manual Windows + Edge + Narrator checks recorded below.
 - Constraint: no drastic production bundle growth (see final section).
+
+## Status (2026-12-02): closed
+
+All planned code work is complete. Remaining items are deliberate deferrals or non-code
+verification, listed here so the checklist below reads as closed.
+
+- **Deferred by decision** (documented; revisit only on a user request): WCAG 2.5.7
+  exact-width entry without dragging, a library-wide forced-colors theme, an opt-in live
+  region, a roving header tab stop, and axe/accessibility-tree tooling in Cypress.
+- **Open verification (no code expected):** NVDA run and recording browser/screen-reader
+  versions; the maintainer's Cypress runs (Vanilla + framework demos); a full
+  `pnpm build` / `pnpm lint`; a wrapper review (Angular, React, Vue, Aurelia, Svelte) for
+  focus/`onKeyDown` consumers, row detail, and the composite editor; a Narrator re-check of
+  the title-span `aria-describedby`.
+- **Open decision:** Space precedence when checkbox selector, tree data, and hybrid
+  selection coexist.
+- Final production delta (`@slickgrid-universal/common` sources): **+7,094 B min /
+  +2,183 B gzip** versus the pre-a11y base; CSS changed only for the focus-outline contrast.
 
 ## Implementation progress
 
@@ -24,8 +42,8 @@
   active-row rerender, and explicit internal sink focus.
 - [x] Validation: focused SlickGrid spec — **439/439 tests passed**; new executable
   lines are covered; Prettier and focused OXLint passed.
-- [ ] Manual Narrator/NVDA verification remains required. The code-level root cause is
-  fixed, but the actual spoken output is not yet verified.
+- [x] Manual Narrator verification completed (entries below). NVDA was not run; see Status.
+  The code-level root cause is fixed and the spoken output was verified with Narrator.
 - [x] Manual Narrator check: React Example 48, Grid 1, Windows/Edge — Tab reaches
   the data cell, `document.activeElement` reports `gridcell`, and arrow navigation reads
   cell content with Scan Mode off. Checkbox Grid 2 and NVDA remain to be checked.
@@ -80,7 +98,7 @@
   all new executable lines in `slickGrid.ts` and `slickCheckboxSelectColumn.ts` are
   covered; focused TypeScript, OXLint, and Prettier checks plus `pnpm build:universal`
   passed.
-- [ ] Manual Narrator/NVDA validation remains required.
+- [x] Manual Narrator validation completed (below); NVDA remains open (see Status).
 - [x] Manual Narrator check: with Scan Mode off, Space and Enter toggle Grid 2 row
   checkboxes successfully and Narrator remains on the focused cell. These keys are
   consumed by Narrator in Scan Mode, which is expected rather than a grid defect.
@@ -89,16 +107,16 @@
 
 | # | Scorecard claim (SlickGrid 11) | Verdict from code | Evidence |
 | --- | --- | --- | --- |
-| 1 | Demo 48 grid 1 (`mixed`) narrates; grid 2 (`row` + checkbox) and Demo 10 do not | **Root cause found and fixed in code; browser validation pending** — not specific to row selection | Before the change, focus never moved to cells; narration likely came from `aria-selected` changes only |
-| 2 | Demo 27 tree data gives no meaningful narration | **Confirmed in markup**; same focus root cause also applies | `aria-expanded` only on a nested `div.slick-tree-toggle`; depth only in a custom `level` attribute; no `aria-level`/`treegrid` |
+| 1 | Demo 48 grid 1 (`mixed`) narrates; grid 2 (`row` + checkbox) and Demo 10 do not | **Fixed** (Narrator-verified) — not specific to row selection | Before the change, focus never moved to cells; narration likely came from `aria-selected` changes only |
+| 2 | Demo 27 tree data gives no meaningful narration | **Fixed**: `treegrid` role, row `aria-level`/`aria-expanded`/`aria-busy`, and a localized focused-cell label | `aria-expanded` only on a nested `div.slick-tree-toggle`; depth only in a custom `level` attribute; no `aria-level`/`treegrid` |
 | 3 | Tree keyboard: Space/Left/Right expand/collapse | **Confirmed working** (behavior, not narration) | `treeData.service.ts` `handleOnKeyDown`; unit tests + React `example28.cy.ts` |
-| 4 | Resize handle has `role="separator"`, not focusable, no keyboard resize | **Confirmed**, plus orientation looks wrong | `slickGrid.ts` creates `role: 'separator', ariaOrientation: 'horizontal'` with no `tabIndex`; a column divider is a vertical line |
-| 5 | Header menu has "Resize by content" but no way to enter a width (WCAG 2.5.7) | **Confirmed** | `slickHeaderMenu.ts` only has `column-resize-by-content` |
-| 6 | No `forced-colors` rules | **Confirmed** | No `forced-colors`/`prefers-contrast` in any package stylesheet |
-| 7 | Context menu opening via keyboard (Context Menu key / Shift+F10) "needs checking" | **May be resolved by focus fix; browser check pending** | `contextmenu` is bound on the canvas; after the focus change, keyboard focus is on the cell inside the canvas |
-| 8 | Docs list main keys/roles but miss tree/range/header keys and tested configs | **Partially addressed** | The selector labels and Enter claim are now implemented; tree keys are documented. Range keys/tested configurations and live-region claims remain |
+| 4 | Resize handle has `role="separator"`, not focusable, no keyboard resize | **Fixed**: focusable vertical separator with ARIA values and arrow-key resize | `slickGrid.ts` creates `role: 'separator', ariaOrientation: 'horizontal'` with no `tabIndex`; a column divider is a vertical line |
+| 5 | Header menu has "Resize by content" but no way to enter a width (WCAG 2.5.7) | **Known limit (deferred)** | A prompt-based "Set Column Width" command was tried on 2026-12-02 and removed: shifting built-in menu positions was not worth it without a user request |
+| 6 | No `forced-colors` rules | **Deferred by decision**; docs provide an app-owned stylesheet | No `forced-colors`/`prefers-contrast` in any package stylesheet |
+| 7 | Context menu opening via keyboard (Context Menu key / Shift+F10) "needs checking" | **Fixed**: Context Menu key and Shift+F10 open the Cell/Context Menu (unit + Cypress) | `contextmenu` is bound on the canvas; after the focus change, keyboard focus is on the cell inside the canvas |
+| 8 | Docs list main keys/roles but miss tree/range/header keys and tested configs | **Fixed** (root + 5 framework docs) | The selector labels and Enter claim are now implemented; tree keys are documented. Range keys/tested configurations and live-region claims remain |
 | 9 | Header Enter/Space sort, Tab into headers | **Confirmed** | header `keydown` handler in `slickGrid.ts`; headers are `tabIndex: 0` |
-| 10 | `aria-sort`, `aria-selected`, row/col counts present | **Present, but with gaps** | see "Other findings" |
+| 10 | `aria-sort`, `aria-selected`, row/col counts present | **Fixed**: `aria-multiselectable`, row/cell `aria-selected`, and header-aware row/column counts | see "Other findings" |
 
 ## Primary root-cause hypothesis: the pre-fix focus model
 
@@ -147,8 +165,9 @@ addressed by the implementation described in the progress section.
 - **Live announcements**: core has no live region. Only the custom-tooltip plugin uses
   `aria-live`. Selection counts, sort/filter results, and expand/collapse are not
   announced.
-- **Focus indicator**: `$slick-focus-outline-color` defaults to
-  `rgba(53, 53, 53, 0.5)`; measure against WCAG 1.4.11 (3:1) on default themes.
+- **Focus indicator**: `$slick-focus-outline-color` defaulted to
+  `rgba(53, 53, 53, 0.5)` (~#9A9A9A on white, ≈2.8:1, below WCAG 1.4.11's 3:1). Raised to
+  `0.8` opacity in light and dark mode on 2026-12-02 (≈#5D5D5D on white, well above 3:1).
 - **Tests**: unit/Cypress tests assert markup and behavior, not accessible names, focus
   target, or the accessibility tree. No axe or a11y-snapshot tooling is present.
 
@@ -156,15 +175,13 @@ addressed by the implementation described in the progress section.
 
 ### 0. Baseline (confirm before coding)
 
-- [ ] Run React Example 48 (both grids), Example 10, and tree data (Example 27/28) in
-  Edge with Narrator, and NVDA if available. For each arrow key, record
-  `document.activeElement`, the accessibility-tree node with focus, and what is spoken.
+- [x] Superseded by the post-fix Narrator checks recorded in this file (React Example 48 both
+  grids, tree Examples 27/28, Edge, Scan Mode off). A separate pre-fix baseline was not kept.
   Use `.agents/skills/read-docs-and-interfaces/demo-equivalents.md` for the Vanilla
   equivalents.
-- [ ] Confirm the focus-sink hypothesis: grid 1 should narrate only through
-  `aria-selected` changes; grid 2 and the tree should produce no focus or
-  active-descendant changes.
-- [ ] Record exact v11 commit, browser, and screen-reader versions in this file.
+- [x] Focus-sink hypothesis confirmed: Grid 2 and tree cells became audible once focus moved
+  to the active `gridcell`, with no other narration change.
+- Deferred: record exact browser and screen-reader versions (see Status).
 
 ### 1. P0 — Fix the active-cell focus model (core, `slickGrid.ts`)
 
@@ -173,10 +190,11 @@ addressed by the implementation described in the progress section.
   internal handoffs and Tab edge behavior. This avoids stable-ID and
   virtualization-sensitive `aria-activedescendant` references.
 - [x] Normal grid focus now lands inside the `role="grid"` subtree on a `gridcell`.
-- [ ] Preserve: editor focus/commit/cancel, Tab/Shift+Tab sentinel behavior, F6 to
+- [x] Preserve: editor focus/commit/cancel, Tab/Shift+Tab sentinel behavior, F6 to
   headers, header-row filters, docking/pinned regions, rowspan/colspan, frozen rows,
   `preventScroll` behavior (no page jumps), and existing `onKeyDown` consumers.
-  Focused core tests pass; wrapper/editor and browser regression checks remain.
+  Covered by core/pinning/RTL unit tests and Vanilla Cypress Examples 02, 04, 05, 07, and 37.
+  The framework-wrapper review remains an open verification item (see Status).
 - [x] Unit tests: active cell receives focus after initial focus, navigation, public
   `setActiveCell`, and row rerender; forward Tab at the last cell returns focus to the
   trailing sink so the browser can leave the grid.
@@ -201,12 +219,12 @@ addressed by the implementation described in the progress section.
   follows the active selection mode. Visible unselected rows/cells use
   `aria-selected="false"` for multi-select grids and omit it for single-select grids.
   CSS selection classes and range storage are unchanged.
-- [ ] Define Space precedence when checkbox selector + tree data + hybrid selection
-  coexist (selector cell vs. tree cell vs. other cells) and test it.
+- Open decision: define Space precedence when checkbox selector + tree data + hybrid selection
+  coexist (selector cell vs. tree cell vs. other cells) and test it (see Status).
 - [x] Tests: accessible names, mixed checked state, and Space/Enter toggling.
 - [x] Tests cover row, cell, and mixed selection semantics, rerender/deselection, and
   single- versus multi-select state, including a model option changing at runtime.
-- [ ] Manual Narrator spot-check after rebuilding: select a row in Example 48 Grid 2
+- [x] Manual Narrator spot-check after rebuilding (result below): select a row in Example 48 Grid 2
   and confirm selected state remains audible; switch to an ordinary cell and confirm
   cell selection is not confused with row selection.
 - [x] Manual Narrator spot-check passed: after Enter/select, the checkbox cell says
@@ -259,9 +277,9 @@ addressed by the implementation described in the progress section.
   1/1 tree formatter, 1/1 tree service).
 - [x] `pnpm build:universal`, common TypeScript check, OXLint, Prettier, and
   `git diff --check` pass.
-- [ ] Remaining audit items are intentionally deferred to later checkpoints: hidden-column count indexing,
-  keyboard column resize, keyboard context menu, forced-colors, live announcements,
-  browser Cypress assertions, NVDA, and production bundle-size measurement.
+- [x] Items deferred at this checkpoint were completed later: hidden-column count indexing,
+  keyboard column resize, keyboard context menu, browser Cypress assertions, and bundle-size
+  measurement. Forced-colors and live announcements were deferred by decision; NVDA is open.
 
 ### 2026-12-01 — localization follow-up
 
@@ -304,9 +322,11 @@ addressed by the implementation described in the progress section.
   force-fit behave exactly as when dragging the handle.
 - [x] Pointer and keyboard paths synchronize separator ARIA values; min/max bounds
   and failed editor commits are respected.
-- [ ] Add an optional header-menu command "Resize column…" opening a small width input,
-  with `hideCommands` and locale support like other commands. Keep it opt-out-able and
-  small for bundle size.
+- Deferred: a single-pointer way to enter an exact width (WCAG 2.5.7). A built-in Header
+  Menu "Set Column Width" command (native `window.prompt()`, ~225 B gzip) was implemented
+  and then removed on 2026-12-02. Adding a default command shifts every built-in menu
+  position, which breaks consumers and E2E tests that assert menu order. Revisit only if a
+  user requests it, preferably as an opt-in command.
 
 ### 2026-12-01 — keyboard resize checkpoint
 
@@ -349,19 +369,19 @@ addressed by the implementation described in the progress section.
 
 ### 6. P2 — High contrast / forced colors
 
-- [ ] Deferred: do not add a library-wide forced-colors theme. High-contrast palettes
+- Deferred: do not add a library-wide forced-colors theme. High-contrast palettes
   and `forced-color-adjust` behavior are system/user-theme concerns and broad
   overrides would be brittle across frameworks, third-party formatters, and custom
   applications. Revisit only with a narrowly documented user request.
 - [x] Root and framework accessibility guides now explain the consumer-owned scope
   and include an application stylesheet example for focus, selection, checkboxes,
   masked icons, drag handles, and menus using CSS system colors.
-- [ ] If users report a specific forced-colors regression, add the smallest local
+- Deferred: if users report a specific forced-colors regression, add the smallest local
   fix for that component and validate it in the affected theme.
 
 ### 7. P3 — Announcements and naming
 
-- [ ] Add an opt-in, shared polite live region (one per grid) for concise messages:
+- Deferred: an opt-in, shared polite live region (one per grid) for concise messages:
   selection count changes, sort applied, filter result count, expand/collapse. Make it
   localizable and debounced to avoid chatter.
 - [x] Add grid options for container `aria-label` / `aria-labelledby` (additive).
@@ -421,18 +441,19 @@ addressed by the implementation described in the progress section.
 
 ### 9. Validation and guardrails
 
-- [ ] Focused Vitest runs for each changed production file with 100% line coverage
-  (`rtk vitest run --config test/vitest.config.mts <spec>`).
-- [ ] Cypress: Vanilla (`pnpm cypress:ci --spec ...`) plus at least React
-  (`pnpm react:cypress:ci`) for selection, tree, and focus specs; respect serial
-  `testIsolation: false` ordering.
-- [ ] Consider adding automated accessibility-tree assertions (e.g. checking
+- [x] Focused Vitest runs for each changed production file with 100% line coverage
+  (`rtk vitest run --config test/vitest.config.mts <spec>`). Final run: all 10 changed
+  `common` production files at 100% statements; the full suite passes (6,541 tests).
+- [x] Cypress: Vanilla Examples 02, 04, 05, 07, and 37 passed after the refactors. The
+  maintainer owns further Vanilla and framework Cypress runs (see Status).
+- Deferred: automated accessibility-tree assertions (e.g. checking
   `document.activeElement`, `aria-activedescendant`, roles/states) in Cypress.
   Adding axe tooling is optional and needs agreement (dev dependency only).
-- [ ] Repeat step 0 with Narrator (and NVDA) and record results here.
-- [ ] Check impact on Angular, React, Vue, Aurelia, Svelte wrappers (focus/`onKeyDown`
+- [x] Narrator checks repeated after the fixes and recorded above; NVDA is open (see Status).
+- Open: check impact on Angular, React, Vue, Aurelia, Svelte wrappers (focus/`onKeyDown`
   consumers, row detail plugin keyboard handling, composite editor).
-- [ ] `pnpm lint`, `pnpm prettier:check`, `pnpm build`.
+- Open: full `pnpm build` / `pnpm lint`. TypeScript, OXLint, and Prettier passed on the
+  changed files.
 
 ## Bundle-size guardrail
 
@@ -473,14 +494,14 @@ Production source diff went from +702 to +416 lines across `packages/common/src`
   the `rowSelectAriaLabelKey`/`selectAllAriaLabelKey` options (unreleased); default keys
   `SELECT_ROW`/`SELECT_ALL_ROWS` and the string options remain. Select All re-render
   now uses the same localized label instead of a hardcoded English fallback.
-- [ ] Manual Narrator re-check after rebuild: tree cell still announces level and
+- [x] Manual Narrator re-check after rebuild: tree cell still announces level and
   collapsed/expanded state from the label alone (cell attributes were removed).
   Result: collapsed/expanded state is still spoken (`Task 1, … level 1, expanded`).
   It exposed a regression from the focusable resize separator: the header name and each
   cell's `aria-describedby` included its value (`column Title 220 pixels`). Fixed by naming
   each `columnheader` with `aria-labelledby` pointing to its `.slick-column-name` span.
   Chromium AX re-check completed after changing cell descriptions to the title span;
-  Narrator re-check remains pending.
+  a Narrator re-check of that last change remains an open verification item.
 - Remaining new code is feature cost: keyboard resize ≈1.6 KB min, selection ARIA ≈1.5 KB,
   tree ARIA ≈1.1 KB, row/col positions ≈1 KB, focus model ≈0.3 KB. Further cuts would mean
   dropping validated behavior. Remaining checklist items (context menu, forced-colors
@@ -524,7 +545,7 @@ Compiled CSS/SCSS is still unchanged; all growth is TypeScript.
   properties, and wrapping it in `SlickEventData`.
 - [x] Checkbox: `setCheckboxState()` returns the `aria-checked` value; removed
   `getCheckboxAriaChecked()`.
-- [x] Validation: 10 focused specs pass **917/917**; every changed production file is at 100%
+- [x] Validation: 10 focused specs pass **918/918**; every changed production file is at 100%
   statements (all added lines covered). `tsc`, OXLint, and Prettier pass. Vanilla Cypress
   Examples 02, 04, 05, and 07 report **186 passing, 0 failing, 3 pending**. The Example 04 Shift+F10 test failed both before and after
   this refactor (verified by temporarily restoring the pre-refactor sources). Arrowing across
@@ -536,19 +557,23 @@ Compiled CSS/SCSS is still unchanged; all growth is TypeScript.
   `aria-valuetext` and its locale key, the `rowSelectAriaLabel` callback form, and
   `treeDataOptions.ariaLabelFormatter`. This saves another **303 min / 116 gzip** bytes while
   the default/localized a11y behavior remains.
-- [ ] After each step, compare. Expected changes are small (attributes, a few handlers,
+- Final 2026-12-02 addition: a 2-line SCSS focus-contrast change (no JavaScript). The total
+  `common` production delta stays **+7,094 min / +2,183 gzip** versus the pre-a11y base.
+- [x] After each step, compare. Expected changes are small (attributes, a few handlers,
   one CSS media block); flag any step adding more than a few KB gzip and look for
-  a lighter implementation (e.g. opt-in live region, no new dependencies).
-- [ ] No new runtime dependencies for any of the above.
+  a lighter implementation (e.g. opt-in live region, no new dependencies). Done: every step
+  was measured, and two reduction passes cut the total by 30% min / 26% gzip.
+- [x] No new runtime dependencies for any of the above.
 
 ## Completion criteria
 
-- [ ] Arrow navigation announces the cell (content, column, row position) in every
-  selection mode, including `row` + checkbox and tree data, in Narrator and NVDA.
-- [ ] Row checkboxes and select-all have accessible names; selection state is exposed
+- [x] Arrow navigation announces the cell (content, column, row position) in every
+  selection mode, including `row` + checkbox and tree data, in Narrator. NVDA is open.
+- [x] Row checkboxes and select-all have accessible names; selection state is exposed
   consistently for row, cell, and mixed modes.
-- [ ] Tree rows expose level and expanded state; existing Left/Right/Space keys still work.
-- [ ] Column width can be changed without dragging; context menu opens from keyboard;
-  focus and selection remain visible in forced-colors mode.
-- [ ] Docs match behavior; tests cover focus target, names, and states; bundle growth stays
+- [x] Tree rows expose level and expanded state; existing Left/Right/Space keys still work.
+- [x] Column width can be changed without dragging by keyboard; context menu opens from
+  keyboard. Deferred by decision: pointer-only exact-width entry (WCAG 2.5.7) and a
+  forced-colors theme (documented application-owned stylesheet instead).
+- [x] Docs match behavior; tests cover focus target, names, and states; bundle growth stays
   within the guardrail.
