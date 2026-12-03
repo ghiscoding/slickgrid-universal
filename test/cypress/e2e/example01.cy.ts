@@ -12,7 +12,7 @@ describe('Example 01 - Basic Grids', () => {
   });
 
   it('should display Example title', () => {
-    cy.visit(Cypress.config('baseUrl') as string, { timeout: 200000 });
+    cy.visit(`${Cypress.config('baseUrl')}/example01`, { timeout: 200000 });
     cy.get('h3').should('contain', 'Example 01 - Basic Grids');
     cy.get('h3 span.subtitle').should('contain', '(with Salesforce Theme)');
     cy.getCookie('serve-mode').its('value').should('eq', 'cypress');
