@@ -14,6 +14,7 @@
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
   import { onMount } from 'svelte';
+  import { companyLogoFormatter } from './utilities.js';
 
   const NB_ITEMS = 200;
   let isDarkMode = $state(false);
@@ -79,30 +80,14 @@
 
   const columns: Column[] = [
     {
-      id: 'currency',
-      name: 'Currency',
-      field: 'currency',
+      id: 'company',
+      name: 'Company',
+      field: 'company',
+      formatter: companyLogoFormatter,
       filterable: true,
       sortable: true,
-      minWidth: 65,
-      width: 65,
-      formatter: currencyFormatter,
-      filter: {
-        model: Filters.singleSelect,
-        collection: [
-          { label: '', value: '' },
-          { label: 'CAD', value: 'CAD' },
-          { label: 'USD', value: 'USD' },
-        ],
-      },
-      grouping: {
-        getter: 'currency',
-        formatter: (group) =>
-          `Currency: <span style="color: var(--slick-primary-color); font-weight: bold;">${group.value}</span>  <span style="color: #659bff;">(${group.count} items)</span>`,
-        aggregators: [new Aggregators.Sum('amount')],
-        aggregateCollapsed: true,
-        collapsed: false,
-      },
+      minWidth: 80,
+      width: 130,
     },
     { id: 'symbol', name: 'Symbol', field: 'symbol', filterable: true, sortable: true, minWidth: 65, width: 65 },
     {
@@ -122,7 +107,6 @@
         collapsed: false,
       },
     },
-    { id: 'company', name: 'Company', field: 'company', filterable: true, sortable: true, minWidth: 80, width: 130 },
     {
       id: 'trsnType',
       name: 'Type',
@@ -201,6 +185,32 @@
       groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
     },
     {
+      id: 'currency',
+      name: 'Currency',
+      field: 'currency',
+      filterable: true,
+      sortable: true,
+      minWidth: 65,
+      width: 65,
+      formatter: currencyFormatter,
+      filter: {
+        model: Filters.singleSelect,
+        collection: [
+          { label: '', value: '' },
+          { label: 'CAD', value: 'CAD' },
+          { label: 'USD', value: 'USD' },
+        ],
+      },
+      grouping: {
+        getter: 'currency',
+        formatter: (group) =>
+          `Currency: <span style="color: var(--slick-primary-color); font-weight: bold;">${group.value}</span>  <span style="color: #659bff;">(${group.count} items)</span>`,
+        aggregators: [new Aggregators.Sum('amount')],
+        aggregateCollapsed: true,
+        collapsed: false,
+      },
+    },
+    {
       id: 'historic',
       name: 'Price History',
       field: 'historic',
@@ -240,6 +250,7 @@
     enableCellNavigation: true,
     enableFiltering: true,
     cellHighlightCssClass: 'changed',
+    rowHeight: 42,
   };
 
   // the dataset is mutated in place by the simulation (via `dataView.updateItem`), it is never replaced
