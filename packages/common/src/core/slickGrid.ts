@@ -2754,7 +2754,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         }
 
         this.applyColumnHeaderWidths();
-        this.updateColumnResizeAria(resizeableHandle, vc[i]);
         const usesStickyTransformPath = this.usesStickyColumnTransformPath();
         if (this._options.syncColumnCellResize || usesStickyTransformPath) {
           this.applyColumnWidths();
@@ -3676,6 +3675,10 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         }
         if (Utils.width(h) !== width) {
           Utils.width(h, width);
+        }
+        const handle = h.querySelector<HTMLElement>('.slick-resizable-handle');
+        if (handle && handle.ariaValueNow !== `${col.width || 0}`) {
+          this.updateColumnResizeAria(handle, col);
         }
       });
 
@@ -6157,6 +6160,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     let formatterResult;
     const d = this.getDataItem(row);
+    cacheEntry.rowNode?.forEach((node) => this.applyRowAria(node, d));
 
     Object.keys(cacheEntry.cellNodesByColumnIdx).forEach((colIdx) => {
       if (cacheEntry.cellNodesByColumnIdx.hasOwnProperty(colIdx)) {
@@ -6544,7 +6548,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   updateRowCount(): void {
     if (this.initialized && this._container) {
       const dataLength = this.getDataLength();
-      this._container.setAttribute('aria-rowcount', `${dataLength + this.getAriaHeaderRowCount()}`);
 
       // remap all rowspan cache when necessary
       if (dataLength > 0 && dataLength !== this._prevDataLength) {
@@ -6557,6 +6560,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       this._prevDataLength = dataLength;
 
       const dataLengthIncludingAddNew = this.getDataLengthIncludingAddNew();
+      this._container.setAttribute('aria-rowcount', `${dataLengthIncludingAddNew + this.getAriaHeaderRowCount()}`);
       let numberOfRows = 0;
       let oldH = Utils.height(this._canvasNode) as number;
       numberOfRows = dataLengthIncludingAddNew + (this._options.leaveSpaceForNewRows ? this.numVisibleRows - 1 : 0);
@@ -7942,8 +7946,13 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   }
 
   protected updateGridAriaLabel(): void {
-    this.setAttributeOrRemove(this._container, 'aria-label', this._options.ariaLabel || null);
-    this.setAttributeOrRemove(this._container, 'aria-labelledby', this._options.ariaLabelledBy || null);
+    const { ariaLabel, ariaLabelledBy } = this._options;
+    if (ariaLabel !== undefined) {
+      this.setAttributeOrRemove(this._container, 'aria-label', ariaLabel || null);
+    }
+    if (ariaLabelledBy !== undefined) {
+      this.setAttributeOrRemove(this._container, 'aria-labelledby', ariaLabelledBy || null);
+    }
   }
 
   protected isMultiSelectionEnabled(): boolean {
@@ -8023,7 +8032,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   protected updateAriaRowMetadata(): void {
     const headerRowCount = this.getAriaHeaderRowCount();
     this._container?.setAttribute('role', this._options.enableTreeData ? 'treegrid' : 'grid');
-    this._container?.setAttribute('aria-rowcount', `${this.getDataLength() + headerRowCount}`);
+    this._container?.setAttribute('aria-rowcount', `${this.getDataLengthIncludingAddNew() + headerRowCount}`);
     this._headers?.forEach((row) => this.setAttributeOrRemove(row, 'aria-rowindex', this._options.showColumnHeader ? '1' : null));
     this._headerRows?.forEach((row) =>
       this.setAttributeOrRemove(row, 'aria-rowindex', this._options.showHeaderRow ? `${headerRowCount}` : null)
@@ -9925,11 +9934,9 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       this.setActiveCellInternal(this.getCellNode(pos.row, pos.cell));
       this.activePosX = pos.posX;
       this.activePosY = pos.posY;
-      this.setFocus();
       return true;
     } else {
       this.setActiveCellInternal(this.getCellNode(this.activeRow, this.activeCell));
-      this.setFocus();
       return false;
     }
   }

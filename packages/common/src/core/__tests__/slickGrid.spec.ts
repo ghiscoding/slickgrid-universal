@@ -3484,6 +3484,16 @@ describe('SlickGrid core file', () => {
         expect(container.querySelector('.slick-row[data-row="0"]')?.getAttribute('aria-rowindex')).toBe('2');
       });
 
+      it('should preserve the host accessible name when naming options are omitted', () => {
+        container.setAttribute('aria-label', 'Project tasks');
+        container.setAttribute('aria-labelledby', 'tasks-title');
+        grid = new SlickGrid(container, items, columns, defaultOptions);
+        grid.setOptions({ showHeaderRow: true });
+
+        expect(container.getAttribute('aria-label')).toBe('Project tasks');
+        expect(container.getAttribute('aria-labelledby')).toBe('tasks-title');
+      });
+
       it('should set and remove the grid accessible name through options', () => {
         grid = new SlickGrid<any, Column>(container, items, columns, {
           ...defaultOptions,
@@ -3502,6 +3512,25 @@ describe('SlickGrid core file', () => {
         grid.setOptions({ ariaLabel: '', ariaLabelledBy: 'page-title' });
         expect(gridContainer.hasAttribute('aria-label')).toBe(false);
         expect(gridContainer.getAttribute('aria-labelledby')).toBe('page-title');
+      });
+
+      it('should preserve focus in an editor opened by keyboard navigation', () => {
+        class FocusedEditor extends InputEditor {
+          override loadValue(item: unknown): void {
+            super.loadValue(item);
+            this.focus();
+          }
+        }
+
+        grid = new SlickGrid(container, items, [...columns, { id: 'age', field: 'age', editorClass: FocusedEditor }], {
+          ...defaultOptions,
+          editable: true,
+          autoEdit: true,
+        });
+        grid.setActiveCell(0, 0);
+
+        expect(grid.navigateRight()).toBe(true);
+        expect(document.activeElement).toBe(grid.getCellNode(0, 1)?.querySelector('input'));
       });
 
       it('should expect the header structure to have required ARIA rowgroup/row roles', () => {
@@ -3586,10 +3615,9 @@ describe('SlickGrid core file', () => {
         expect(childCell?.getAttribute('aria-label')).toBe('Child, level 2');
 
         treeData[0].folded = false;
-        grid.invalidateRow(0);
-        grid.render();
+        grid.updateRow(0);
 
-        expect(container.querySelector('.slick-row[data-row="0"]')?.getAttribute('aria-expanded')).toBe('true');
+        expect(parentRow.getAttribute('aria-expanded')).toBe('true');
         expect(grid.getCellNode(0, 0)?.getAttribute('aria-label')).toBe('Parent, level 1, expanded');
       });
 
@@ -3684,6 +3712,15 @@ describe('SlickGrid core file', () => {
         expect(grid.getContainerNode().getAttribute('aria-rowcount')).toBe('11');
         expect(container.querySelector('.slick-headerrow-columns')?.hasAttribute('aria-rowindex')).toBe(false);
         expect(container.querySelector('.slick-row[data-row="1"]')?.getAttribute('aria-rowindex')).toBe('2');
+      });
+
+      it('should include the Add New row in the ARIA row count', () => {
+        grid = new SlickGrid(container, items.slice(0, 1), columns, { ...defaultOptions, enableAddRow: true });
+
+        expect(grid.getContainerNode().getAttribute('aria-rowcount')).toBe('3');
+        expect(container.querySelector('.slick-row[data-row="1"]')?.getAttribute('aria-rowindex')).toBe('3');
+        grid.setColumnHeaderVisibility(false);
+        expect(grid.getContainerNode().getAttribute('aria-rowcount')).toBe('2');
       });
 
       it('should place focus sinks outside the grid subtree and keep them focusable without aria-hidden', () => {
@@ -4867,18 +4904,22 @@ describe('SlickGrid core file', () => {
         const forceFitColumns = [
           { id: 'firstName', field: 'firstName', name: 'First Name', minWidth: 40 },
           { id: 'lastName', field: 'lastName', name: 'Last Name', minWidth: 40 },
+          { id: 'age', field: 'age', name: 'Age', minWidth: 40 },
         ] as Column[];
         grid = new SlickGrid<any, Column>(container, data, forceFitColumns, {
           ...defaultOptions,
           forceFitColumns: true,
           keyboardColumnResizeStep: 10,
+          columnResizeAriaLabelFormatter: (column, width) => `Adjust ${column.name} at ${width} pixels`,
         });
         grid.init();
-        const handle = container.querySelector<HTMLElement>('.slick-resizable-handle')!;
+        const [handle, neighbor] = Array.from(container.querySelectorAll<HTMLElement>('.slick-resizable-handle'));
         const initialWidths = grid.getColumns().map((column) => column.width!);
 
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-        expect(grid.getColumns().map((column) => column.width)).toEqual([initialWidths[0] + 10, initialWidths[1] - 10]);
+        expect(grid.getColumns().map((column) => column.width)).toEqual([initialWidths[0] + 10, initialWidths[1] - 10, initialWidths[2]]);
+        expect(neighbor.getAttribute('aria-valuenow')).toBe(`${initialWidths[1] - 10}`);
+        expect(neighbor.getAttribute('aria-label')).toBe(`Adjust Last Name at ${initialWidths[1] - 10} pixels`);
 
         grid.getColumns()[1].minWidth = initialWidths[1] - 10;
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
