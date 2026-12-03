@@ -12,7 +12,6 @@ describe('Example 18 - Real-Time Trading Platform', () => {
     'Price History',
     'Execution Timestamp',
   ];
-  const GRID_ROW_HEIGHT = 40;
 
   it('should display Example title', () => {
     cy.visit(`${Cypress.config('baseUrl')}/example18`);
