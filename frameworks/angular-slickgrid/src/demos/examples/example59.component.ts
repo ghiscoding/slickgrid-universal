@@ -1,6 +1,6 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-plugin';
+import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-editor';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import {
   Aggregators,
@@ -19,51 +19,51 @@ import {
   type SlickGroupTotals,
 } from '../../library';
 
-function createFormulaDemo() {
-  interface GroceryItem {
-    id: number;
-    name: string;
-    qty: number;
-    price: number;
-    taxable: boolean;
-    subTotal: number | string;
-    taxes: number | string;
-    total: number | string;
-    customSum?: number | string;
-  }
-  interface SavedFormulaDemoState {
-    gridState: GridState;
-    formulas: FormulaStoreSnapshot;
-    dataset: GroceryItem[];
-  }
-  const stateKey = 'example59-formula-state';
-  const restoreKey = 'example59-formula-restore';
-  const shouldRestore = sessionStorage.getItem(restoreKey) === '1';
-  sessionStorage.removeItem(restoreKey);
-  const savedText = shouldRestore ? sessionStorage.getItem(stateKey) : null;
-  const saved: SavedFormulaDemoState | undefined = savedText ? JSON.parse(savedText) : undefined;
-  let taxRate = 7.5;
-  let isDarkMode = false;
-  let isDataGrouped = false;
-  let editorMode = 'formula';
+interface GroceryItem {
+  id: number;
+  name: string;
+  qty: number;
+  price: number;
+  taxable: boolean;
+  subTotal: number | string;
+  taxes: number | string;
+  total: number | string;
+  customSum?: number | string;
+}
 
-  let headerResetTimer: ReturnType<typeof setTimeout> | undefined;
-  let angularGrid: AngularGridInstance;
+interface SavedFormulaDemoState {
+  gridState: GridState;
+  formulas: FormulaStoreSnapshot;
+  dataset: GroceryItem[];
+}
 
-  function customSum({ values }: FormulaCustomFunctionParams): number {
-    return values.reduce<number>((total, value) => {
-      const number = Number(value);
-      return total + (Number.isFinite(number) ? number : 0);
-    }, 0);
-  }
-  const formulaService = new FormulaService({
-    customFunctions: { CUSTOMSUM: { func: customSum } },
+const stateKey = 'example59-formula-state';
+const restoreKey = 'example59-formula-restore';
+
+@Component({
+  templateUrl: './example59.component.html',
+  styleUrls: ['./example59.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  imports: [AngularSlickgridComponent],
+})
+export class Example59Component {
+  showFallback = false;
+  taxRate = 7.5;
+  private isDarkMode = false;
+  private isDataGrouped = false;
+  private editorMode = 'formula';
+  private headerResetTimer: ReturnType<typeof setTimeout> | undefined;
+  private angularGrid?: AngularGridInstance;
+  private fallbackAngularGrid?: AngularGridInstance;
+  private saved = this.readSavedState();
+  formulaService = new FormulaService({
+    customFunctions: { CUSTOMSUM: { func: this.customSum } },
     excelCustomFunctions: [{ name: 'CUSTOMSUM', args: ['values'], body: 'SUM(values)' }],
   });
-  const excelExportService = new ExcelExportService();
-  const textExportService = new TextExportService();
-  const fallbackFormulaService = new FormulaService();
-  const customEditableInputFormatter: Formatter = (_row, _cell, value, columnDef, _dataContext, grid: SlickGrid) => {
+  excelExportService = new ExcelExportService();
+  private textExportService = new TextExportService();
+  private fallbackFormulaService = new FormulaService();
+  private customEditableInputFormatter: Formatter = (_row, _cell, value, columnDef, _dataContext, grid: SlickGrid) => {
     const options = grid.getOptions();
     const editable =
       options.editable && !!(columnDef.editor || columnDef.editorClass || (columnDef.allowFormula && options.enableFormulas));
@@ -77,7 +77,32 @@ function createFormulaDemo() {
     }
     return editable ? elm : value;
   };
-  const columns: Column<GroceryItem>[] = [
+  private excelGroupCellParser = (totals: SlickGroupTotals, { columnDef, excelFormatId, dataRowIdx }: ExcelGroupValueParserArgs) => {
+    const colOffset = 0;
+    const rowOffset = 3;
+    const priceIdx = this.angularGrid?.slickGrid?.getColumnIndex('price') || 0;
+    const qtyIdx = this.angularGrid?.slickGrid?.getColumnIndex('qty') || 0;
+    const taxesIdx = this.angularGrid?.slickGrid?.getColumnIndex('taxes') || 0;
+    const subTotalIdx = this.angularGrid?.slickGrid?.getColumnIndex('subTotal') || 0;
+    const totalIdx = this.angularGrid?.slickGrid?.getColumnIndex('total') || 0;
+    const groupItemCount = totals?.group?.count || 0;
+    const excelColumns = new Map([
+      ['price', priceIdx],
+      ['qty', qtyIdx],
+      ['subTotal', subTotalIdx],
+      ['taxes', taxesIdx],
+      ['total', totalIdx],
+    ]);
+    const columnIndex = excelColumns.get(String(columnDef.id)) ?? 0;
+    const excelCol = String.fromCharCode('A'.charCodeAt(0) + columnIndex - colOffset);
+
+    return {
+      value: `SUM(${excelCol}${dataRowIdx + rowOffset - groupItemCount}:${excelCol}${dataRowIdx + rowOffset - 1})`,
+      metadata: { type: 'formula', style: excelFormatId },
+    };
+  };
+
+  columns: Column<GroceryItem>[] = [
     {
       id: 'sel',
       name: '#',
@@ -113,7 +138,7 @@ function createFormulaDemo() {
           format: '$0.00',
           border: { top: { color: 'FF747474', style: 'thick' } },
         },
-        valueParserCallback: excelGroupCellParser,
+        valueParserCallback: this.excelGroupCellParser,
       },
     },
     {
@@ -127,7 +152,7 @@ function createFormulaDemo() {
           font: { bold: true, size: 11.5 },
           border: { top: { color: 'FF747474', style: 'thick' } },
         },
-        valueParserCallback: excelGroupCellParser,
+        valueParserCallback: this.excelGroupCellParser,
       },
       params: { minDecimal: 0, maxDecimal: 0 },
       editor: { model: Editors.integer },
@@ -160,7 +185,7 @@ function createFormulaDemo() {
           format: '$0.00',
           border: { top: { color: 'FF747474', style: 'thick' } },
         },
-        valueParserCallback: excelGroupCellParser,
+        valueParserCallback: this.excelGroupCellParser,
       },
     },
     {
@@ -210,7 +235,7 @@ function createFormulaDemo() {
           format: '$0.00',
           border: { top: { color: 'FF747474', style: 'thick' } },
         },
-        valueParserCallback: excelGroupCellParser,
+        valueParserCallback: this.excelGroupCellParser,
       },
     },
     {
@@ -238,7 +263,7 @@ function createFormulaDemo() {
           format: '$0.00',
           border: { top: { color: 'FF747474', style: 'thick' } },
         },
-        valueParserCallback: excelGroupCellParser,
+        valueParserCallback: this.excelGroupCellParser,
       },
     },
     {
@@ -262,9 +287,10 @@ function createFormulaDemo() {
     },
   ];
 
-  const gridOptions: GridOption = {
-    autoAddCustomEditorFormatter: customEditableInputFormatter,
-    darkMode: isDarkMode,
+  gridOptions: GridOption = {
+    autoAddCustomEditorFormatter: this.customEditableInputFormatter,
+    ...(this.saved ? { presets: this.saved.gridState } : {}),
+    darkMode: this.isDarkMode,
     gridHeight: 470,
     gridWidth: 1080,
     enableCellNavigation: true,
@@ -280,7 +306,7 @@ function createFormulaDemo() {
     enableFormulas: true,
     enableExcelExport: true,
     enableTextExport: true,
-    externalResources: [excelExportService, textExportService, formulaService],
+    externalResources: [this.excelExportService, this.textExportService, this.formulaService],
     excelExportOptions: {
       filename: 'grocery-list-formula-service',
       sanitizeDataExport: true,
@@ -298,7 +324,7 @@ function createFormulaDemo() {
         sheet.setRowInstructions(0, { height: 40 });
 
         const customTitle = 'Grocery Shopping List (Formula Editor)';
-        const lastCellMerge = isDataGrouped ? 'I1' : 'H1';
+        const lastCellMerge = this.isDataGrouped ? 'I1' : 'H1';
         sheet.mergeCells('A1', lastCellMerge);
         sheet.data.push([{ value: customTitle, metadata: { style: excelFormat.id } }]);
       },
@@ -308,47 +334,37 @@ function createFormulaDemo() {
       selectionType: 'mixed',
     },
   };
-  function excelGroupCellParser(totals: SlickGroupTotals, { columnDef, excelFormatId, dataRowIdx }: ExcelGroupValueParserArgs) {
-    const colOffset = 0;
-    const rowOffset = 3;
-    const priceIdx = angularGrid?.slickGrid?.getColumnIndex('price') || 0;
-    const qtyIdx = angularGrid?.slickGrid?.getColumnIndex('qty') || 0;
-    const taxesIdx = angularGrid?.slickGrid?.getColumnIndex('taxes') || 0;
-    const subTotalIdx = angularGrid?.slickGrid?.getColumnIndex('subTotal') || 0;
-    const totalIdx = angularGrid?.slickGrid?.getColumnIndex('total') || 0;
-    const groupItemCount = totals?.group?.count || 0;
+  dataset: GroceryItem[] = this.saved?.dataset ?? this.createDataset();
 
-    const excelPriceCol = `${String.fromCharCode('A'.charCodeAt(0) + priceIdx - colOffset)}`;
-    const excelQtyCol = `${String.fromCharCode('A'.charCodeAt(0) + qtyIdx - colOffset)}`;
-    const excelSubTotalCol = `${String.fromCharCode('A'.charCodeAt(0) + subTotalIdx - colOffset)}`;
-    const excelTaxesCol = `${String.fromCharCode('A'.charCodeAt(0) + taxesIdx - colOffset)}`;
-    const excelTotalCol = `${String.fromCharCode('A'.charCodeAt(0) + totalIdx - colOffset)}`;
+  fallbackColumns: Column[] = [
+    { id: 'value', name: 'Value', field: 'value', width: 150 },
+    { id: 'total', name: 'Formula', field: 'total', width: 200, allowFormula: true },
+  ];
+  fallbackDataset = [
+    { id: 1, value: 2, total: '=SUM(A1:A3)' },
+    { id: 2, value: 3, total: '' },
+    { id: 3, value: 4, total: '' },
+  ];
+  fallbackOptions: GridOption = {
+    autoEdit: false,
+    darkMode: this.isDarkMode,
+    editable: true,
+    enableCellNavigation: true,
+    enableFormulas: true,
+    enableSelection: false,
+    externalResources: [this.fallbackFormulaService],
+    gridHeight: 180,
+    gridWidth: 400,
+  };
 
-    let excelCol = '';
-    switch (columnDef.id) {
-      case 'price':
-        excelCol = excelPriceCol;
-        break;
-      case 'qty':
-        excelCol = excelQtyCol;
-        break;
-      case 'subTotal':
-        excelCol = excelSubTotalCol;
-        break;
-      case 'taxes':
-        excelCol = excelTaxesCol;
-        break;
-      case 'total':
-        excelCol = excelTotalCol;
-        break;
-    }
-    return {
-      value: `SUM(${excelCol}${dataRowIdx + rowOffset - groupItemCount}:${excelCol}${dataRowIdx + rowOffset - 1})`,
-      metadata: { type: 'formula', style: excelFormatId },
-    };
+  private customSum({ values }: FormulaCustomFunctionParams): number {
+    return values.reduce<number>((total, value) => {
+      const number = Number(value);
+      return total + (Number.isFinite(number) ? number : 0);
+    }, 0);
   }
 
-  function createDataset() {
+  private createDataset(): GroceryItem[] {
     const rows: Array<[string, number, number, boolean]> = [
       ['Oranges', 2.22, 4, false],
       ['Apples', 1.55, 3, false],
@@ -378,88 +394,71 @@ function createFormulaDemo() {
     });
   }
 
-  const dataset: GroceryItem[] = saved?.dataset ?? createDataset();
-  if (saved) {
-    gridOptions.presets = saved.gridState;
+  private readSavedState(): SavedFormulaDemoState | undefined {
+    const shouldRestore = sessionStorage.getItem(restoreKey) === '1';
+    sessionStorage.removeItem(restoreKey);
+    const savedText = shouldRestore ? sessionStorage.getItem(stateKey) : null;
+    return savedText ? (JSON.parse(savedText) as SavedFormulaDemoState) : undefined;
   }
 
-  const fallbackColumns: Column[] = [
-    { id: 'value', name: 'Value', field: 'value', width: 150 },
-    { id: 'total', name: 'Formula', field: 'total', width: 200, allowFormula: true },
-  ];
-  const fallbackDataset = [
-    { id: 1, value: 2, total: '=SUM(A1:A3)' },
-    { id: 2, value: 3, total: '' },
-    { id: 3, value: 4, total: '' },
-  ];
-  const fallbackOptions: GridOption = {
-    autoEdit: false,
-    editable: true,
-    enableCellNavigation: true,
-    enableFormulas: true,
-    enableSelection: false,
-    externalResources: [fallbackFormulaService],
-    gridHeight: 180,
-    gridWidth: 400,
-  };
-
-  function invalidateAll() {
-    angularGrid?.dataView?.refresh();
-    angularGrid?.slickGrid?.invalidate();
-    angularGrid?.slickGrid?.render();
+  private invalidateAll() {
+    this.angularGrid?.dataView?.refresh();
+    this.angularGrid?.slickGrid?.invalidate();
+    this.angularGrid?.slickGrid?.render();
   }
-  function angularGridReady(instance: AngularGridInstance) {
-    angularGrid = instance;
-    if (saved) {
-      formulaService.setFormulaStoreSnapshot(saved.formulas);
+  angularGridReady(instance: AngularGridInstance) {
+    this.angularGrid = instance;
+    if (this.saved) {
+      this.formulaService.setFormulaStoreSnapshot(this.saved.formulas);
     } else {
-      formulaService.syncFormulasFromDataset();
+      this.formulaService.syncFormulasFromDataset();
     }
-    invalidateAll();
+    this.invalidateAll();
   }
-  function fallbackGridReady(instance: AngularGridInstance) {
-    fallbackFormulaService.syncFormulasFromDataset();
+  fallbackGridReady(instance: AngularGridInstance) {
+    this.fallbackAngularGrid = instance;
+    this.fallbackFormulaService.syncFormulasFromDataset();
     instance.slickGrid?.invalidate();
     instance.slickGrid?.render();
   }
-  function beforeEdit(event: Event, args: { column?: Column<GroceryItem> }) {
-    clearTimeout(headerResetTimer);
-    if (args.column?.id === 'subTotal' && editorMode === 'readonly') {
+  beforeEdit(event: Event, args: { column?: Column<GroceryItem> }) {
+    clearTimeout(this.headerResetTimer);
+    if (args.column?.id === 'subTotal' && this.editorMode === 'readonly') {
       event.preventDefault();
       return;
     }
     if (args.column?.allowFormula) {
-      formulaService.enableExcelHeaderPrefix();
+      this.formulaService.enableExcelHeaderPrefix();
     } else {
-      formulaService.clearFormulaReferenceHighlights();
-      formulaService.disableExcelHeaderPrefix();
+      this.formulaService.clearFormulaReferenceHighlights();
+      this.formulaService.disableExcelHeaderPrefix();
     }
   }
-  function beforeEditorDestroy() {
-    formulaService.clearFormulaReferenceHighlights();
-    clearTimeout(headerResetTimer);
-    headerResetTimer = setTimeout(() => formulaService.disableExcelHeaderPrefix(), 0);
+  beforeEditorDestroy() {
+    this.formulaService.clearFormulaReferenceHighlights();
+    clearTimeout(this.headerResetTimer);
+    this.headerResetTimer = setTimeout(() => this.formulaService.disableExcelHeaderPrefix(), 0);
   }
-  function cellChanged() {
-    formulaService.clearFormulaReferenceHighlights();
-    formulaService.disableExcelHeaderPrefix();
-    invalidateAll();
+  cellChanged() {
+    this.formulaService.clearFormulaReferenceHighlights();
+    this.formulaService.disableExcelHeaderPrefix();
+    this.invalidateAll();
   }
-  function cellClicked(args: { cell?: number }) {
-    const column = args.cell === undefined ? undefined : angularGrid?.slickGrid?.getColumns()[args.cell];
+  cellClicked(args: { cell?: number }) {
+    const column = args.cell === undefined ? undefined : this.angularGrid?.slickGrid?.getColumns()[args.cell];
     if (!column?.allowFormula) {
-      formulaService.clearFormulaReferenceHighlights();
-      formulaService.disableExcelHeaderPrefix();
+      this.formulaService.clearFormulaReferenceHighlights();
+      this.formulaService.disableExcelHeaderPrefix();
     }
   }
-  function setSubTotalEditorMode() {
-    const original = columns.find((column) => column.id === 'subTotal');
-    if (!original || !angularGrid?.slickGrid) {
+  private setSubTotalEditorMode() {
+    const original = this.columns.find((column) => column.id === 'subTotal');
+    if (!original || !this.angularGrid?.slickGrid) {
       return;
     }
-    const textEditor = editorMode === 'text' ? Editors.text : undefined;
-    angularGrid.slickGrid.setColumns(
-      angularGrid.slickGrid.getColumns().map((column) =>
+    const textEditor = this.editorMode === 'text' ? Editors.text : undefined;
+    this.angularGrid.slickGrid.setColumns(
+      this.angularGrid.slickGrid.getColumns().map((column) =>
         column.id === 'subTotal'
           ? {
               ...column,
@@ -471,29 +470,29 @@ function createFormulaDemo() {
           : column
       )
     );
-    invalidateAll();
+    this.invalidateAll();
   }
-  function loadDefaultFormulas() {
-    const items = (angularGrid?.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset;
+  loadDefaultFormulas() {
+    const items = (this.angularGrid?.dataView?.getItems() as GroceryItem[] | undefined) ?? this.dataset;
     items.forEach((item, index) => {
       const row = index + 1;
       item.subTotal = `=C${row}*D${row}`;
-      item.taxes = `=IF(F${row}=TRUE,E${row}*${taxRate / 100},0)`;
+      item.taxes = `=IF(F${row}=TRUE,E${row}*${this.taxRate / 100},0)`;
       item.total = `=E${row}+G${row}`;
       item.customSum = `=CUSTOMSUM(C${row}:D${row})`;
     });
-    formulaService.syncFormulasFromDataset();
+    this.formulaService.syncFormulasFromDataset();
   }
-  function updateTaxRate() {
-    if (isDataGrouped) {
-      groupByTaxable();
+  updateTaxRate() {
+    if (this.isDataGrouped) {
+      this.groupByTaxable();
     }
-    loadDefaultFormulas();
-    invalidateAll();
+    this.loadDefaultFormulas();
+    this.invalidateAll();
   }
-  function groupByTaxable() {
-    isDataGrouped = true;
-    angularGrid?.dataView?.setGrouping({
+  groupByTaxable() {
+    this.isDataGrouped = true;
+    this.angularGrid?.dataView?.setGrouping({
       getter: 'taxable',
       formatter: (group) =>
         `Taxable: <span class="mdi ${group.value ? 'mdi-check-box-outline' : 'mdi-checkbox-blank-outline'}"></span> <span>(${group.count} items)</span>`,
@@ -501,135 +500,101 @@ function createFormulaDemo() {
       aggregators: [
         new Aggregators.Sum('price'),
         new Aggregators.Sum('qty'),
-        formulaService.createGroupingAggregator(new Aggregators.Sum('subTotal')),
-        formulaService.createGroupingAggregator(new Aggregators.Sum('taxes')),
-        formulaService.createGroupingAggregator(new Aggregators.Sum('total')),
+        this.formulaService.createGroupingAggregator(new Aggregators.Sum('subTotal')),
+        this.formulaService.createGroupingAggregator(new Aggregators.Sum('taxes')),
+        this.formulaService.createGroupingAggregator(new Aggregators.Sum('total')),
       ],
       aggregateCollapsed: false,
       lazyTotalsCalculation: false,
     } as Grouping);
-    angularGrid?.dataView?.refresh();
+    this.angularGrid?.dataView?.refresh();
   }
-  function clearGrouping() {
-    isDataGrouped = false;
-    angularGrid?.dataView?.setGrouping([]);
-    formulaService.disableExcelHeaderPrefix();
+  clearGrouping() {
+    this.isDataGrouped = false;
+    this.angularGrid?.dataView?.setGrouping([]);
+    this.formulaService.disableExcelHeaderPrefix();
   }
-  function saveGridAndFormulas() {
+  saveGridAndFormulas() {
+    if (!this.angularGrid) {
+      return;
+    }
     const state: SavedFormulaDemoState = {
-      gridState: angularGrid.gridStateService.getCurrentGridState(true),
-      formulas: formulaService.getFormulaStoreSnapshot(),
-      dataset: (angularGrid.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset,
+      gridState: this.angularGrid.gridStateService.getCurrentGridState(true),
+      formulas: this.formulaService.getFormulaStoreSnapshot(),
+      dataset: (this.angularGrid.dataView?.getItems() as GroceryItem[] | undefined) ?? this.dataset,
     };
     sessionStorage.setItem(stateKey, JSON.stringify(state));
   }
-  function restoreGridAndFormulas() {
+  restoreGridAndFormulas() {
     if (sessionStorage.getItem(stateKey)) {
       sessionStorage.setItem(restoreKey, '1');
       location.reload();
     }
   }
-  function toggleDarkMode() {
-    isDarkMode = !isDarkMode;
-    document.body.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
-    document.querySelector('.panel-wm-content')?.classList.toggle('dark-mode', isDarkMode);
-    angularGrid?.slickGrid?.setOptions({ darkMode: isDarkMode });
+  toggleDarkMode() {
+    this.isDarkMode = !this.isDarkMode;
+    document.body.setAttribute('data-theme', this.isDarkMode ? 'dark' : 'light');
+    document.querySelector('.panel-wm-content')?.classList.toggle('dark-mode', this.isDarkMode);
+    this.angularGrid?.slickGrid?.setOptions({ darkMode: this.isDarkMode });
+    this.fallbackAngularGrid?.slickGrid?.setOptions({ darkMode: this.isDarkMode });
+    this.gridOptions.darkMode = this.isDarkMode;
+    this.fallbackOptions.darkMode = this.isDarkMode;
   }
-  function exportCsv() {
-    textExportService.exportToFile({
+  exportCsv() {
+    this.textExportService.exportToFile({
       filename: 'grocery-formula-values',
       format: 'csv',
       exportWithFormatter: true,
       sanitizeDataExport: true,
     });
   }
-  async function exportPortable() {
-    const items = (angularGrid.dataView?.getItems() as GroceryItem[] | undefined) ?? dataset;
+  async exportPortable() {
+    if (!this.angularGrid) {
+      return;
+    }
+    const items = (this.angularGrid.dataView?.getItems() as GroceryItem[] | undefined) ?? this.dataset;
     const backups = new Map<number, string>();
     for (const item of items) {
-      const formula = formulaService.getFormula(item.id, 'customSum');
+      const formula = this.formulaService.getFormula(item.id, 'customSum');
       if (typeof formula !== 'string' || !formula.toUpperCase().includes('CUSTOMSUM(')) {
         continue;
       }
-      const value = formulaService.getEvaluatedCellValue(item.id, 'customSum', item.customSum, item.customSum);
+      const value = this.formulaService.getEvaluatedCellValue(item.id, 'customSum', item.customSum, item.customSum);
       backups.set(item.id, formula);
       item.customSum = value as number | string;
-      formulaService.removeFormula(item.id, 'customSum');
+      this.formulaService.removeFormula(item.id, 'customSum');
     }
     try {
-      await excelExportService.exportToExcel();
+      await this.excelExportService.exportToExcel();
     } finally {
       for (const item of items) {
         const formula = backups.get(item.id);
         if (formula) {
           item.customSum = formula;
-          formulaService.setFormula(item.id, 'customSum', formula);
+          this.formulaService.setFormula(item.id, 'customSum', formula);
         }
       }
       if (backups.size) {
-        invalidateAll();
+        this.invalidateAll();
       }
     }
   }
-  function registerCustomSum() {
-    formulaService.registerCustomFunction('CUSTOMSUM', { func: customSum });
+  registerCustomSum() {
+    this.formulaService.registerCustomFunction('CUSTOMSUM', { func: this.customSum });
   }
-  function removeCustomSum() {
-    formulaService.unregisterCustomFunction('CUSTOMSUM');
+  removeCustomSum() {
+    this.formulaService.unregisterCustomFunction('CUSTOMSUM');
   }
-
-  function dispose() {
-    clearTimeout(headerResetTimer);
+  setTaxRate(value: number) {
+    this.taxRate = value;
+  }
+  setEditorMode(value: string) {
+    this.editorMode = value;
+    this.setSubTotalEditorMode();
+  }
+  ngOnDestroy() {
+    clearTimeout(this.headerResetTimer);
     document.body.setAttribute('data-theme', 'light');
     document.querySelector('.panel-wm-content')?.classList.remove('dark-mode');
-  }
-  return {
-    columns,
-    gridOptions,
-    dataset,
-    fallbackColumns,
-    fallbackOptions,
-    fallbackDataset,
-    formulaService,
-    excelExportService,
-    angularGridReady,
-    fallbackGridReady,
-    beforeEdit,
-    beforeEditorDestroy,
-    cellChanged,
-    cellClicked,
-    loadDefaultFormulas,
-    updateTaxRate,
-    groupByTaxable,
-    clearGrouping,
-    saveGridAndFormulas,
-    restoreGridAndFormulas,
-    toggleDarkMode,
-    exportCsv,
-    exportPortable,
-    registerCustomSum,
-    removeCustomSum,
-    dispose,
-    setTaxRate: (value: number) => {
-      taxRate = value;
-    },
-    setEditorMode: (value: string) => {
-      editorMode = value;
-      setSubTotalEditorMode();
-    },
-  };
-}
-
-@Component({
-  templateUrl: './example59.component.html',
-  styleUrls: ['./example59.component.scss'],
-  encapsulation: ViewEncapsulation.None,
-  imports: [AngularSlickgridComponent],
-})
-export class Example59Component {
-  demo = createFormulaDemo();
-  showFallback = false;
-  ngOnDestroy() {
-    this.demo.dispose();
   }
 }

@@ -9,6 +9,9 @@ import type {
 } from './index.js';
 
 export interface GridState {
+  /** State contributed by optional external resources, keyed by their plugin name. */
+  extensions?: Record<string, unknown>;
+
   /** Columns (and their state: visibility/position) that are currently applied in the grid */
   columns?: CurrentColumn[] | null;
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-plugin';
+import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-editor';
 import { TextExportService } from '@slickgrid-universal/text-export';
-import '@slickgrid-universal/formula-plugin/dist/styles/css/slick-formula-salesforce.css';
+import '@slickgrid-universal/formula-editor/dist/styles/css/slick-formula-salesforce.css';
 import {
   Aggregators,
   Editors,
@@ -50,6 +50,7 @@ const editorMode = ref('formula');
 const showFallback = ref(false);
 let headerResetTimer: ReturnType<typeof setTimeout> | undefined;
 let vueGrid: SlickgridVueInstance;
+let fallbackGrid: SlickgridVueInstance | undefined;
 
 function customSum({ values }: FormulaCustomFunctionParams): number {
   return values.reduce<number>((total, value) => {
@@ -398,6 +399,7 @@ const fallbackDataset = ref([
 ]);
 const fallbackOptions = ref<GridOption>({
   autoEdit: false,
+  darkMode: isDarkMode.value,
   editable: true,
   enableCellNavigation: true,
   enableFormulas: true,
@@ -422,6 +424,7 @@ function vueGridReady(instance: SlickgridVueInstance) {
   invalidateAll();
 }
 function fallbackGridReady(instance: SlickgridVueInstance) {
+  fallbackGrid = instance;
   fallbackFormulaService.syncFormulasFromDataset();
   instance.slickGrid?.invalidate();
   instance.slickGrid?.render();
@@ -538,6 +541,8 @@ function toggleDarkMode() {
   document.body.setAttribute('data-theme', isDarkMode.value ? 'dark' : 'light');
   document.querySelector('.panel-wm-content')?.classList.toggle('dark-mode', isDarkMode.value);
   vueGrid?.slickGrid?.setOptions({ darkMode: isDarkMode.value });
+  fallbackGrid?.slickGrid?.setOptions({ darkMode: isDarkMode.value });
+  fallbackOptions.value.darkMode = isDarkMode.value;
 }
 function exportCsv() {
   textExportService.exportToFile({
@@ -591,7 +596,10 @@ onUnmounted(() => {
   <div id="demo-container" class="container-fluid">
     <h2>
       Example 59: Formula Editor
-      <button class="btn btn-outline-secondary btn-sm" data-test="toggle-dark-mode" @click="toggleDarkMode()">Toggle Light/Dark</button>
+      <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="toggle-dark-mode" @click="toggleDarkMode()">
+        <span class="mdi mdi-theme-light-dark"></span>
+        <span>Toggle Light/Dark</span>
+      </button>
     </h2>
     <p>Edit a formula cell to use reference picking, colored highlights, autocomplete and drag-fill.</p>
     <div class="mb-2">
@@ -629,13 +637,15 @@ onUnmounted(() => {
       <button class="btn btn-outline-secondary btn-sm me-1" data-test="restore-formula-state-btn" @click="restoreGridAndFormulas()">
         Restore Grid and Formulas
       </button>
-      <label>Tax Rate (%): <input v-model.number="taxRate" type="number" step="0.25" data-test="taxrate" /></label>
+      <label
+        >Tax Rate (%): <input v-model.number="taxRate" class="formula-demo-control" type="number" step="0.25" data-test="taxrate"
+      /></label>
       <button class="btn btn-outline-secondary btn-sm" data-test="update-btn" @click="updateTaxRate()">Update</button>
     </div>
     <div class="mb-2">
       <label
         >Sub-Total editor:
-        <select v-model="editorMode" data-test="formula-editor-mode" @change="setSubTotalEditorMode()">
+        <select v-model="editorMode" class="formula-demo-control" data-test="formula-editor-mode" @change="setSubTotalEditorMode()">
           <option value="formula">Formula editor</option>
           <option value="text">Text editor</option>
           <option value="readonly">Read-only</option>
@@ -674,17 +684,43 @@ onUnmounted(() => {
 </template>
 <style lang="scss">
 .grid59 {
+  --example59-sub-total-color: rgb(33, 80, 115);
+  --example59-taxes-color: rgb(198, 89, 17);
+  --example59-total-color: rgb(0, 90, 158);
+
   .text-sub-total {
     font-style: italic;
-    color: rgb(33, 80, 115);
+    color: var(--example59-sub-total-color);
   }
   .text-taxes {
     font-style: italic;
-    color: rgb(198, 89, 17);
+    color: var(--example59-taxes-color);
   }
   .text-total {
     font-weight: bold;
-    color: rgb(0, 90, 158);
+    color: var(--example59-total-color);
   }
+}
+
+body[data-theme='dark'] .grid59,
+.dark-mode .grid59,
+.slick-dark-mode .grid59 {
+  --example59-sub-total-color: #93c5fd;
+  --example59-taxes-color: #fdba74;
+  --example59-total-color: #60a5fa;
+}
+
+body[data-theme='dark'] .formula-demo-control,
+.dark-mode .formula-demo-control {
+  color-scheme: dark;
+  color: #f3f4f6;
+  background-color: #333333;
+  border: 1px solid #6b7280;
+}
+
+body[data-theme='dark'] .formula-demo-control option,
+.dark-mode .formula-demo-control option {
+  color: #f3f4f6;
+  background-color: #333333;
 }
 </style>

@@ -78,7 +78,7 @@
     </span>
     <span class="ml-4 text-bold">
       Tax Rate (%):
-      <input type="number" value.bind="taxRate" class="is-narrow input is-small" step="0.25" data-test="taxrate" />
+      <input type="number" value.bind="taxRate" class="formula-demo-control is-narrow input is-small" step="0.25" data-test="taxrate" />
       <button class="button is-small" onclick.trigger="updateTaxRate()" data-test="update-btn">Update</button>
     </span>
   </div>
@@ -87,7 +87,7 @@
 <section class="row mb-2">
   <label>
     Sub-Total editor:
-    <select onchange.trigger="setSubTotalEditorMode()" data-test="formula-editor-mode">
+    <select class="formula-demo-control" onchange.trigger="setSubTotalEditorMode()" data-test="formula-editor-mode">
       <option value="formula">Formula editor</option>
       <option value="text">Text editor</option>
       <option value="readonly">Read-only</option>

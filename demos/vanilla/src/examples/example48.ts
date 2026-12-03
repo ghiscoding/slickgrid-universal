@@ -14,7 +14,7 @@ import {
   type SlickGroupTotals,
 } from '@slickgrid-universal/common';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-plugin';
+import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-editor';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { ExampleGridOptions } from './example-grid-options.js';
@@ -464,6 +464,7 @@ export default class Example48 {
     this.toggleBodyBackground();
     this.sgb.options = { ...this.sgb.options, darkMode: this._darkMode };
     this.sgb.slickGrid?.setOptions({ darkMode: this._darkMode });
+    this.fallbackGrid?.slickGrid?.setOptions({ darkMode: this._darkMode });
   }
 
   toggleBodyBackground() {
@@ -501,6 +502,7 @@ export default class Example48 {
       {
         ...ExampleGridOptions,
         autoEdit: false,
+        darkMode: this._darkMode,
         editable: true,
         enableCellNavigation: true,
         enableFormulas: true,

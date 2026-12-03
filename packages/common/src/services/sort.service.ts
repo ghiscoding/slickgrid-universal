@@ -593,16 +593,18 @@ export class SortService {
         queryFieldName2 = columnDef.queryFieldNameGetterFn(dataRow2);
       }
 
-      let value1 = dataRow1[queryFieldName1];
-      let value2 = dataRow2[queryFieldName2];
-
-      // when item is a complex object (dot "." notation), we need to filter the value contained in the object tree
-      if (queryFieldName1?.indexOf('.') >= 0) {
-        value1 = getDescendantProperty(dataRow1, queryFieldName1);
-      }
-      if (queryFieldName2?.indexOf('.') >= 0) {
-        value2 = getDescendantProperty(dataRow2, queryFieldName2);
-      }
+      const value1 =
+        columnDef.valueGetter && queryFieldName1 === columnDef.field
+          ? columnDef.valueGetter(dataRow1, columnDef)
+          : queryFieldName1?.indexOf('.') >= 0
+            ? getDescendantProperty(dataRow1, queryFieldName1)
+            : dataRow1[queryFieldName1];
+      const value2 =
+        columnDef.valueGetter && queryFieldName2 === columnDef.field
+          ? columnDef.valueGetter(dataRow2, columnDef)
+          : queryFieldName2?.indexOf('.') >= 0
+            ? getDescendantProperty(dataRow2, queryFieldName2)
+            : dataRow2[queryFieldName2];
 
       // user could provide his own custom Sorter
       if (columnDef.sortComparer) {

@@ -17,6 +17,9 @@ export interface ExcelExportOption {
   /** Defaults to false, which leads to all Formatters of the grid being evaluated on export. You can also override a column by changing the propery on the column itself */
   exportWithFormatter?: boolean;
 
+  /** Export supported Calculated Columns expressions as worksheet formulas. Defaults to false. */
+  exportFxAsFormula?: boolean;
+
   /** filename (without extension) */
   filename?: string;
 

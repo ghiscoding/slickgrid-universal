@@ -61,6 +61,7 @@ export const routes: Routes = [
   { path: 'example57', loadComponent: () => import('./examples/example57.component').then((m) => m.Example57Component) },
   { path: 'example58', loadComponent: () => import('./examples/example58.component').then((m) => m.Example58Component) },
   { path: 'example59', loadComponent: () => import('./examples/example59.component').then((m) => m.Example59Component) },
+  { path: 'example60', loadComponent: () => import('./examples/example60.component').then((m) => m.Example60Component) },
   { path: '', redirectTo: '/example34', pathMatch: 'full' },
   { path: '**', redirectTo: '/example34', pathMatch: 'full' },
 ];

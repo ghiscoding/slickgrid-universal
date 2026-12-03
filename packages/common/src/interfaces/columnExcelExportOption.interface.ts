@@ -8,6 +8,9 @@ export interface ColumnExcelExportOption {
   /** Defaults to true, when enabled the system will try to find the best possible format to use when exporting. */
   autoDetectCellFormat?: boolean;
 
+  /** Override the export option for this calculated column. */
+  exportFxAsFormula?: boolean;
+
   /**
    * Option to provide custom Excel styling
    * NOTE: this option will completely override any detected cell styling

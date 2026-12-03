@@ -689,6 +689,21 @@ describe('formatterUtilities', () => {
     });
 
     describe('createExportCellReader method', () => {
+      it('reads computed values for raw and formatted exports and the Copy Cell command', () => {
+        const grid = gridStub as SlickGrid;
+        const item = { price: 0, computed: 99 };
+        const column: Column = {
+          id: 'computed',
+          field: 'computed',
+          valueGetter: (row) => row.price * 2,
+          formatter: (_row, _cell, value) => `<b>${value}</b>`,
+        };
+        expect(createExportCellReader(column, grid)(0, 0, item)).toBe(0);
+        expect(createExportCellReader(column, grid, { exportWithFormatter: true, sanitizeDataExport: true })(0, 0, item)).toBe('0');
+        expect(getCopyCellValue({ grid, column, dataContext: item })).toBe(0);
+        expect(createExportCellReader({ ...column, valueGetter: () => null }, grid)(0, 0, item)).toBe('');
+      });
+
       it('should return a reader producing the same output as exportWithFormatterWhenDefined for every row', () => {
         const items = [mockItem, { ...mockItem, firstName: null }, { ...mockItem, firstName: 'jane' }];
         const exportOptions = { exportWithFormatter: true };
