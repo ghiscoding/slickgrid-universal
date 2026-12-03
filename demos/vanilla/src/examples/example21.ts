@@ -165,7 +165,7 @@ export default class Example21 {
       this.renderView(args.item);
     });
 
-    this._eventHandler.subscribe(this.rowDetail.onBeforeRowOutOfViewportRange, (_e, args) => {
+    this._eventHandler.subscribe(this.rowDetail.onRowOutOfViewportRange, (_e, args) => {
       this.disposeView(args.item.id);
     });
 
