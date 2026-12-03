@@ -9,10 +9,6 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./value-extractor": {
-      "types": "./dist/calculated-columns.d.ts",
-      "default": "./dist/calculated-columns.js"
-    },
     "./dist/styles/*": "./dist/styles/*",
     "./package.json": "./package.json"
   },

@@ -15,8 +15,8 @@ The plugin adds expression-based calculated columns, managed through the column 
 
 Call `clearCache()` after external state used by a custom formula function changes, then refresh or invalidate the grid. Source-row and grid events invalidate the cache automatically.
 
-For apps that only need the calculated-value extractor, import it directly to keep the plugin and dialog out of the entry-point dependency graph:
+To evaluate calculated values outside a grid, import the extractor from the same package:
 
 ```ts
-import { createCalculatedColumnValueExtractor } from '@slickgrid-universal/calculated-columns/value-extractor';
+import { createCalculatedColumnValueExtractor } from '@slickgrid-universal/calculated-columns';
 ```
