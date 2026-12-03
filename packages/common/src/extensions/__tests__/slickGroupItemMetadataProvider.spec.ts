@@ -135,7 +135,7 @@ describe('GroupItemMetadataProvider Service', () => {
       const output = service.getOptions().groupFormatter!(0, 0, 'test', mockColumns[0], { title: 'Some Title' }, gridStub) as DocumentFragment;
       const htmlContent = [].map.call(output.childNodes, (x: HTMLElement) => x.outerHTML).join('');
       expect(htmlContent).toBe(
-        '<span class="slick-group-toggle expanded" aria-expanded="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0">Some Title</span>'
+        '<span class="slick-group-toggle expanded" aria-hidden="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0">Some Title</span>'
       );
     });
 
@@ -146,7 +146,7 @@ describe('GroupItemMetadataProvider Service', () => {
       const htmlContent = getHtmlStringOutput(output, 'outerHTML');
 
       expect(htmlContent).toBe(
-        '<span class="slick-group-toggle expanded" aria-expanded="true" style="margin-left: 0px;"></span><span class="slick-group-title pointer" level="0">Some Title</span>'
+        '<span class="slick-group-toggle expanded" aria-hidden="true" style="margin-left: 0px;"></span><span class="slick-group-title pointer" level="0">Some Title</span>'
       );
     });
 
@@ -157,7 +157,7 @@ describe('GroupItemMetadataProvider Service', () => {
       const htmlContent = getHtmlStringOutput(output, 'outerHTML');
 
       expect(htmlContent).toBe(
-        '<span class="slick-group-toggle expanded" aria-expanded="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0">Some Title</span>'
+        '<span class="slick-group-toggle expanded" aria-hidden="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0">Some Title</span>'
       );
     });
 
@@ -169,7 +169,7 @@ describe('GroupItemMetadataProvider Service', () => {
       const output = service.getOptions().groupFormatter!(0, 0, 'test', mockColumns[0], { title: spanElm }, gridStub) as DocumentFragment;
       const htmlContent = getHtmlStringOutput(output, 'outerHTML');
       expect(htmlContent).toBe(
-        '<span class="slick-group-toggle expanded" aria-expanded="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0"><span>Another Title</span></span>'
+        '<span class="slick-group-toggle expanded" aria-hidden="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0"><span>Another Title</span></span>'
       );
     });
 
@@ -181,7 +181,7 @@ describe('GroupItemMetadataProvider Service', () => {
       const output = service.getOptions().groupFormatter!(0, 0, 'test', mockColumns[0], { title: fragment }, gridStub) as DocumentFragment;
       const htmlContent = getHtmlStringOutput(output, 'outerHTML');
       expect(htmlContent).toBe(
-        '<span class="slick-group-toggle expanded" aria-expanded="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0">Fragment Title</span>'
+        '<span class="slick-group-toggle expanded" aria-hidden="true" style="margin-left: 0px;"></span><span class="slick-group-title" level="0">Fragment Title</span>'
       );
     });
 
@@ -191,7 +191,7 @@ describe('GroupItemMetadataProvider Service', () => {
       const output = service.getOptions().groupFormatter!(0, 0, 'test', mockColumns[0], { level: 2, title: 'Some Title' }, gridStub) as DocumentFragment;
       const htmlContent = getHtmlStringOutput(output, 'outerHTML');
       expect(htmlContent).toBe(
-        '<span class="groupy-toggle groupy-expanded" aria-expanded="true" style="margin-left: 30px;"></span><span class="slick-group-title" level="2">Some Title</span>'
+        '<span class="groupy-toggle groupy-expanded" aria-hidden="true" style="margin-left: 30px;"></span><span class="slick-group-title" level="2">Some Title</span>'
       );
     });
 
@@ -208,7 +208,7 @@ describe('GroupItemMetadataProvider Service', () => {
       ) as DocumentFragment;
       const htmlContent = [].map.call(output.childNodes, (x: HTMLElement) => x.outerHTML).join('');
       expect(htmlContent).toBe(
-        '<span class="groupy-toggle groupy-collapsed" aria-expanded="false" style="margin-left: 45px;"></span><span class="slick-group-title" level="3">Some Title</span>'
+        '<span class="groupy-toggle groupy-collapsed" aria-hidden="true" style="margin-left: 45px;"></span><span class="slick-group-title" level="3">Some Title</span>'
       );
     });
   });

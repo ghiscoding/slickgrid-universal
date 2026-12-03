@@ -1,6 +1,7 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement, emptyElement } from '@slickgrid-universal/utils';
+import { Constants } from '../constants.js';
 import { SlickEventHandler, type SlickEventData } from '../core/slickCore.js';
 import { type SlickDataView } from '../core/slickDataView.js';
 import { type SlickGrid } from '../core/slickGrid.js';
@@ -14,7 +15,8 @@ import type {
   OnKeyDownEventArgs,
   SelectableOverrideCallback,
 } from '../interfaces/index.js';
-import { createDocumentFragmentOrElement } from '../services/utilities.js';
+import { createDocumentFragmentOrElement, getTranslationPrefix } from '../services/utilities.js';
+import type { ExtensionUtility } from './extensionUtility.js';
 import { SlickHybridSelectionModel } from './slickHybridSelectionModel.js';
 
 export interface RowLookup {
@@ -60,7 +62,8 @@ export class SlickCheckboxSelectColumn<T = any> {
 
   constructor(
     protected readonly pubSubService: BasePubSubService,
-    options?: CheckboxSelectorOption
+    options?: CheckboxSelectorOption,
+    protected readonly extensionUtility: ExtensionUtility | undefined = undefined
   ) {
     this._selectAll_UID = this.createUID();
     this._bindEventService = new BindingEventService();
@@ -79,6 +82,13 @@ export class SlickCheckboxSelectColumn<T = any> {
   /** Getter for the Grid Options pulled through the Grid Object */
   get gridOptions(): GridOption {
     return this._grid?.getOptions() ?? {};
+  }
+
+  translate(): void {
+    if (!this._addonOptions.hideInColumnTitleRow && !this._addonOptions.hideSelectAllCheckbox) {
+      this.renderSelectAllCheckbox(this._isSelectAllChecked, this._isPartialSelectAllChecked);
+    }
+    this._grid?.invalidate();
   }
 
   set selectedRowsLookup(selectedRows: RowLookup) {
@@ -202,11 +212,14 @@ export class SlickCheckboxSelectColumn<T = any> {
         const selectAllContainerElm = this.headerRowNode?.querySelector<HTMLSpanElement>('#filter-checkbox-selectall-container');
         if (selectAllContainerElm) {
           selectAllContainerElm.style.display = 'flex';
-          selectAllContainerElm.ariaChecked = String(this._isSelectAllChecked);
           const selectAllInputElm = selectAllContainerElm.querySelector<HTMLInputElement>('input[type="checkbox"]');
           if (selectAllInputElm) {
-            selectAllInputElm.ariaChecked = String(this._isSelectAllChecked);
-            selectAllInputElm.checked = this._isSelectAllChecked;
+            selectAllInputElm.ariaLabel = this.getSelectAllAriaLabel();
+            selectAllContainerElm.ariaChecked = this.setCheckboxState(
+              selectAllInputElm,
+              this._isSelectAllChecked,
+              this._isPartialSelectAllChecked
+            );
           }
         }
       } else {
@@ -247,14 +260,24 @@ export class SlickCheckboxSelectColumn<T = any> {
    * @param {Boolean} isPartialChecked - is the input checkbox checked?
    * @returns
    */
-  createCheckboxElement(inputId: string, isChecked = false, isPartialChecked = false): DocumentFragment | HTMLSpanElement {
+  createCheckboxElement(
+    inputId: string,
+    isChecked = false,
+    isPartialChecked = false,
+    ariaLabel?: string
+  ): DocumentFragment | HTMLSpanElement {
     const checkboxElm = createDocumentFragmentOrElement(this.gridOptions);
     const labelElm = createDomElement('label', { className: 'checkbox-selector-label selectall', htmlFor: inputId });
     const divElm = createDomElement('div', { className: 'icon-checkbox-container' });
     divElm.classList[isChecked ? 'add' : 'remove']('checked');
-    divElm.appendChild(
-      createDomElement('input', { id: inputId, type: 'checkbox', checked: isChecked, ariaChecked: String(isChecked), tabIndex: -1 })
-    );
+    const inputElm = createDomElement('input', {
+      id: inputId,
+      type: 'checkbox',
+      ariaLabel: ariaLabel ?? this.getSelectAllAriaLabel(),
+      tabIndex: -1,
+    });
+    this.setCheckboxState(inputElm, isChecked, isPartialChecked);
+    divElm.appendChild(inputElm);
     divElm.appendChild(createDomElement('div', { className: this.getCheckboxIcon(isChecked, isPartialChecked) }));
     labelElm.appendChild(divElm);
     checkboxElm.appendChild(labelElm);
@@ -364,7 +387,15 @@ export class SlickCheckboxSelectColumn<T = any> {
         const inputId = `header-filter-selector${this._selectAll_UID}`;
         const labelElm = createDomElement('label', { id: 'filter-checkbox-selectall-container', htmlFor: inputId });
         const divElm = createDomElement('div', { className: 'icon-checkbox-container', tabIndex: 0 });
-        divElm.appendChild(createDomElement('input', { id: inputId, type: 'checkbox', ariaChecked: 'false', tabIndex: -1 }));
+        divElm.appendChild(
+          createDomElement('input', {
+            id: inputId,
+            type: 'checkbox',
+            ariaChecked: 'false',
+            ariaLabel: this.getSelectAllAriaLabel(),
+            tabIndex: -1,
+          })
+        );
         divElm.appendChild(createDomElement('div', { className: `sgi ${UNCHECK_ICON}` }));
 
         labelElm.appendChild(divElm);
@@ -389,7 +420,8 @@ export class SlickCheckboxSelectColumn<T = any> {
   ): DocumentFragment | HTMLSpanElement | null {
     if (dataContext && this.checkSelectableOverride(row, dataContext, grid)) {
       const UID = this.createUID() + row;
-      return this.createCheckboxElement(`selector${UID}`, !!this._selectedRowsLookup[row]);
+      const ariaLabel = this.getAriaLabel(this._addonOptions.rowSelectAriaLabel, 'SELECT_ROW');
+      return this.createCheckboxElement(`selector${UID}`, !!this._selectedRowsLookup[row], false, ariaLabel);
     }
     return null;
   }
@@ -427,6 +459,25 @@ export class SlickCheckboxSelectColumn<T = any> {
     return `sgi ${iconClass}`;
   }
 
+  /** Sync the native and ARIA checked state, then return the `aria-checked` value. */
+  protected setCheckboxState(input: HTMLInputElement, isChecked: boolean, isPartialChecked: boolean): string {
+    input.checked = isChecked;
+    input.indeterminate = !isChecked && isPartialChecked;
+    return (input.ariaChecked = isChecked ? 'true' : isPartialChecked ? 'mixed' : 'false');
+  }
+
+  /** Accessible checkbox label from the option, translation service, or locales (in that order). */
+  protected getAriaLabel(label: string | undefined, key: 'SELECT_ROW' | 'SELECT_ALL_ROWS'): string {
+    return (label ??
+      this.extensionUtility?.translateWhenEnabledAndServiceExist(`${getTranslationPrefix(this.gridOptions)}${key}`, `TEXT_${key}`) ??
+      this.gridOptions.locales?.[`TEXT_${key}`] ??
+      Constants.locales[`TEXT_${key}`]) as string;
+  }
+
+  protected getSelectAllAriaLabel(): string {
+    return this.getAriaLabel(this._addonOptions.selectAllAriaLabel, 'SELECT_ALL_ROWS');
+  }
+
   protected handleDataViewSelectedIdsChanged(): void {
     const selectedIds = this._dataView.getAllSelectedFilteredIds();
     const filteredItems = this._dataView.getFilteredItems();
@@ -459,8 +510,7 @@ export class SlickCheckboxSelectColumn<T = any> {
         const actionFn = this._isSelectAllChecked ? 'add' : 'remove';
         selectAllContainerElm.classList[actionFn]('checked');
         if (selectAllElm) {
-          selectAllElm.ariaChecked = String(this._isSelectAllChecked);
-          selectAllElm.checked = this._isSelectAllChecked;
+          this.setCheckboxState(selectAllElm, this._isSelectAllChecked, this._isPartialSelectAllChecked);
         }
         if (selectAllIconElm) {
           selectAllIconElm.className = this.getCheckboxIcon(this._isSelectAllChecked, this._isPartialSelectAllChecked);
@@ -566,7 +616,7 @@ export class SlickCheckboxSelectColumn<T = any> {
 
   protected handleKeyDown(e: SlickEventData, args: OnKeyDownEventArgs): void {
     const column = this._grid.getColumnByIdx(args.cell);
-    if (e.key === ' ' && column && column.id === this._addonOptions.columnId) {
+    if ((e.key === ' ' || e.key === 'Enter') && column && column.id === this._addonOptions.columnId) {
       // if editing, try to commit
       if (!this._grid.getEditorLock().isActive() || this._grid.getEditorLock().commitCurrentEdit()) {
         this.toggleRowSelectionWithEvent(e, args.row);
@@ -635,8 +685,7 @@ export class SlickCheckboxSelectColumn<T = any> {
       if (!this._addonOptions.hideInFilterHeaderRow) {
         const selectAllElm = this.headerRowNode?.querySelector<HTMLInputElement>(`#header-filter-selector${this._selectAll_UID}`);
         if (selectAllElm) {
-          selectAllElm.ariaChecked = String(this._isSelectAllChecked);
-          selectAllElm.checked = this._isSelectAllChecked;
+          this.setCheckboxState(selectAllElm, this._isSelectAllChecked, this._isPartialSelectAllChecked);
         }
       }
     }

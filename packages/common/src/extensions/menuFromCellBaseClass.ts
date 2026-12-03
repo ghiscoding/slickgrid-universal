@@ -11,6 +11,7 @@ import type {
   MenuCommandItem,
   MenuCommandItemCallbackArgs,
   MenuFromCellCallbackArgs,
+  OnKeyDownEventArgs,
 } from '../interfaces/index.js';
 import type { MenuDivider } from '../interfaces/menuCommandItem.interface.js';
 import type { SharedService } from '../services/shared.service.js';
@@ -30,6 +31,31 @@ export class MenuFromCellBaseClass<M extends CellMenu | ContextMenu> extends Men
     protected readonly sharedService: SharedService
   ) {
     super(extensionUtility, pubSubService, sharedService);
+  }
+
+  /**
+   * Menu event for the Context Menu key, Shift+F10 (or Enter when allowed) on the active cell, `undefined` otherwise.
+   * It mimics a pointer event anchored at the bottom-left of the cell so keyboard-opened menus reuse the pointer path.
+   */
+  protected getKeyboardMenuEvent(event: SlickEventData, args: OnKeyDownEventArgs, allowEnter = false): SlickEventData | undefined {
+    const e = event.getNativeEvent<KeyboardEvent>();
+    const isMenuKey = e?.key === 'ContextMenu' || (e?.key === 'F10' && e.shiftKey) || (allowEnter && e?.key === 'Enter');
+    const cellNode = isMenuKey && !this.grid.getEditorLock()?.isActive?.() && this.grid.getCellNode(args.row, args.cell);
+    if (!cellNode) {
+      return undefined;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const { left, bottom } = cellNode.getBoundingClientRect();
+    const win = cellNode.ownerDocument.defaultView;
+    const noop = () => {};
+    return {
+      target: cellNode,
+      pageX: left + (win?.scrollX ?? 0),
+      pageY: bottom + (win?.scrollY ?? 0),
+      preventDefault: noop,
+      stopPropagation: noop,
+    } as unknown as SlickEventData;
   }
 
   createParentMenu(

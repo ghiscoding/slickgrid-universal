@@ -102,15 +102,18 @@ const gridStub = {
   getEditorLock: () => getEditorLockMock,
   getGridPosition: vi.fn(),
   getOptions: () => gridOptionsMock,
+  getSelectedRanges: vi.fn(),
   getUID: () => 'slickgrid12345',
   registerPlugin: vi.fn(),
   setColumns: vi.fn(),
   setOptions: vi.fn(),
+  setSelectedRanges: vi.fn(),
   setSortColumns: vi.fn(),
   sanitizeHtmlString: (str: string) => str,
   updateColumnHeader: vi.fn(),
   onClick: new SlickEvent(),
   onContextMenu: new SlickEvent(),
+  onKeyDown: new SlickEvent(),
   onScroll: new SlickEvent(),
   onSort: new SlickEvent(),
 } as unknown as SlickGrid;
@@ -301,6 +304,55 @@ describe('ContextMenu Plugin', () => {
       expect(contextMenuElm).toBeNull();
       expect(closeSpy).toHaveBeenCalled();
       expect(hideMenuSpy).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Context Menu', { key: 'ContextMenu' }],
+      ['Shift+F10', { key: 'F10', shiftKey: true }],
+    ])('should open Context Menu on %s, preserve selection, and pass it to visibility overrides', (_name, keyOptions) => {
+      const createParentMenuSpy = vi.spyOn(plugin, 'createParentMenu');
+      const selectedRanges = [{ fromRow: 0, fromCell: 0, toRow: 2, toCell: 3 }] as any;
+      vi.spyOn(gridStub, 'getSelectedRanges').mockReturnValue(selectedRanges);
+      vi.spyOn(gridStub, 'getCellNode').mockReturnValue(slickCellElm);
+      vi.spyOn(gridStub, 'getColumnByIdx').mockReturnValue(columnsMock[1]);
+      vi.spyOn(slickCellElm, 'getBoundingClientRect').mockReturnValue({
+        left: 60,
+        right: 160,
+        top: 30,
+        bottom: 55,
+        width: 100,
+        height: 25,
+        x: 60,
+        y: 30,
+        toJSON: () => {},
+      });
+      const visibilityOverride = vi.fn((args) => args.grid.getSelectedRanges() === selectedRanges);
+      plugin.dispose();
+      plugin.init({ commandItems: [{ command: 'selected', title: 'Selection available', itemVisibilityOverride: visibilityOverride }] });
+      const keyEvent = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...keyOptions });
+      Object.defineProperty(keyEvent, 'target', { writable: true, configurable: true, value: slickCellElm });
+
+      gridStub.onKeyDown.notify({ cell: 1, row: 1, grid: gridStub } as any, keyEvent, gridStub);
+
+      const menuEvent = createParentMenuSpy.mock.calls[0][0];
+      expect(menuEvent.pageX).toBe(60);
+      expect(menuEvent.pageY).toBe(55);
+      expect(visibilityOverride).toHaveBeenCalledWith(expect.objectContaining({ cell: 1, row: 1, dataContext: expect.any(Object) }));
+      expect(gridStub.setSelectedRanges).not.toHaveBeenCalled();
+      expect(keyEvent.defaultPrevented).toBe(true);
+      expect(document.body.querySelector('.slick-context-menu.slickgrid12345')).toBeTruthy();
+    });
+
+    it('should let Cell Menu handle keyboard activation on a column that defines a cell menu', () => {
+      const createParentMenuSpy = vi.spyOn(plugin, 'createParentMenu');
+      vi.spyOn(SharedService.prototype, 'gridOptions', 'get').mockReturnValue({ ...gridOptionsMock, enableCellMenu: true });
+      vi.spyOn(gridStub, 'getColumnByIdx').mockReturnValue({ ...columnsMock[1], cellMenu: {} });
+      const keyEvent = new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true });
+
+      gridStub.onKeyDown.notify({ cell: 1, row: 1, grid: gridStub } as any, keyEvent, gridStub);
+
+      expect(createParentMenuSpy).not.toHaveBeenCalled();
+      expect(keyEvent.defaultPrevented).toBe(false);
     });
 
     it('should enable Dark Mode and expect ".slick-dark-mode" CSS class to be found on parent element when opening Context Menu', () => {

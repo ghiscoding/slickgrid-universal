@@ -65,11 +65,13 @@ const gridStub = {
   getEditorLock: () => getEditorLockMock,
   getGridPosition: vi.fn(),
   getOptions: () => gridOptionsMock,
+  getSelectedRanges: vi.fn(),
   getUID: () => 'slickgrid12345',
   getVisibleColumns: vi.fn(),
   registerPlugin: vi.fn(),
   setColumns: vi.fn(),
   setOptions: vi.fn(),
+  setSelectedRanges: vi.fn(),
   setSortColumns: vi.fn(),
   sanitizeHtmlString: (str: string) => str,
   updateColumnHeader: vi.fn(),
@@ -290,6 +292,45 @@ describe('CellMenu Plugin', () => {
       gridStub.onKeyDown.notify({ cell: 3, row: 1, grid: gridStub } as any, keyEvent, gridStub);
 
       expect(createParentMenuSpy).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Context Menu', { key: 'ContextMenu' }],
+      ['Shift+F10', { key: 'F10', shiftKey: true }],
+    ])('should open Cell Menu on %s and preserve the current selection', (_name, keyOptions) => {
+      const createParentMenuSpy = vi.spyOn(plugin, 'createParentMenu');
+      const selectedRanges = [{ fromRow: 1, fromCell: 0, toRow: 2, toCell: 4 }] as any;
+      vi.spyOn(gridStub, 'getCellNode').mockReturnValue(slickCellElm);
+      vi.spyOn(gridStub, 'getSelectedRanges').mockReturnValue(selectedRanges);
+      vi.spyOn(slickCellElm, 'getBoundingClientRect').mockReturnValue({
+        left: 40,
+        right: 140,
+        top: 20,
+        bottom: 45,
+        width: 100,
+        height: 25,
+        x: 40,
+        y: 20,
+        toJSON: () => {},
+      });
+      const visibilityOverride = vi.fn((args) => args.grid.getSelectedRanges() === selectedRanges);
+      const command = columnsMock[3].cellMenu!.commandItems![0] as MenuCommandItem;
+      command.itemVisibilityOverride = visibilityOverride;
+      plugin.dispose();
+      plugin.init();
+      const keyEvent = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...keyOptions });
+      Object.defineProperty(keyEvent, 'target', { writable: true, configurable: true, value: slickCellElm });
+
+      gridStub.onKeyDown.notify({ cell: 3, row: 1, grid: gridStub } as any, keyEvent, gridStub);
+
+      const menuEvent = createParentMenuSpy.mock.calls[0][0];
+      expect(menuEvent.pageX).toBe(40);
+      expect(menuEvent.pageY).toBe(45);
+      expect(visibilityOverride).toHaveBeenCalledWith(expect.objectContaining({ cell: 3, row: 1, dataContext: expect.any(Object) }));
+      expect(gridStub.setSelectedRanges).not.toHaveBeenCalled();
+      expect(keyEvent.defaultPrevented).toBe(true);
+      expect(document.body.querySelector('.slick-cell-menu.slickgrid12345')).toBeTruthy();
+      delete command.itemVisibilityOverride;
     });
 
     it('should not open Cell Menu on Enter key when getCellNode returns nothing', () => {

@@ -144,26 +144,11 @@ export class SlickCellMenu extends MenuFromCellBaseClass<CellMenu> {
     }
   }
 
-  /** Open the Cell Menu from root grid cell context on Enter key, sub-menu Enter key presses are handled separately and ignored here. */
+  /** Open the Cell Menu from the active cell, using Enter or either standard context-menu keyboard shortcut. */
   protected handleCellKeyDown(event: SlickEventData, args: OnKeyDownEventArgs): void {
-    const keyboardEvent = event.getNativeEvent<KeyboardEvent>();
-    const columnDef = this.grid.getColumns()[args.cell];
-
-    // Open Cell Menu on Enter only when this column defines cellMenu and no editor is currently active.
-    if (keyboardEvent?.key === 'Enter' && columnDef?.cellMenu && !this.grid.getEditorLock()?.isActive?.()) {
-      const parentCell = this.grid.getCellNode(args.row, args.cell)?.closest<HTMLDivElement>('.slick-cell');
-      if (parentCell) {
-        this.handleCellClick(
-          {
-            ...keyboardEvent,
-            preventDefault: keyboardEvent.preventDefault.bind(keyboardEvent),
-            stopPropagation: keyboardEvent.stopPropagation.bind(keyboardEvent),
-            defaultPrevented: keyboardEvent.defaultPrevented,
-            target: parentCell,
-          } as unknown as SlickEventData,
-          args
-        );
-      }
+    const menuEvent = this.grid.getColumns()[args.cell]?.cellMenu && this.getKeyboardMenuEvent(event, args, true);
+    if (menuEvent) {
+      this.handleCellClick(menuEvent, args);
     }
   }
 }

@@ -106,6 +106,7 @@ describe('TreeData Service', () => {
     gridOptionsMock.enableFiltering = true;
     gridOptionsMock.enablePagination = false;
     gridOptionsMock.multiColumnSort = false;
+    delete gridOptionsMock.editable;
     gridOptionsMock.treeDataOptions = {
       columnId: 'file',
     };
@@ -777,6 +778,32 @@ describe('TreeData Service', () => {
       expect(invalidateSpy).toHaveBeenCalled();
       expect(preventDefaultSpy).toHaveBeenCalled();
       expect(stopImmediatePropagationSpy).toHaveBeenCalled();
+    });
+
+    it('should toggle a parent item on Enter key in read-only mode', () => {
+      gridOptionsMock.editable = false;
+      const updateItemSpy = vi.spyOn(dataViewStub, 'updateItem');
+      Object.defineProperty(keyDownEvent, 'key', { writable: true, configurable: true, value: 'Enter' });
+
+      service.init(gridStub);
+      gridStub.onKeyDown.notify({ row: 0, cell: 0, grid: gridStub }, keyDownEvent, gridStub);
+
+      expect(updateItemSpy).toHaveBeenCalledWith(123, { ...mockRowData, __collapsed: true });
+      expect(preventDefaultSpy).toHaveBeenCalled();
+      expect(stopImmediatePropagationSpy).toHaveBeenCalled();
+    });
+
+    it('should not toggle a parent item on Enter key in editable mode', () => {
+      gridOptionsMock.editable = true;
+      const updateItemSpy = vi.spyOn(dataViewStub, 'updateItem');
+      Object.defineProperty(keyDownEvent, 'key', { writable: true, configurable: true, value: 'Enter' });
+
+      service.init(gridStub);
+      gridStub.onKeyDown.notify({ row: 0, cell: 0, grid: gridStub }, keyDownEvent, gridStub);
+
+      expect(updateItemSpy).not.toHaveBeenCalled();
+      expect(preventDefaultSpy).not.toHaveBeenCalled();
+      expect(stopImmediatePropagationSpy).not.toHaveBeenCalled();
     });
 
     it('should toggle only when ArrowRight is used on a collapsed parent', () => {

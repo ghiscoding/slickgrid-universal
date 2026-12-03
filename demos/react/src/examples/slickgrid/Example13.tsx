@@ -206,6 +206,7 @@ const Example13: React.FC = () => {
       // you could debounce/throttle the input text filter if you have lots of data
       // filterTypingDebounce: 250,
       enableGrouping: true,
+      enableCellNavigation: true,
       groupItemMetadataOption: {
         toggleOnNodeTitle: true, // enable toggle of group by clicking on the toggle icon or its title (not just the toggle icon)
       },
