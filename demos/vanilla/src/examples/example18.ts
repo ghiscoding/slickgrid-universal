@@ -13,6 +13,7 @@ import {
 } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { ExampleGridOptions } from './example-grid-options.js';
+import { companyLogoFormatter } from './utilities.js';
 import './example18.scss';
 import '../material-styles.scss';
 
@@ -123,30 +124,14 @@ export default class Example18 {
     // the columns field property is type-safe, try to add a different string not representing one of DataItems properties
     this.columns = [
       {
-        id: 'currency',
-        name: 'Currency',
-        field: 'currency',
+        id: 'company',
+        name: 'Company',
+        field: 'company',
+        formatter: companyLogoFormatter,
         filterable: true,
         sortable: true,
-        minWidth: 65,
-        width: 65,
-        formatter: currencyFormatter,
-        filter: {
-          model: Filters.singleSelect,
-          collection: [
-            { label: '', value: '' },
-            { label: 'CAD', value: 'CAD' },
-            { label: 'USD', value: 'USD' },
-          ],
-        },
-        grouping: {
-          getter: 'currency',
-          formatter: (g) =>
-            `Currency: <span class="color-primary text-bold">${g.value}</span>  <span class="color-success-light">(${g.count} items)</span>`,
-          aggregators: [new Aggregators.Sum('amount')],
-          aggregateCollapsed: true,
-          collapsed: false,
-        },
+        minWidth: 80,
+        width: 130,
       },
       { id: 'symbol', name: 'Symbol', field: 'symbol', filterable: true, sortable: true, minWidth: 65, width: 65 },
       {
@@ -166,7 +151,6 @@ export default class Example18 {
           collapsed: false,
         },
       },
-      { id: 'company', name: 'Company', field: 'company', filterable: true, sortable: true, minWidth: 80, width: 130 },
       {
         id: 'trsnType',
         name: 'Type',
@@ -248,6 +232,32 @@ export default class Example18 {
         groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
       },
       {
+        id: 'currency',
+        name: 'Currency',
+        field: 'currency',
+        filterable: true,
+        sortable: true,
+        minWidth: 65,
+        width: 65,
+        formatter: currencyFormatter,
+        filter: {
+          model: Filters.singleSelect,
+          collection: [
+            { label: '', value: '' },
+            { label: 'CAD', value: 'CAD' },
+            { label: 'USD', value: 'USD' },
+          ],
+        },
+        grouping: {
+          getter: 'currency',
+          formatter: (g) =>
+            `Currency: <span class="color-primary text-bold">${g.value}</span>  <span class="color-success-light">(${g.count} items)</span>`,
+          aggregators: [new Aggregators.Sum('amount')],
+          aggregateCollapsed: true,
+          collapsed: false,
+        },
+      },
+      {
         id: 'historic',
         name: 'Price History',
         field: 'historic',
@@ -295,7 +305,7 @@ export default class Example18 {
       enableCellNavigation: true,
       enableFiltering: true,
       cellHighlightCssClass: 'changed',
-      rowHeight: 40,
+      rowHeight: 42,
     };
   }
 

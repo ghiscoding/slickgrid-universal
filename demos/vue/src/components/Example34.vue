@@ -15,6 +15,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { onBeforeMount, onMounted, onUnmounted, ref, type Ref } from 'vue';
+import { companyLogoFormatter } from './utilities.js';
 
 const NB_ITEMS = 200;
 const gridOptions = ref<GridOption>();
@@ -110,30 +111,14 @@ onUnmounted(() => {
 function defineGrid() {
   columns.value = [
     {
-      id: 'currency',
-      name: 'Currency',
-      field: 'currency',
+      id: 'company',
+      name: 'Company',
+      field: 'company',
+      formatter: companyLogoFormatter,
       filterable: true,
       sortable: true,
-      minWidth: 65,
-      width: 65,
-      formatter: currencyFormatter,
-      filter: {
-        model: Filters.singleSelect,
-        collection: [
-          { label: '', value: '' },
-          { label: 'CAD', value: 'CAD' },
-          { label: 'USD', value: 'USD' },
-        ],
-      },
-      grouping: {
-        getter: 'currency',
-        formatter: (g) =>
-          `Currency: <span style="color: var(--slick-primary-color); font-weight: bold;">${g.value}</span>  <span style="color: #659bff;">(${g.count} items)</span>`,
-        aggregators: [new Aggregators.Sum('amount')],
-        aggregateCollapsed: true,
-        collapsed: false,
-      },
+      minWidth: 80,
+      width: 130,
     },
     { id: 'symbol', name: 'Symbol', field: 'symbol', filterable: true, sortable: true, minWidth: 65, width: 65 },
     {
@@ -153,7 +138,6 @@ function defineGrid() {
         collapsed: false,
       },
     },
-    { id: 'company', name: 'Company', field: 'company', filterable: true, sortable: true, minWidth: 80, width: 130 },
     {
       id: 'trsnType',
       name: 'Type',
@@ -233,6 +217,32 @@ function defineGrid() {
       formatter: Formatters.dollar,
       params: { maxDecimal: 2 },
       groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
+    },
+    {
+      id: 'currency',
+      name: 'Currency',
+      field: 'currency',
+      filterable: true,
+      sortable: true,
+      minWidth: 65,
+      width: 65,
+      formatter: currencyFormatter,
+      filter: {
+        model: Filters.singleSelect,
+        collection: [
+          { label: '', value: '' },
+          { label: 'CAD', value: 'CAD' },
+          { label: 'USD', value: 'USD' },
+        ],
+      },
+      grouping: {
+        getter: 'currency',
+        formatter: (g) =>
+          `Currency: <span style="color: var(--slick-primary-color); font-weight: bold;">${g.value}</span>  <span style="color: #659bff;">(${g.count} items)</span>`,
+        aggregators: [new Aggregators.Sum('amount')],
+        aggregateCollapsed: true,
+        collapsed: false,
+      },
     },
     {
       id: 'historic',
