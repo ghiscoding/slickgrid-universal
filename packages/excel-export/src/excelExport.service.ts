@@ -2,6 +2,7 @@ import type {
   ExcelExportService as BaseExcelExportService,
   Column,
   ContainerService,
+  ExcelExportCellContext,
   ExcelExportCellProvider,
   ExcelExportOption,
   ExcelGroupValueParserArgs,
@@ -351,6 +352,8 @@ export class ExcelExportService implements ExternalResource, BaseExcelExportServ
       columns: columns.filter(isColumnExported),
       dataStartRow: this.getWorksheetReservedRowCount() + outputData.length + 1,
       hasGroupedItems: this._hasGroupedItems,
+      options: this._excelExportOptions,
+      getColumnName: (index: number) => this.getExcelColumnNameByIndex(index),
     };
     this._cellProviders.forEach((provider) => provider.onExcelExportStart?.(startContext));
 
@@ -689,6 +692,35 @@ export class ExcelExportService implements ExternalResource, BaseExcelExportServ
     const excelRow = excelRowNumber ?? row + (this._hasColumnTitlePreHeader ? 3 : 2);
     let excelCol = this._hasGroupedItems ? 1 : 0;
     const itemMetadata = this._dataView.getItemMetadata(row);
+    const worksheetRow = excelRow + this.getWorksheetReservedRowCount();
+    // Resolve providers after the row's spans are known, including spans to the right of a formula.
+    const spannedColumns =
+      (this._excelExportOptions?.exportFxAsFormula || columns.some((column) => column.excelExportOptions?.exportFxAsFormula)) &&
+      (gridOptions.enableCellRowSpan || itemMetadata?.columns)
+        ? new Set<string>()
+        : undefined;
+    const deferredCells: Array<() => void> | undefined = spannedColumns ? [] : undefined;
+    const readExportCell = (columnDef: Column, itemData: Date | number | string, cellStyleFormat: RegularCellExcelFormat) => {
+      const { excelFormatId, getDataValueParser } = cellStyleFormat;
+      const providedCell =
+        this._cellProviders.length &&
+        this.getProvidedCellValue(itemObj, columnDef, dataRowIdx, {
+          worksheetRow,
+          value: itemData,
+          spannedColumns,
+        });
+      if (providedCell) {
+        return { ...providedCell, metadata: { style: excelFormatId, ...providedCell.metadata } };
+      }
+      return getDataValueParser(itemData, {
+        columnDef,
+        excelFormatId,
+        stylesheet: this._stylesheet,
+        gridOptions,
+        dataRowIdx,
+        dataContext: itemObj,
+      }) as Date | number | string | ExcelColumnMetadata;
+    };
 
     if (this._hasGroupedItems) {
       rowOutputStrings.push('');
@@ -711,6 +743,7 @@ export class ExcelExportService implements ExternalResource, BaseExcelExportServ
           if (prs.start === row) {
             rowspan = prs.end - prs.start + 1;
           } else {
+            spannedColumns?.add(String(columnDef.id));
             // skip any rowspan child cell since it was already merged
             rowOutputStrings.push('');
             continue;
@@ -738,6 +771,10 @@ export class ExcelExportService implements ExternalResource, BaseExcelExportServ
             colspanStartExcelCol = excelCol;
           }
         }
+      }
+
+      if (spannedColumns && (rowspan > 1 || colspan > 1 || prevColspan === '*')) {
+        spannedColumns.add(String(columnDef.id));
       }
 
       // when using grid with rowspan without any colspan, we will merge some cells on single column
@@ -800,32 +837,31 @@ export class ExcelExportService implements ExternalResource, BaseExcelExportServ
           }
         }
 
-        const { excelFormatId, getDataValueParser } = cellStyleFormat;
-        const providedCell = this.getProvidedCellValue(itemObj, columnDef, dataRowIdx);
-        if (providedCell) {
-          rowOutputStrings.push({ ...providedCell, metadata: { style: excelFormatId, ...providedCell.metadata } });
+        if (deferredCells) {
+          const index = rowOutputStrings.length;
+          rowOutputStrings.push('');
+          deferredCells.push(() => {
+            rowOutputStrings[index] = readExportCell(columnDef, itemData, cellStyleFormat);
+          });
         } else {
-          const parsedItemData = getDataValueParser(itemData, {
-            columnDef,
-            excelFormatId,
-            stylesheet: this._stylesheet,
-            gridOptions,
-            dataRowIdx,
-            dataContext: itemObj,
-          }) as Date | number | string | ExcelColumnMetadata;
-
-          rowOutputStrings.push(parsedItemData);
+          rowOutputStrings.push(readExportCell(columnDef, itemData, cellStyleFormat));
         }
       }
     }
 
+    deferredCells?.forEach((readCell) => readCell());
     return rowOutputStrings as string[];
   }
 
   /** Return the first cell value supplied by a registered ExcelExportCellProvider, if any. */
-  protected getProvidedCellValue(itemObj: any, columnDef: Column, dataRowIdx: number): ExcelColumnMetadata | undefined {
+  protected getProvidedCellValue(
+    itemObj: any,
+    columnDef: Column,
+    dataRowIdx: number,
+    context: ExcelExportCellContext
+  ): ExcelColumnMetadata | undefined {
     for (const provider of this._cellProviders) {
-      const cell = provider.getExcelExportCellValue!(itemObj, columnDef, dataRowIdx);
+      const cell = provider.getExcelExportCellValue!(itemObj, columnDef, dataRowIdx, context);
       if (cell) {
         return cell;
       }

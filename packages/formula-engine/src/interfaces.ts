@@ -28,6 +28,15 @@ export interface FormulaLiteralTextValue {
   value: string;
 }
 
+export type FormulaTokenType = 'number' | 'string' | 'identifier' | 'operator' | 'paren' | 'bracket' | 'comma' | 'eof';
+
+export interface FormulaToken {
+  type: FormulaTokenType;
+  value: string;
+  start: number;
+  end: number;
+}
+
 export interface FormulaParserOptions {
   additionalFunctions?: ReadonlyMap<string, FormulaCallback>;
   customFunctions?: ReadonlyMap<string, FormulaCallback>;

@@ -9,7 +9,7 @@ import {
   unwrapFormulaReference,
 } from './formula-functions.js';
 import { readFormulaString } from './formula-syntax.js';
-import type { FormulaCallback, FormulaParserOptions } from './interfaces.js';
+import type { FormulaCallback, FormulaParserOptions, FormulaToken, FormulaTokenType } from './interfaces.js';
 
 const FORMULA_NUMBER_TOKEN_REGEX = /(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/iy;
 const FORMULA_IDENTIFIER_TOKEN_REGEX = /[A-Za-z_][A-Za-z0-9_]*/y;
@@ -17,32 +17,14 @@ const EMPTY_FORMULA_REFERENCES = new Map<string, unknown>();
 
 export type { FormulaParserOptions } from './interfaces.js';
 
-/** Evaluate an expression after its references have been mapped to identifiers. */
-export function evaluateFormulaWithParser(
-  expression: string,
-  formulaFunctions: ReadonlyMap<string, FormulaCallback>,
-  {
-    additionalFunctions,
-    customFunctions,
-    syntaxOnly = false,
-    references = EMPTY_FORMULA_REFERENCES,
-    resolveReference,
-    preserveLiteral = false,
-  }: FormulaParserOptions = {}
-): unknown {
-  type TokenType = 'number' | 'string' | 'identifier' | 'operator' | 'paren' | 'bracket' | 'comma' | 'eof';
-  interface Token {
-    type: TokenType;
-    value: string;
-  }
-
-  const tokens: Token[] = [];
-  const src = expression;
+/** Tokenize an expression with normalized comparison operators. */
+export function tokenizeFormula(src: string): FormulaToken[] | undefined {
+  const tokens: FormulaToken[] = [];
   let i = 0;
-
-  const pushToken = (type: TokenType, value: string) => tokens.push({ type, value });
+  const pushToken = (type: FormulaTokenType, value: string, start: number, end: number) => tokens.push({ type, value, start, end });
 
   while (i < src.length) {
+    const start = i;
     const ch = src[i];
 
     if (/\s/.test(ch)) {
@@ -53,10 +35,10 @@ export function evaluateFormulaWithParser(
     if (ch === '"' || ch === "'") {
       const parsed = readFormulaString(src, i);
       if (!parsed) {
-        return FORMULA_ERROR.PARSE;
+        return undefined;
       }
       i = parsed.end;
-      pushToken('string', parsed.value);
+      pushToken('string', parsed.value, start, i);
       continue;
     }
 
@@ -65,49 +47,74 @@ export function evaluateFormulaWithParser(
       wordRegex.lastIndex = i;
       const word = wordRegex.exec(src)?.[0];
       if (!word) {
-        return FORMULA_ERROR.PARSE;
+        return undefined;
       }
       i += word.length;
-      pushToken(wordRegex === FORMULA_NUMBER_TOKEN_REGEX ? 'number' : 'identifier', word);
+      pushToken(wordRegex === FORMULA_NUMBER_TOKEN_REGEX ? 'number' : 'identifier', word, start, i);
       continue;
     }
 
     const twoCharOp = src.slice(i, i + 2);
     if (['==', '!=', '<=', '>='].includes(twoCharOp)) {
-      pushToken('operator', twoCharOp);
       i += 2;
+      pushToken('operator', twoCharOp, start, i);
       continue;
     }
 
     if (['+', '-', '*', '/', '<', '>', '^', '&', '%'].includes(ch)) {
-      pushToken('operator', ch);
       i++;
+      pushToken('operator', ch, start, i);
       continue;
     }
 
     if (ch === '(' || ch === ')') {
-      pushToken('paren', ch);
       i++;
+      pushToken('paren', ch, start, i);
       continue;
     }
 
     if (ch === '[' || ch === ']') {
-      pushToken('bracket', ch);
       i++;
+      pushToken('bracket', ch, start, i);
       continue;
     }
 
     if (ch === ',') {
-      pushToken('comma', ch);
       i++;
+      pushToken('comma', ch, start, i);
       continue;
     }
 
-    return FORMULA_ERROR.PARSE;
+    return undefined;
   }
 
-  pushToken('eof', '');
+  pushToken('eof', '', i, i);
+  return tokens;
+}
 
+/** Evaluate an expression after its references have been mapped to identifiers. */
+export function evaluateFormulaWithParser(
+  expression: string,
+  formulaFunctions: ReadonlyMap<string, FormulaCallback>,
+  options?: FormulaParserOptions
+): unknown {
+  const tokens = tokenizeFormula(expression);
+  return tokens ? evaluateFormulaTokens(tokens, formulaFunctions, options) : FORMULA_ERROR.PARSE;
+}
+
+/** Evaluate the tokens returned by tokenizeFormula without scanning the expression again. */
+export function evaluateFormulaTokens(
+  tokens: readonly FormulaToken[],
+  formulaFunctions: ReadonlyMap<string, FormulaCallback>,
+  {
+    additionalFunctions,
+    customFunctions,
+    syntaxOnly = false,
+    references = EMPTY_FORMULA_REFERENCES,
+    resolveReference,
+    preserveLiteral = false,
+  }: FormulaParserOptions = {}
+): unknown {
   let cursor = 0;
   let allowCountErrorReferences = false;
   const peek = () => tokens[cursor];

@@ -228,8 +228,12 @@ export default class Example49 {
     this.gridBundle?.dataView?.setGrouping([]);
   }
 
-  exportToExcel() {
-    this.excelExportService.exportToExcel({ filename: 'calculated-columns-example', format: 'xlsx' });
+  exportToExcel(exportFxAsFormula = false) {
+    this.excelExportService.exportToExcel({
+      filename: exportFxAsFormula ? 'calculated-columns-formulas' : 'calculated-columns-example',
+      format: 'xlsx',
+      exportFxAsFormula,
+    });
   }
 
   saveGridState() {

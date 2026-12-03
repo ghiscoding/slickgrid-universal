@@ -21,6 +21,13 @@
       <button class="btn btn-outline-secondary btn-sm" data-test="export-calculated-columns-excel-btn" click.trigger="exportToExcel()">
         Export to Excel
       </button>
+      <button
+        class="btn btn-outline-secondary btn-sm"
+        data-test="export-calculated-columns-formulas-btn"
+        click.trigger="exportToExcel(true)"
+      >
+        Export to Excel with Formulas
+      </button>
       <button class="btn btn-outline-secondary btn-sm" data-test="rebind-columns-btn" click.trigger="rebindColumns()">
         Rebind Columns
       </button>

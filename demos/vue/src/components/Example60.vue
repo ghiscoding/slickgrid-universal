@@ -253,8 +253,12 @@ onUnmounted(() => {
   document.querySelector('.panel-wm-content')?.classList.remove('dark-mode');
   document.querySelector<HTMLElement>('#demo-container')?.removeAttribute('data-bs-theme');
 });
-function exportToExcel() {
-  excelExportService.exportToExcel({ filename: 'calculated-columns-example', format: 'xlsx' });
+function exportToExcel(exportFxAsFormula = false) {
+  excelExportService.exportToExcel({
+    filename: exportFxAsFormula ? 'calculated-columns-formulas' : 'calculated-columns-example',
+    format: 'xlsx',
+    exportFxAsFormula,
+  });
 }
 </script>
 
@@ -277,8 +281,11 @@ function exportToExcel() {
           Group by Category
         </button>
         <button class="btn btn-outline-secondary btn-sm" data-test="clear-grouping-btn" @click="clearGrouping">Clear Grouping</button>
-        <button class="btn btn-outline-secondary btn-sm" data-test="export-calculated-columns-excel-btn" @click="exportToExcel">
+        <button class="btn btn-outline-secondary btn-sm" data-test="export-calculated-columns-excel-btn" @click="exportToExcel()">
           Export to Excel
+        </button>
+        <button class="btn btn-outline-secondary btn-sm" data-test="export-calculated-columns-formulas-btn" @click="exportToExcel(true)">
+          Export to Excel with Formulas
         </button>
         <button class="btn btn-outline-secondary btn-sm" data-test="rebind-columns-btn" @click="rebindColumns">Rebind Columns</button>
         <button class="btn btn-outline-secondary btn-sm" data-test="save-calculated-columns-grid-state-btn" @click="saveGridState">

@@ -10,6 +10,7 @@ import {
   type Aggregator,
   type Column,
   type ContainerService,
+  type ExcelExportStartContext,
   type GridMenuItem,
   type GridOption,
   type MenuCommandItem,
@@ -102,6 +103,39 @@ afterEach(() => {
 });
 
 describe('CalculatedColumnsPlugin', () => {
+  it('opts in to worksheet formulas, using the exported column order and grouping offset', () => {
+    const { plugin, grid, start } = setup();
+    start();
+    const [cost, profit, margin] = grid.getColumns();
+    const context = {
+      columns: [margin, cost, profit],
+      dataStartRow: 4,
+      hasGroupedItems: true,
+      getColumnName: (index: number) => ' ABCD'[index],
+    } as ExcelExportStartContext;
+    const cell = { worksheetRow: 6, value: 50 };
+    plugin.onExcelExportStart(context);
+    expect(plugin.getExcelExportCellValue({}, profit, 1, cell)).toBeUndefined();
+
+    plugin.onExcelExportStart({ ...context, options: { exportFxAsFormula: true } });
+    expect(plugin.getExcelExportCellValue({}, profit, 1, cell)).toEqual({ value: 'C6 * 2', metadata: { type: 'formula' } });
+    expect(plugin.getExcelExportCellValue({}, margin, 2, { ...cell, worksheetRow: 7 })?.value).toBe('D7 / 100');
+    expect(plugin.getExcelExportCellValue({}, profit, 1, { ...cell, spannedColumns: new Set([String(cost.id)]) })).toBeUndefined();
+    expect(plugin.getExcelExportCellValue({}, profit, 1, { ...cell, spannedColumns: new Set([String(margin.id)]) })?.value).toBe('C6 * 2');
+    expect(plugin.getExcelExportCellValue({}, profit, 1, { ...cell, value: '#REF!' })).toBeUndefined();
+    expect(plugin.getExcelExportCellValue({}, profit, 1)).toBeUndefined();
+    plugin.onExcelExportEnd();
+    expect(plugin.getExcelExportCellValue({}, profit, 1, cell)).toBeUndefined();
+    profit.excelExportOptions = { exportFxAsFormula: true };
+    margin.excelExportOptions = { exportFxAsFormula: false };
+    plugin.onExcelExportStart(context);
+    expect(plugin.getExcelExportCellValue({}, profit, 1, cell)?.value).toBe('C6 * 2');
+    expect(plugin.getExcelExportCellValue({}, margin, 1, cell)).toBeUndefined();
+    plugin.onExcelExportStart({ ...context, options: { exportFxAsFormula: true } });
+    expect(plugin.getExcelExportCellValue({}, margin, 1, cell)).toBeUndefined();
+    plugin.dispose();
+  });
+
   it('translates calculated-column dialog labels and syntax errors with English fallbacks', () => {
     const { plugin, grid, run } = setup();
     const translations: Record<string, string> = {

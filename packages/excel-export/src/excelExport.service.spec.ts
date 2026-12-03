@@ -2189,8 +2189,11 @@ describe('ExcelExportService', () => {
       const grid: any = {
         getData: vi.fn().mockReturnValue(dv),
         getOptions: vi.fn().mockReturnValue({ enableCellRowSpan: true } as any),
-        getColumns: vi.fn().mockReturnValue([{ id: 'id', field: 'id', width: 50 }]),
-        getParentRowSpanByCell: vi.fn().mockReturnValue({ start: 0, end: 1 }),
+        getColumns: vi.fn().mockReturnValue([
+          { id: 'total', field: 'total', width: 50 },
+          { id: 'id', field: 'id', width: 50 },
+        ]),
+        getParentRowSpanByCell: vi.fn((_row, col) => (col === 1 ? { start: 0, end: 1 } : null)),
       };
       svc.init(grid, container);
       const wb = new Workbook();
@@ -2198,9 +2201,19 @@ describe('ExcelExportService', () => {
       (svc as any)._sheet = wb.createWorksheet({ name: 'Sheet1' });
       (svc as any)._stylesheet = wb.getStyleSheet();
       (svc as any)._stylesheetFormats = { boldFormat: (svc as any)._stylesheet.createFormat({ font: { bold: true } }) };
-      (svc as any)._excelExportOptions = {};
-      const out = (svc as any).readRegularRowData(grid.getColumns(), 1, { id: '' }, 1);
-      expect(out[0]).toBe('');
+      (svc as any)._excelExportOptions = { exportFxAsFormula: true };
+      const formula = { value: '1+2', metadata: { type: 'formula' } };
+      const getExcelExportCellValue = vi.fn().mockReturnValue(formula);
+      (svc as any)._cellProviders = [{ getExcelExportCellValue }];
+      const item = { id: '', total: 3 };
+      const out = (svc as any).readRegularRowData(grid.getColumns(), 1, item, 1);
+      expect(out[0]).toMatchObject(formula);
+      expect(out[1]).toBe('');
+      expect(getExcelExportCellValue).toHaveBeenCalledWith(item, grid.getColumns()[0], 1, {
+        worksheetRow: 3,
+        value: 3,
+        spannedColumns: new Set(['id']),
+      });
     });
 
     it('readRegularRowData performs partial colspan merge', () => {
@@ -2218,6 +2231,7 @@ describe('ExcelExportService', () => {
         getData: vi.fn().mockReturnValue(dv),
         getOptions: vi.fn().mockReturnValue({} as any),
         getColumns: vi.fn().mockReturnValue([
+          { id: 'total', field: 'total', width: 50 },
           { id: 'id', field: 'id', width: 50 },
           { id: 'name', field: 'name', width: 50 },
         ]),
@@ -2229,11 +2243,19 @@ describe('ExcelExportService', () => {
       (svc as any)._sheet = wb.createWorksheet({ name: 'Sheet1' });
       (svc as any)._stylesheet = wb.getStyleSheet();
       (svc as any)._stylesheetFormats = { boldFormat: (svc as any)._stylesheet.createFormat({ font: { bold: true } }) };
-      (svc as any)._excelExportOptions = {};
+      (svc as any)._excelExportOptions = { exportFxAsFormula: true };
+      const getExcelExportCellValue = vi.fn();
+      (svc as any)._cellProviders = [{ getExcelExportCellValue }];
       const mergeSpy = vi.spyOn((svc as any)._sheet, 'mergeCells');
-      const out = (svc as any).readRegularRowData(grid.getColumns(), 0, { id: 1, name: 'X' }, 0);
+      const item = { total: 5, id: 1, name: 'X' };
+      const out = (svc as any).readRegularRowData(grid.getColumns(), 0, item, 0);
       expect(mergeSpy).toHaveBeenCalled();
       expect(out).toContain('');
+      expect(getExcelExportCellValue).toHaveBeenCalledWith(item, grid.getColumns()[0], 0, {
+        worksheetRow: 2,
+        value: 5,
+        spannedColumns: new Set(['id', 'name']),
+      });
     });
 
     it('readRegularRowData performs full-row * colspan merge', () => {
@@ -2803,7 +2825,11 @@ describe('ExcelExportService', () => {
       const nextOutput = (service as any).readRegularRowData(localColumns, 1, { id: 'id_2', total: 5 }, 1, metadataCache);
 
       expect(output[0]).toEqual({ value: 'B2*C2', metadata: { type: 'formula', style: expect.any(Number) } });
-      expect(getExcelExportCellValue).toHaveBeenCalledWith({ id: 'id_1', total: 0 }, localColumns[0], 0);
+      expect(getExcelExportCellValue).toHaveBeenCalledWith({ id: 'id_1', total: 0 }, localColumns[0], 0, {
+        worksheetRow: 2,
+        value: 0,
+        spannedColumns: undefined,
+      });
       expect(nextOutput[0]).not.toEqual(expect.objectContaining({ value: 'B2*C2' }));
     });
 
@@ -2838,8 +2864,15 @@ describe('ExcelExportService', () => {
         columns: [columns[0]],
         dataStartRow: 3,
         hasGroupedItems: false,
+        options: expect.objectContaining({ useStreamingExport: false }),
+        getColumnName: expect.any(Function),
       });
-      expect(provider.getExcelExportCellValue).toHaveBeenCalledWith({ id: 0, value: 1 }, columns[0], 0);
+      expect(provider.onExcelExportStart.mock.calls[0][0].getColumnName(28)).toBe('AB');
+      expect(provider.getExcelExportCellValue).toHaveBeenCalledWith({ id: 0, value: 1 }, columns[0], 0, {
+        worksheetRow: 3,
+        value: 1,
+        spannedColumns: undefined,
+      });
       expect(provider.onExcelExportEnd).toHaveBeenCalledWith({ workbook: svc._workbook, sheet: svc._sheet });
       expect(svc._workbook.worksheets.map((sheet: any) => sheet.name)).toEqual(['Sheet1', 'Helper']);
 

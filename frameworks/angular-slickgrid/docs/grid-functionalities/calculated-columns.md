@@ -95,4 +95,38 @@ Calculated values support client-side sorting, filtering, grouping, clipboard co
 
 Grid State saves calculated definitions under `presets.extensions` and restores them through the registered plugin. Keep column IDs stable. Remote sorting and filtering are not calculated client-side; the backend must implement the same expression.
 
+Excel export writes calculated values by default. To export supported calculations as Excel formulas, enable `exportFxAsFormula` in your grid options:
+
+```ts
+const gridOptions = {
+  excelExportOptions: { exportFxAsFormula: true },
+};
+```
+
+Set the option on a column to control it independently. A column setting takes precedence over the grid and per-export settings:
+
+```ts
+const columns = [
+  {
+    id: 'total',
+    field: 'total',
+    name: 'Total',
+    calculatedExpression: '[quantity] * [unitPrice]',
+    excelExportOptions: { exportFxAsFormula: true },
+  },
+];
+```
+
+Set it to `false` on a column to export that column as values.
+
+You can also set the option for a single export. This overrides the grid setting:
+
+```ts
+// Export formulas for this file
+await excelExportService.exportToExcel({ exportFxAsFormula: true });
+
+// Export calculated values for this file
+await excelExportService.exportToExcel({ exportFxAsFormula: false });
+``` Custom functions, omitted dependencies, and other unsupported expressions export as calculated values.
+
 See [Angular Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example60.component.ts) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.

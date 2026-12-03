@@ -95,4 +95,38 @@ Calculated values participate in local sorting, filtering, grouping, clipboard c
 
 `valueGetter` is a client-side hook. Remote backend sorting and filtering require equivalent server-side expressions.
 
+Excel export writes calculated values by default. To export supported calculations as Excel formulas, enable `exportFxAsFormula` in your grid options:
+
+```ts
+const gridOptions = {
+  excelExportOptions: { exportFxAsFormula: true },
+};
+```
+
+Set the option on a column to control it independently. A column setting takes precedence over the grid and per-export settings:
+
+```ts
+const columns = [
+  {
+    id: 'total',
+    field: 'total',
+    name: 'Total',
+    calculatedExpression: '[quantity] * [unitPrice]',
+    excelExportOptions: { exportFxAsFormula: true },
+  },
+];
+```
+
+Set it to `false` on a column to export that column as values.
+
+You can also set the option for a single export. This overrides the grid setting:
+
+```ts
+// Export formulas for this file
+await excelExportService.exportToExcel({ exportFxAsFormula: true });
+
+// Export calculated values for this file
+await excelExportService.exportToExcel({ exportFxAsFormula: false });
+``` Custom functions, omitted dependencies, and other unsupported expressions export as calculated values.
+
 See [Aurelia Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/aurelia/src/examples/slickgrid/example60.ts) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.

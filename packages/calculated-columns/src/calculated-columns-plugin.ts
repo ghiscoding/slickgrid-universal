@@ -5,6 +5,9 @@ import {
   type Aggregator,
   type Column,
   type ContainerService,
+  type ExcelExportCellContext,
+  type ExcelExportCellProvider,
+  type ExcelExportStartContext,
   type ExtensionService,
   type ExternalResource,
   type Formatter,
@@ -24,6 +27,7 @@ import {
   skipFormulaString,
 } from '@slickgrid-universal/formula-engine';
 import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
+import { createCalculatedColumnExcelFormulas } from './calculated-column-excel.js';
 import { scanCalculatedColumnReferences } from './calculated-column-reference.js';
 import { createCalculatedColumnValueExtractor } from './calculated-columns.js';
 import type {
@@ -96,7 +100,7 @@ function isExpressionSyntaxValid(expression: string): boolean {
   return !isFormulaErrorCode(evaluateFormulaWithParser(normalizedExpression, formulaFunctions, { syntaxOnly: true }));
 }
 
-export class CalculatedColumnsPlugin implements ExternalResource {
+export class CalculatedColumnsPlugin implements ExternalResource, ExcelExportCellProvider {
   readonly pluginName = 'CalculatedColumnsPlugin';
   protected _options: CalculatedColumnsPluginOptions;
   protected _grid?: SlickGrid;
@@ -132,9 +136,40 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   protected _insertAfterColumnId?: string | number;
   protected _nextColumnId = 1;
   protected _pendingGroupRefresh?: () => void;
+  protected _excelFormulas?: ReturnType<typeof createCalculatedColumnExcelFormulas>;
 
   constructor(options: CalculatedColumnsPluginOptions = {}) {
     this._options = options;
+  }
+
+  onExcelExportStart({ columns, getColumnName, hasGroupedItems, options }: ExcelExportStartContext): void {
+    this._excelFormulas =
+      getColumnName && (options?.exportFxAsFormula || columns.some((column) => column.excelExportOptions?.exportFxAsFormula))
+        ? createCalculatedColumnExcelFormulas(
+            columns,
+            getColumnName,
+            hasGroupedItems,
+            this.getFormulaValueProvider(),
+            !!options?.exportFxAsFormula
+          )
+        : undefined;
+  }
+
+  getExcelExportCellValue(
+    _item: unknown,
+    columnDef: Column,
+    _dataRowIdx: number,
+    context?: ExcelExportCellContext
+  ): { value: string; metadata: { type: 'formula' } } | undefined {
+    if (!context || isFormulaErrorCode(context.value)) {
+      return undefined;
+    }
+    const formula = this._excelFormulas?.get(String(columnDef.id))?.(context.worksheetRow, context.spannedColumns);
+    return formula && formula.length <= 8192 ? { value: formula, metadata: { type: 'formula' } } : undefined;
+  }
+
+  onExcelExportEnd(): void {
+    this._excelFormulas = undefined;
   }
 
   /** Restore serializable calculated-column definitions before presets apply their column order and visibility. */
@@ -360,6 +395,7 @@ export class CalculatedColumnsPlugin implements ExternalResource {
   }
 
   dispose(): void {
+    this._excelFormulas = undefined;
     this._pendingGroupRefresh = undefined;
     this._calculatedColumns.clear();
     this._runtimeCalculatedColumns.clear();

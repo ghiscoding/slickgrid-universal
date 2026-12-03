@@ -190,6 +190,21 @@ describe('Example 49 - Calculated Columns', () => {
       });
     });
 
+    it('exports supported calculations as Excel formulas and keeps the custom tax result as a value', () => {
+      const downloadsFolder = Cypress.config('downloadsFolder');
+      cy.task('clearXlsxDownloads', { downloadsFolder });
+      cy.get('[data-test="export-calculated-columns-formulas-btn"]').click();
+
+      cy.task('readLatestXlsxExport', { downloadsFolder, timeoutMs: 15000, maxDataRows: 2 }).then((xlsx: any) => {
+        expect(xlsx.fileName).to.match(/calculated-columns-formulas\.xlsx$/i);
+        expect(xlsx.formulaRows[0][5]).to.equal('D2 * E2');
+        expect(xlsx.formulaRows[1][5]).to.equal('D3 * E3');
+        expect(Number(xlsx.dataRows[0][6])).to.be.closeTo(31.959, 0.01);
+        expect(xlsx.formulaRows[0][7]).to.equal('F2 + G2');
+        expect(xlsx.formulaRows[0][8]).to.equal('IF(H2 > 200, "Over Budget", "Within Budget")');
+      });
+    });
+
     it('bolds Total Amount and highlights values over $200', () => {
       cell(0, 7)
         .find('.calculated-columns-total-value')

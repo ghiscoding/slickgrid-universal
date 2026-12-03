@@ -153,6 +153,42 @@ Calculated headers show an Fx icon by default. `calculatedHeaderIcon` hides it, 
 
 Calculated values participate in client-side sorting, filtering, and grouping. The plugin also supplies a value getter to clipboard and text, Excel, and PDF export, so exports read computed values rather than expecting a field in the source row. Excel cells remain numeric; use the column's `excelExportOptions.style.format` when the workbook needs a currency or percentage number format.
 
+Excel export writes calculated values by default. To export supported calculations as Excel formulas, enable `exportFxAsFormula` in your grid options:
+
+```ts
+const gridOptions = {
+  excelExportOptions: { exportFxAsFormula: true },
+};
+```
+
+Set the option on a column to control it independently. A column setting takes precedence over the grid and per-export settings:
+
+```ts
+const columns = [
+  {
+    id: 'total',
+    field: 'total',
+    name: 'Total',
+    calculatedExpression: '[quantity] * [unitPrice]',
+    excelExportOptions: { exportFxAsFormula: true },
+  },
+];
+```
+
+Set it to `false` on a column to export that column as values.
+
+You can also set the option for a single export. This overrides the grid setting:
+
+```ts
+// Export formulas for this file
+await excelExportService.exportToExcel({ exportFxAsFormula: true });
+
+// Export calculated values for this file
+await excelExportService.exportToExcel({ exportFxAsFormula: false });
+```
+
+Each exported data row gets its own formula. For example, `[quantity] * [unitPrice]` can become `=D2*E2`, depending on the worksheet layout. Excel recalculates these cells when their inputs change. Supported functions are `ABS`, `AND`, `AVERAGE`, `CONCATENATE`, `IF`, `MAX`, `MIN`, `MOD`, `NOT`, `OR`, `ROUND`, `SQRT`, and `SUM`. Expressions that call custom or unsupported functions, reference omitted columns, or cannot be represented in the worksheet export as values. If a formula references another calculated column exported as values, those cells are fixed inputs in Excel.
+
 Grid State captures the calculated definitions and restores them through the registered plugin. Keep source IDs stable so saved expressions continue to resolve.
 
 For remote data, the plugin does not add calculated fields to server requests. If the backend performs sorting or filtering, implement the equivalent expression there or provide the calculated data from the backend.
@@ -168,7 +204,7 @@ Calculated Columns follows the same core workflow as AG Grid: users create a rea
 | Dialog types and pickers | The dialog offers number, currency, percentage, and text types, with Columns, Functions, and Operators pickers. | Keep the built-in set for now. Defer configurable type and picker lists until consumers need custom types or a reduced picker UI. AG Grid exposes `dataTypes` and `expressionPickers` in its [dialog options](https://www.ag-grid.com/javascript-data-grid/calculated-columns-dialog/). |
 | Validation and events | Invalid syntax is rejected; unresolved references remain editable; `isColumnReferenceable` restricts column references. The plugin also provides a targeted, cancellable callback before removing a referenced calculated column. | Defer general validation callbacks and a broad event stream until there are concrete application use cases. See AG Grid's [validation](https://www.ag-grid.com/javascript-data-grid/calculated-columns-validation/) and [API/event](https://www.ag-grid.com/javascript-data-grid/calculated-columns-api/) options. |
 | Read-only controls | Calculated cells are always read-only. Users can edit or remove definitions through the Header Menu. | Defer a per-column UI lock; add one when consumers need protected formulas. AG Grid exposes `calculatedColumnReadOnly` in its [column options](https://www.ag-grid.com/javascript-data-grid/column-properties/). |
-| Evaluation and export | Expressions evaluate same-row values. Sorting, filtering, row grouping, clipboard, and text, Excel, and PDF exports consume computed values. Excel receives values with the column's configured number format. | Keep value-based export because custom FormulaService functions may have no Excel equivalent. Broader Tree Data and formula-to-Excel integration are deferred. See AG Grid's [formula export](https://www.ag-grid.com/javascript-data-grid/excel-export-formulas/) for comparison. |
+| Evaluation and export | Expressions evaluate same-row values. Sorting, filtering, row grouping, clipboard, and text, Excel, and PDF exports consume computed values by default. | Excel export can opt in to native formulas for supported expressions and retains the column's configured number format. See AG Grid's [formula export](https://www.ag-grid.com/javascript-data-grid/excel-export-formulas/) for comparison. |
 
 This table records intentional differences, not a promise of feature-for-feature compatibility. Revisit deferred items when a concrete SlickGrid use case warrants the additional API and behavior.
 

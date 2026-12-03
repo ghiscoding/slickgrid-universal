@@ -256,8 +256,12 @@ function Example60() {
     },
     []
   );
-  function exportToExcel() {
-    excelExportService.exportToExcel({ filename: 'calculated-columns-example', format: 'xlsx' });
+  function exportToExcel(exportFxAsFormula = false) {
+    excelExportService.exportToExcel({
+      filename: exportFxAsFormula ? 'calculated-columns-formulas' : 'calculated-columns-example',
+      format: 'xlsx',
+      exportFxAsFormula,
+    });
   }
 
   return (
@@ -281,8 +285,19 @@ function Example60() {
           <button className="btn btn-outline-secondary btn-sm" data-test="clear-grouping-btn" onClick={clearGrouping}>
             Clear Grouping
           </button>
-          <button className="btn btn-outline-secondary btn-sm" data-test="export-calculated-columns-excel-btn" onClick={exportToExcel}>
+          <button
+            className="btn btn-outline-secondary btn-sm"
+            data-test="export-calculated-columns-excel-btn"
+            onClick={() => exportToExcel()}
+          >
             Export to Excel
+          </button>
+          <button
+            className="btn btn-outline-secondary btn-sm"
+            data-test="export-calculated-columns-formulas-btn"
+            onClick={() => exportToExcel(true)}
+          >
+            Export to Excel with Formulas
           </button>
           <button className="btn btn-outline-secondary btn-sm" data-test="rebind-columns-btn" onClick={() => setColumns([...columns])}>
             Rebind Columns

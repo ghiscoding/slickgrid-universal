@@ -256,8 +256,12 @@ export class Example60Component {
     document.querySelector('.panel-wm-content')?.classList.remove('dark-mode');
     document.querySelector<HTMLElement>('#demo-container')?.removeAttribute('data-bs-theme');
   }
-  exportToExcel() {
-    this.excelExportService.exportToExcel({ filename: 'calculated-columns-example', format: 'xlsx' });
+  exportToExcel(exportFxAsFormula = false) {
+    this.excelExportService.exportToExcel({
+      filename: exportFxAsFormula ? 'calculated-columns-formulas' : 'calculated-columns-example',
+      format: 'xlsx',
+      exportFxAsFormula,
+    });
   }
   rebindColumns() {
     this.columns = [...this.columns];
