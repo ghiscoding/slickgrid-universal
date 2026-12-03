@@ -1176,6 +1176,18 @@ describe('SortService', () => {
   });
 
   describe('sortComparer method', () => {
+    it('uses the column value getter unless an alternate query field is selected', () => {
+      const sorter: ColumnSort = {
+        columnId: 'total',
+        sortAsc: true,
+        sortCol: { id: 'total', field: 'total', type: 'number', valueGetter: (item) => item.price * item.quantity },
+      };
+      const first = { price: 2, quantity: 10 };
+      const second = { price: 10, quantity: 1 };
+      expect(service.sortComparer(sorter, first, second)).toBeGreaterThan(0);
+      expect(service.sortComparer(sorter, first, second, 'price')).toBeLessThan(0);
+    });
+
     let dataset: any[] = [];
 
     beforeEach(() => {

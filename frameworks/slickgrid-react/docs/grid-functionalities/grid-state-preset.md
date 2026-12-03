@@ -75,6 +75,10 @@ const Example: React.FC = () => {
 
 > **Note** since v10 you can now pass `true` as the argument to `gridStateService.getCurrentGridState(true)` which will return all columns, not just the visible columns but also include the hidden columns and their "hidden" properties.
 
+### Formula Editor and Grid State
+
+Grid State contains layout and view settings, not Formula Editor cell data. When using the optional `@slickgrid-universal/formula-editor`, save `formulaService.getFormulaStoreSnapshot()` alongside `gridStateService.getCurrentGridState(true)` and the dataset. Create the grid with the saved Grid State as `presets`, then call `formulaService.setFormulaStoreSnapshot(savedFormulas)` after the data and grid are initialized. Refresh the grid after restoring. The snapshot preserves stable references and absolute markers; restoring it replaces the formula store without modifying dataset fields. Regular grouping configuration must be restored separately.
+
 ### Using Grid Presets & Filter SearchTerm(s)
 What happens when we use the grid `presets` and a [Filter Default SearchTerms](../column-functionalities/filters/select-filter.md#default-search-terms)? In this case, the `presets` will win over filter `searchTerms`. The cascading order of priorities is the following
 1. Do we have any `presets`? Yes use them, else go to step 2
@@ -112,6 +116,7 @@ export interface CurrentSorter {
   direction: SortDirection;
 }
 export interface GridState {
+  extensions?: Record<string, unknown>;
   columns?: CurrentColumn[] | null;
   filters?: CurrentFilter[] | null;
   sorters?: CurrentSorter[] | null;
@@ -129,6 +134,21 @@ export interface GridState {
 `pinning`: `columns.left/right` identifies pinned columns, and `rows.top/bottom` identifies pinned
 rows. `CurrentColumn` entries store the column layout (order, width, visibility, and CSS classes)
 without repeating pinning.
+
+#### External resource and computed value state
+
+An optional external resource can contribute serializable plugin-specific state by implementing
+`ExternalResource.getGridState()`. GridState stores the result under `extensions`, keyed by the
+resource's `pluginName`. Pass the saved state back through `GridOption.presets.extensions`; the
+resource that owns a key is responsible for restoring it. Keep extension state JSON-serializable
+and use stable plugin names.
+
+`Column.valueGetter(item, column)` is the local value hook for computed columns. SlickGrid uses it
+for local sorting, filtering, formatting, clipboard copy, and text, Excel, and PDF export without
+writing the result into the row data. A backend does not receive or understand `valueGetter`;
+remote sorting and filtering must resolve the same value on the server. When both
+`queryField`/`queryFieldNameGetterFn` and `valueGetter` exist, the query field continues to control
+alternate local lookups while the getter applies to the column's regular `field`.
 
 #### Pinning values returned by Grid State
 

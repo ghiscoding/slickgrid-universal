@@ -133,7 +133,7 @@ export class SlickCellExternalCopyManager {
   getDataItemValueForColumn(item: any, columnDef: Column, row: number, cell: number, event: SlickEventData): string {
     if (typeof this._addonOptions.dataItemColumnValueExtractor === 'function') {
       const val = this._addonOptions.dataItemColumnValueExtractor(item, columnDef, row, cell) as string | HTMLElement;
-      if (val) {
+      if (val || (columnDef?.valueGetter && val != null)) {
         return val instanceof HTMLElement ? stripTags(val.innerHTML) : val;
       }
     }
@@ -142,6 +142,9 @@ export class SlickCellExternalCopyManager {
 
     // if a custom getter is not defined, we call serializeValue of the editor to serialize
     if (columnDef) {
+      if (columnDef.valueGetter) {
+        return String(columnDef.valueGetter(item, columnDef) ?? '');
+      }
       if (columnDef.editorClass) {
         const tmpP = document.createElement('p');
         const editor = new (columnDef.editorClass as EditorConstructor)({

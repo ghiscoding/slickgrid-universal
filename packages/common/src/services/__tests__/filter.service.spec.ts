@@ -1292,6 +1292,18 @@ describe('FilterService', () => {
       expect(output).toBe(true);
     });
 
+    it('uses the column value getter unless an alternate query field is selected', () => {
+      const column: Column = { id: 'total', field: 'total', type: 'number', valueGetter: (item) => item.price * item.quantity };
+      const columnFilters: ColumnFilters = {
+        total: { columnId: 'total', columnDef: column, type: 'number', operator: '>', searchTerms: [10] },
+      };
+      const item = { price: 5, quantity: 3 };
+      const args = { grid: gridStub, dataView: dataViewStub, columnFilters };
+      expect(service.customLocalFilter(item, args)).toBe(true);
+      column.queryFieldFilter = 'price';
+      expect(service.customLocalFilter(item, args)).toBe(false);
+    });
+
     it('should execute "queryFieldNameGetterFn()" callback and return True when input value matches the full name', () => {
       const mockColumn1 = { id: 'name', field: 'name', filterable: true, queryFieldNameGetterFn: () => 'fullName' } as Column;
       vi.spyOn(gridStub, 'getColumns').mockReturnValue([mockColumn1]);

@@ -301,7 +301,11 @@ function formatCellOutput<T>(
   grid: SlickGrid
 ): string {
   const cellValue =
-    dataContext && Object.prototype.hasOwnProperty.call(dataContext, fieldProperty) ? (dataContext as any)[fieldProperty] : null;
+    dataContext && columnDef.valueGetter
+      ? columnDef.valueGetter(dataContext, columnDef)
+      : dataContext && Object.prototype.hasOwnProperty.call(dataContext, fieldProperty)
+        ? (dataContext as any)[fieldProperty]
+        : null;
   let output: any = cellValue;
 
   if (typeof formatter === 'function') {

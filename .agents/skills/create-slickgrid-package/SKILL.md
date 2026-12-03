@@ -65,6 +65,7 @@ Notes on `init` and services
 Testing and demos
 - Add unit tests with Vitest following repository conventions. See `test/vitest.config.mts` and existing package tests for examples.
 - Add a demo or example usage in `demos/vanilla` or framework-specific demos to validate integration.
+- If a demo includes a dark-mode toggle, initialize `GridOption.darkMode` from the toggle state and update page styling separately. For Bootstrap demos, also toggle `data-bs-theme` on the route container; `darkMode` styles the grid and SlickGrid popups, not the surrounding page. See [Dark Mode](../../../docs/styling/dark-mode.md).
 
 Publishing (OIDC trusted publish)
 - Before the initial publish, initialize the trusted publisher setup for the new package, replacing the name with the actual npm package name:

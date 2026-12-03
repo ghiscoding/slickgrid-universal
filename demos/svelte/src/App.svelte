@@ -65,6 +65,8 @@
     { id: '56', name: '56- Variable Row Height (metadata)' },
     { id: '57', name: '57- RTL (Right-to-Left)' },
     { id: '58', name: '58- Sticky Financial Report' },
+    { id: '59', name: '59- Formula Editor' },
+    { id: '60', name: '60- Calculated Columns' },
   ];
 
   // Match Vue's eager loading exceptions for the first example and the two infinite-scroll demos,

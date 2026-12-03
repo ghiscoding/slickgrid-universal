@@ -640,6 +640,15 @@ describe('GridStateService', () => {
       ]);
       expect(state.pinning).toEqual({ columns: { left: ['field1'], right: ['field3'] }, rows });
     });
+
+    it('includes serializable state contributed by external resources', () => {
+      sharedService.externalRegisteredResources = [{ pluginName: 'OptionalPlugin', getGridState: () => ({ definitions: [{ id: 'calculated-1' }] }) }];
+      vi.spyOn(gridStub, 'getColumns').mockReturnValue([]);
+      vi.spyOn(service, 'getCurrentFilters').mockReturnValue([]);
+      vi.spyOn(service, 'getCurrentSorters').mockReturnValue([]);
+
+      expect(service.getCurrentGridState().extensions).toEqual({ OptionalPlugin: { definitions: [{ id: 'calculated-1' }] } });
+    });
   });
 
   describe('getCurrentPinning method', () => {
