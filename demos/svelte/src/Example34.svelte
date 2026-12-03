@@ -250,6 +250,7 @@
     enableCellNavigation: true,
     enableFiltering: true,
     cellHighlightCssClass: 'changed',
+    rowHeight: 42,
   };
 
   // the dataset is mutated in place by the simulation (via `dataView.updateItem`), it is never replaced

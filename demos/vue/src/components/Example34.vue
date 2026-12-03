@@ -292,6 +292,7 @@ function defineGrid() {
     enableCellNavigation: true,
     enableFiltering: true,
     cellHighlightCssClass: 'changed',
+    rowHeight: 42,
   };
 }
 
@@ -536,6 +537,14 @@ function vueGridReady(grid: SlickgridVueInstance) {
 
 $sparkline-color: #00b78d;
 // $sparkline-color: #573585;
+
+#grid34 {
+  .slick-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
 
 .trading-platform.full-screen {
   position: absolute;

@@ -297,6 +297,7 @@ const Example34: React.FC = () => {
       enableCellNavigation: true,
       enableFiltering: true,
       cellHighlightCssClass: 'changed',
+      rowHeight: 42,
     };
 
     columnsRef.current = columns;

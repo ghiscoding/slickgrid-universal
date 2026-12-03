@@ -295,6 +295,7 @@ export class Example34 {
       enableCellNavigation: true,
       enableFiltering: true,
       cellHighlightCssClass: 'changed',
+      rowHeight: 42,
     };
   }
 

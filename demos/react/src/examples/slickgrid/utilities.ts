@@ -89,8 +89,8 @@ export const companyLogoFormatter: Formatter = (_row, _cell, value) => {
     {
       src: `data:image/svg+xml,${encodeURIComponent(svg)}`,
       alt: '',
-      width: 22,
-      height: 22,
+      width: 26,
+      height: 26,
       style: { flexShrink: '0' },
     },
     content

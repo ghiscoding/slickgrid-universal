@@ -303,6 +303,7 @@ export class Example34Component implements OnDestroy, OnInit {
       enableCellNavigation: true,
       enableFiltering: true,
       cellHighlightCssClass: 'changed',
+      rowHeight: 42,
     };
   }
 
