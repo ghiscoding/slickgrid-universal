@@ -17,21 +17,20 @@ import { createDomElement, Formatters, SlickEventHandler } from '@slickgrid-univ
 import {
   addDays,
   addFormulaValues,
+  createFormulaFunctionRegistry,
   evaluateFormulaWithParser,
+  FORMULA_BUILT_IN_FUNCTIONS,
+  FORMULA_ERROR,
+  formulaLiteralText,
+  formulaReference,
+  isFormulaErrorCode,
+  isFormulaLiteralText,
   normalizeFormulaOperators,
   rewriteFormulaLazyIfCalls,
   subtractFormulaValues,
   toArithmeticNumber,
-} from '@slickgrid-universal/formula-engine';
-import { FORMULA_ERROR, isFormulaErrorCode } from './formula-errors.js';
-import {
-  createFormulaFunctionRegistry,
-  FORMULA_BUILT_IN_FUNCTIONS,
-  formulaLiteralText,
-  formulaReference,
-  isFormulaLiteralText,
   unwrapFormulaReference,
-} from './formula-functions.js';
+} from '@slickgrid-universal/formula-engine';
 import {
   compactFormulaRange,
   expandFormulaRanges,
@@ -1701,7 +1700,7 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
     }
     const pending = [dependency];
     try {
-      for (;;) {
+      while (pending.length > 0) {
         const current = pending[pending.length - 1];
         let value: unknown;
         this._nestedDepth++;
@@ -1712,6 +1711,8 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
           if (!(error instanceof FormulaDeferral) || this._nestedDepth > 1) {
             throw error;
           }
+          // Leave the current formula on the stack. Evaluate its dependency first,
+          // then retry the current formula using the cached result.
           pending.push(error.dependency);
           continue;
         } finally {
@@ -1720,10 +1721,8 @@ export class FormulaService implements ExternalResource, ExcelExportCellProvider
         context.memo.set(current.memoKey, value);
         context.visited.delete(current.key);
         pending.pop();
-        if (!pending.length) {
-          return value;
-        }
       }
+      return context.memo.get(dependency.memoKey);
     } finally {
       for (const { key } of pending) {
         context.visited.delete(key);

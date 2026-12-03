@@ -1,12 +1,11 @@
 import { Aggregators, Formatters, SlickDataView, SlickEvent, SlickRange } from '@slickgrid-universal/common';
 import type { Column } from '@slickgrid-universal/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FORMULA_ERROR } from '../formula-errors.js';
-import { formulaDateToSerial } from '../formula-functions.js';
 import { FORMULA_REFERENCE_HIGHLIGHT_STYLE_KEY } from '../formula-reference.js';
 import { FormulaCellEditor } from '../formula.cellEditor.js';
 import { translateFormulaReferences } from '../formula.drag-fill.js';
 import { FormulaService } from '../formula.service.js';
+import { FORMULA_ERROR, formulaDateToSerial } from '../index.js';
 import type { FormulaExcelExportContext } from '../interfaces/index.js';
 
 describe('FormulaService', () => {

@@ -1,6 +1,6 @@
 import type { Column, OnDragReplaceCellsEventArgs, SlickGrid, SlickRange } from '@slickgrid-universal/common';
 import { SlickSelectionUtils } from '@slickgrid-universal/common';
-import { FORMULA_ERROR } from './formula-errors.js';
+import { FORMULA_ERROR } from '@slickgrid-universal/formula-engine';
 import {
   createFormulaA1ReferenceRegex,
   getExcelColumnIndexByName,

@@ -137,6 +137,9 @@ describe('CalculatedColumnsPlugin', () => {
   });
 
   it('translates calculated-column dialog labels and syntax errors with English fallbacks', () => {
+    vi.spyOn(Element.prototype, 'innerHTML', 'set').mockImplementation(() => {
+      throw new TypeError('HTML string assignment is blocked');
+    });
     const { plugin, grid, run } = setup();
     const translations: Record<string, string> = {
       CALCULATED_COLUMN_ADD_TITLE: 'Colonne calculée',
@@ -152,9 +155,12 @@ describe('CalculatedColumnsPlugin', () => {
     expect(dialog.querySelector('h4')?.textContent).toBe('Colonne calculée');
     expect(dialog.querySelector('label')?.textContent).toBe('Titre');
     expect(dialog.querySelector('[data-expression-picker="columns"] summary')?.textContent).toBe('Columns');
+    const expression = dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!;
+    expect(expression.getAttribute('aria-controls')).toBe(dialog.querySelector('[data-expression-autocomplete]')?.id);
+    expect(expression.getAttribute('aria-describedby')).toBe(dialog.querySelector('[data-expression-error]')?.id);
 
     dialog.querySelector<HTMLInputElement>('[name="columnName"]')!.value = 'Invalid Formula';
-    dialog.querySelector<HTMLTextAreaElement>('[name="expression"]')!.value = '[';
+    expression.value = '[';
     dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(dialog.querySelector('[data-expression-error]')?.textContent).toBe('Syntaxe invalide');
     plugin.dispose();

@@ -71,14 +71,12 @@ function createCalculatedFormatter(
   column: Pick<CalculatedColumn, 'calculatedLocale' | 'calculatedCurrency'>
 ): Formatter | undefined {
   let formatter: Formatter | undefined;
-  if (type === 'currency') {
-    const numberFormat = new Intl.NumberFormat(column.calculatedLocale ?? 'en-US', {
-      style: 'currency',
-      currency: column.calculatedCurrency ?? 'USD',
-    });
-    formatter = (_row, _cell, value) => (typeof value === 'number' ? numberFormat.format(value) : value);
-  } else if (type === 'percentage') {
-    const numberFormat = new Intl.NumberFormat(column.calculatedLocale ?? 'en-US', { style: 'percent', maximumFractionDigits: 1 });
+  if (type === 'currency' || type === 'percentage') {
+    const options: Intl.NumberFormatOptions =
+      type === 'currency'
+        ? { style: 'currency', currency: column.calculatedCurrency ?? 'USD' }
+        : { style: 'percent', maximumFractionDigits: 1 };
+    const numberFormat = new Intl.NumberFormat(column.calculatedLocale ?? 'en-US', options);
     formatter = (_row, _cell, value) => (typeof value === 'number' ? numberFormat.format(value) : value);
   } else if (type === 'text') {
     formatter = (_row, _cell, value) => {
@@ -1051,34 +1049,27 @@ export class CalculatedColumnsPlugin implements ExternalResource, ExcelExportCel
       return false;
     }
 
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      event.stopPropagation();
+    const { key } = event;
+    const isArrowKey = key === 'ArrowDown' || key === 'ArrowUp';
+    if (!isArrowKey && key !== 'Enter' && key !== 'Escape') {
+      if (key === 'Tab') {
+        this.hideExpressionAutocomplete();
+      }
+      return false;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (isArrowKey) {
       const count = this._expressionSuggestions.length;
-      this._selectedExpressionSuggestionIndex =
-        (this._selectedExpressionSuggestionIndex + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
+      this._selectedExpressionSuggestionIndex = (this._selectedExpressionSuggestionIndex + (key === 'ArrowDown' ? 1 : count - 1)) % count;
       this.renderExpressionSuggestions();
-      return true;
-    }
-
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      event.stopPropagation();
+    } else if (key === 'Enter') {
       this.selectExpressionSuggestion(this._selectedExpressionSuggestionIndex);
-      return true;
-    }
-
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      this.hideExpressionAutocomplete();
-      return true;
-    }
-
-    if (event.key === 'Tab') {
+    } else {
       this.hideExpressionAutocomplete();
     }
-    return false;
+    return true;
   }
 
   protected selectExpressionSuggestion(index: number): void {

@@ -37,8 +37,6 @@ export default defineConfig({
         '**/*.interface.ts',
         '**/interfaces.ts',
         '**/formula-callback.ts',
-        '**/formula-editor/src/formula-errors.ts',
-        '**/formula-editor/src/formula-functions.ts',
         '**/enums.index.ts',
         '**/index.ts',
         '**/*.spec.ts',
