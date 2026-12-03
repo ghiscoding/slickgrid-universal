@@ -17,7 +17,7 @@ import {
 } from 'aurelia-slickgrid';
 import './example13.scss';
 
-const NB_ITEMS = 1000;
+const NB_ITEMS = 5000;
 
 export class Example13 {
   aureliaGrid!: AureliaGridInstance;
