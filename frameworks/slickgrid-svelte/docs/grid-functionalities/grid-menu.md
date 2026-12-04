@@ -11,6 +11,18 @@
 
 The `Grid Menu` (also known as the "Hamburger Menu") is enabled by default in the project (it's possible to disable it too).
 
+### Menus inside custom dialogs
+
+Cell Menu, Context Menu, Grid Menu, Column Picker, and Header Menu submenus normally mount in the nearest native modal dialog or open popover, or in `body` if neither exists. For a custom dialog with a focus trap, mark an ancestor of the grid inside the dialog as a menu host:
+
+```html
+<div data-slickgrid-menu-host style="position: relative">
+  <!-- grid goes here -->
+</div>
+```
+
+The nearest marked host, native modal dialog, or open popover is used. The marked host must establish the menus' positioning context (for example, with `position: relative` or `position: fixed`) and should be inside the dialog's focus and pointer interaction boundary. The Header Menu root remains in the grid container.
+
 ## How to use it?
 #### It's Enabled by default
 Technically, it's automatically enabled so just enjoy it, you could optionally disable it though. You could also customize the content of the Grid Menu, see below for more details.
