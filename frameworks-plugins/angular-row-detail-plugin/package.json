@@ -49,7 +49,7 @@
   },
   "devDependencies": {
     "@angular-eslint/eslint-plugin": "catalog:",
-    "@angular/core": "^22.3.0",
+    "@angular/core": "^22.3.2",
     "oxlint": "catalog:",
     "tslib": "catalog:",
     "vitest": "catalog:"
