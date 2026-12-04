@@ -3959,6 +3959,26 @@ describe('SlickGrid core file', () => {
         expect(hideEditorSpy).toHaveBeenCalled();
       });
 
+      it('should not throw on scroll when the editor closes itself while being hidden', () => {
+        const columns = [
+          { id: 'name', field: 'name', name: 'Name' },
+          { id: 'age', field: 'age', name: 'Age', type: 'number', editorClass: LongTextEditor },
+        ] as Column[];
+        grid = new SlickGrid<any, Column>(container, items, columns, { ...defaultOptions, enableCellNavigation: true, editable: true });
+        vi.spyOn(grid, 'getActiveCellPosition').mockReturnValue({ visible: false } as any);
+        grid.setActiveCell(0, 1);
+        grid.editActiveCell(LongTextEditor as any, true);
+        const editor = grid.getCellEditor()!;
+        vi.spyOn(editor, 'hide').mockImplementation(() => {
+          grid.getEditorLock()?.cancelCurrentEdit(); // e.g. an editor popup closing itself, which destroys the editor
+        });
+
+        // call it directly since errors thrown inside a dispatched DOM event listener would not reach the test
+        expect(() => (grid as any).handleActiveCellPositionChange()).not.toThrow();
+        expect(editor.hide).toHaveBeenCalled();
+        vi.mocked(grid.getActiveCellPosition).mockRestore();
+      });
+
       it('should commit Active field Editor by calling execute() command with preClick and triggering onCellChange() notify', () => {
         const newValue = false;
         const columns = [
@@ -9575,6 +9595,62 @@ describe('SlickGrid core file', () => {
 
           expect(onKeyDownSpy).toHaveBeenCalled();
           expect(grid.getCellEditor()).toBeTruthy();
+        });
+
+        describe('autoEditByKeypress with modifier keys', () => {
+          const dispatchKeyDown = (key: string, props: Partial<KeyboardEvent> = {}, altGraph = false) => {
+            const columns = [
+              { id: 'name', field: 'name', name: 'Name' },
+              { id: 'age', field: 'age', name: 'Age', editorClass: InputEditor },
+            ] as Column[];
+            grid = new SlickGrid<any, Column>(container, items, columns, {
+              ...defaultOptions,
+              enableCellNavigation: true,
+              enableExcelCopyBuffer: false,
+              editable: true,
+              autoEdit: false,
+              autoEditByKeypress: true,
+            });
+            const activeCell = { row: 0, cell: 1 };
+            grid.setActiveCell(activeCell.row, activeCell.cell);
+            vi.spyOn(grid, 'getActiveCell').mockReturnValue(activeCell);
+            vi.spyOn(grid, 'getCellNode').mockReturnValue(document.createElement('div'));
+            const event = new KeyboardEvent('keydown', { key, ...props });
+            if (altGraph) {
+              vi.spyOn(event, 'getModifierState').mockImplementation((k: string) => k === 'AltGraph');
+            }
+            container.querySelector('.grid-canvas-left')!.dispatchEvent(event);
+          };
+
+          it('should open editor with a plain character key', () => {
+            dispatchKeyDown('c');
+            expect(grid.getCellEditor()).toBeTruthy();
+          });
+
+          it('should NOT open editor on Ctrl+key (e.g. Ctrl+C copy)', () => {
+            dispatchKeyDown('c', { ctrlKey: true });
+            expect(grid.getCellEditor()).toBeFalsy();
+          });
+
+          it('should NOT open editor on Meta+key (e.g. Cmd+V paste)', () => {
+            dispatchKeyDown('v', { metaKey: true });
+            expect(grid.getCellEditor()).toBeFalsy();
+          });
+
+          it('should NOT open editor on Ctrl+Alt+key without AltGraph', () => {
+            dispatchKeyDown('a', { ctrlKey: true, altKey: true });
+            expect(grid.getCellEditor()).toBeFalsy();
+          });
+
+          it('should still open editor for a character typed with AltGraph (ctrl+alt on Windows, e.g. "@")', () => {
+            dispatchKeyDown('@', { ctrlKey: true, altKey: true }, true);
+            expect(grid.getCellEditor()).toBeTruthy();
+          });
+
+          it('should still open editor for a character typed with Alt/Option alone (macOS layouts, e.g. "@")', () => {
+            dispatchKeyDown('@', { altKey: true });
+            expect(grid.getCellEditor()).toBeTruthy();
+          });
         });
       });
     });
