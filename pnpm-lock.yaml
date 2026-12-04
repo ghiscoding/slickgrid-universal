@@ -58,8 +58,8 @@ catalogs:
       specifier: ^10.1.0
       version: 10.1.0
     cssnano:
-      specifier: ^9.9.0
-      version: 9.9.0
+      specifier: ^10.0.0
+      version: 10.0.0
     cypress:
       specifier: ^16.3.0
       version: 16.3.0
@@ -1537,7 +1537,7 @@ importers:
         version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 10.0.0(postcss@8.5.33)
       postcss:
         specifier: 'catalog:'
         version: 8.5.33
@@ -1583,7 +1583,7 @@ importers:
         version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 10.0.0(postcss@8.5.33)
       native-copyfiles:
         specifier: 'catalog:'
         version: 2.1.3
@@ -1617,7 +1617,7 @@ importers:
         version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 10.0.0(postcss@8.5.33)
       postcss:
         specifier: 'catalog:'
         version: 8.5.33
@@ -1658,7 +1658,7 @@ importers:
         version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 10.0.0(postcss@8.5.33)
       postcss:
         specifier: 'catalog:'
         version: 8.5.33
@@ -1711,7 +1711,7 @@ importers:
         version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 10.0.0(postcss@8.5.33)
       postcss:
         specifier: 'catalog:'
         version: 8.5.33
@@ -1785,7 +1785,7 @@ importers:
         version: 10.7.0(postcss@8.5.33)
       cssnano:
         specifier: 'catalog:'
-        version: 9.9.0(postcss@8.5.33)
+        version: 10.0.0(postcss@8.5.33)
       postcss:
         specifier: 'catalog:'
         version: 8.5.33
@@ -2325,8 +2325,9 @@ packages:
   '@bufbuild/protobuf@2.16.0':
     resolution: {integrity: sha512-FWa0sPlqYGJgpTs6OxBRcL/AW4JT0OIO+W1ajerluoTVh8CV0B7XM1qsNCRgnkSCkRCgOICKHRQlY17jrsm0+Q==}
 
-  '@colordx/core@7.3.0':
-    resolution: {integrity: sha512-LVzTTPhX7wpy7TkGjouA9zbbCBIw92RGm7ZQqSKFE0oYE3sMx2FGXz90eVpgw7k/+wrrY+qJ86nHXifZWMS5jA==}
+  '@colordx/core@7.5.0':
+    resolution: {integrity: sha512-RikRlLV2j5QR6Jj5NrJn/CxqZzuWgfya/OuDLng7ZG/ZYQ73drvDGjE0ad8oNk/02/E3W8kQv0hL5LjIK2H0/g==}
+    engines: {node: '>=18'}
 
   '@conventional-changelog/git-client@3.1.2':
     resolution: {integrity: sha512-jZqwnJwf7nboIlAcw/mkOjVa6DexCcUOgT2oOQgkoi3z9vR8tGFkcMy2BFcYwjhL9sYcDDXkRQDayiDieCoW7A==}
@@ -2360,8 +2361,8 @@ packages:
     resolution: {integrity: sha512-mHyyEL0eIEqJ6+aF24+AdZRo4bu4W5GdUiCiCx5X7kfDY51ye8GQJ264uOINObrRSKxtSRCOWPpl9hbOy4UzxQ==}
     engines: {node: '>=22'}
 
-  '@csstools/css-tokenizer@4.0.2':
-    resolution: {integrity: sha512-OoKoR0f76dCY666JlcbhmVTs2drYj1GUXZTYTcbUgJjh9Nv41aFfZ21bPQTERm5+L5cBDo466NltB2lplS5GBw==}
+  '@csstools/css-tokenizer@4.0.3':
+    resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
     engines: {node: '>=20.19.0'}
 
   '@cypress/request@4.0.1':
@@ -5686,9 +5687,6 @@ packages:
     resolution: {integrity: sha512-+ys997U96po4Kx/ABpBCqhA9EuxJaQWDQg7295H4hBphv3IZg0boBKuwYpt4YXp6MZ5AmZQnU/tyMTlRpaSejg==}
     engines: {node: '>= 0.4'}
 
-  caniuse-api@4.0.0:
-    resolution: {integrity: sha512-B0hQ1OLyJuHTQSOWXvwibWqM6DCoqJdvBA6X1S/53bd4XU7LJ1yurIPlrsouol3mw1jh9pGI4ivubSpmJeIqCA==}
-
   caniuse-lite@1.0.30001810:
     resolution: {integrity: sha512-TITQPUkaz+aVk5GL6NhOdwk1aEaNTSDPsGFWrTuhKGtjTF70jL/Oht2W4c6rXUe5fu7Ie19VIahAXHIIiWWNeg==}
 
@@ -5951,8 +5949,8 @@ packages:
     resolution: {integrity: sha512-DH0Bqq3DNp5tdOReuNyAA+Ev4Y2GS5FMbZpeTLP6C4CDi0h5nL0BmUPChXw3o/qbHLDWHl49sbNqQVY7bMSDdw==}
     engines: {node: '>=20.19.0'}
 
-  cssnano@9.9.0:
-    resolution: {integrity: sha512-JS914Th2NRk2979JHJvbE3UjPtLmyXtPnr23NNul9BOQwEt9r/A2aM1STrKtKHAPc3XRaUDwMoqkXnjEpgHkAw==}
+  cssnano@10.0.0:
+    resolution: {integrity: sha512-Ic7KNIMa4syYihwK6OwjdTuqi/XuYUMHeOi1rwFT40wkPhlQ6XOPc3rGcooGdinq0eJIKZh1YSmt5mCySs9wQg==}
     engines: {node: ^22.22.3 || ^24.15.0 || >=26.0}
     peerDependencies:
       postcss: ^8.5.29
@@ -7581,11 +7579,11 @@ packages:
     resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
     engines: {node: '>=4'}
 
-  postcss-calc@11.2.2:
-    resolution: {integrity: sha512-wSquceGIY20fnsXcdIYtzW0r34aoXlT6iDYpYKpgR5Ax/KCZMDteE54Z+4Ee24ryYkjnRU5F3cxvhRfNp6t5VA==}
+  postcss-calc@11.3.0:
+    resolution: {integrity: sha512-DjOpy9au57PK8MXPrjDbGIVjO6VN4CGy4ADzPGi1vEJ0XOpJ/MxoCB5FRgQ3Hnv58oobpBZtERS/qwQVT3WPWQ==}
     engines: {node: ^22.22.3 || ^24.15 || >=26.0}
     peerDependencies:
-      postcss: ^8.5.28
+      postcss: ^8.5.30
 
   postcss-cli@12.0.0:
     resolution: {integrity: sha512-57J2u1NuXuqGXftaK9JFEr/J3vtLzWpdN+RHs8GeeKUlvX7PU18VQJA57t0Rzf4CmbSfQApCwJIPrSFanQu5tQ==}
@@ -9641,7 +9639,7 @@ snapshots:
 
   '@bufbuild/protobuf@2.16.0': {}
 
-  '@colordx/core@7.3.0': {}
+  '@colordx/core@7.5.0': {}
 
   '@conventional-changelog/git-client@3.1.2(conventional-commits-filter@6.0.1)(conventional-commits-parser@7.1.2)':
     dependencies:
@@ -9665,7 +9663,7 @@ snapshots:
 
   '@conventional-changelog/template@1.4.1': {}
 
-  '@csstools/css-tokenizer@4.0.2': {}
+  '@csstools/css-tokenizer@4.0.3': {}
 
   '@cypress/request@4.0.1':
     dependencies:
@@ -13119,7 +13117,8 @@ snapshots:
 
   base64-js@1.5.1: {}
 
-  baseline-browser-mapping@2.11.21: {}
+  baseline-browser-mapping@2.11.21:
+    optional: true
 
   baseline-browser-mapping@2.11.26: {}
 
@@ -13190,6 +13189,7 @@ snapshots:
       electron-to-chromium: 1.5.424
       node-releases: 2.0.54
       update-browserslist-db: 1.3.2(browserslist@4.28.9)
+    optional: true
 
   browserslist@4.29.3:
     dependencies:
@@ -13241,12 +13241,8 @@ snapshots:
       call-bind-apply-helpers: 1.0.2
       get-intrinsic: 1.3.0
 
-  caniuse-api@4.0.0:
-    dependencies:
-      browserslist: 4.28.9
-      caniuse-lite: 1.0.30001810
-
-  caniuse-lite@1.0.30001810: {}
+  caniuse-lite@1.0.30001810:
+    optional: true
 
   caniuse-lite@1.0.30001814: {}
 
@@ -13489,14 +13485,14 @@ snapshots:
 
   css-what@8.0.0: {}
 
-  cssnano@9.9.0(postcss@8.5.33):
+  cssnano@10.0.0(postcss@8.5.33):
     dependencies:
-      '@colordx/core': 7.3.0
-      '@csstools/css-tokenizer': 4.0.2
-      browserslist: 4.29.3
-      caniuse-api: 4.0.0
+      '@colordx/core': 7.5.0
+      '@csstools/css-tokenizer': 4.0.3
+      browserslist: 4.29.6
+      caniuse-lite: 1.0.30001828
       postcss: 8.5.33
-      postcss-calc: 11.2.2(postcss@8.5.33)
+      postcss-calc: 11.3.0(postcss@8.5.33)
 
   csstype@3.2.3: {}
 
@@ -13714,7 +13710,8 @@ snapshots:
       jsbn: 0.1.1
       safer-buffer: 2.1.2
 
-  electron-to-chromium@1.5.424: {}
+  electron-to-chromium@1.5.424:
+    optional: true
 
   electron-to-chromium@1.5.439: {}
 
@@ -14939,7 +14936,8 @@ snapshots:
       undici: 7.30.2
       which: 6.0.1
 
-  node-releases@2.0.54: {}
+  node-releases@2.0.54:
+    optional: true
 
   node-releases@2.0.57: {}
 
@@ -15295,9 +15293,9 @@ snapshots:
 
   pluralize@8.0.0: {}
 
-  postcss-calc@11.2.2(postcss@8.5.33):
+  postcss-calc@11.3.0(postcss@8.5.33):
     dependencies:
-      '@csstools/css-tokenizer': 4.0.2
+      '@csstools/css-tokenizer': 4.0.3
       postcss: 8.5.33
 
   postcss-cli@12.0.0(postcss@8.5.33)(yaml@2.9.1):
@@ -16392,6 +16390,7 @@ snapshots:
       browserslist: 4.28.9
       escalade: 3.2.0
       picocolors: 1.1.1
+    optional: true
 
   update-browserslist-db@1.3.3(browserslist@4.29.3):
     dependencies:
