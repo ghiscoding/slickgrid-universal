@@ -40,8 +40,8 @@
   "scripts": {
     "aurelia:dev": "tsc --watch",
     "build": "remove dist && tsc && npm run copy-i18n:dist && npm run copy-asset-lib",
-    "copy-asset-lib": "copyfiles src/assets/lib/** dist --up 2 --stat",
-    "copy-i18n:dist": "copyfiles src/assets/i18n/**/*.* dist/i18n --up 3 --stat",
+    "copy-asset-lib": "copyfiles \"src/assets/lib/**\" dist --up 2 --stat",
+    "copy-i18n:dist": "copyfiles \"src/assets/i18n/**/*.*\" dist/i18n --up 3 --stat",
     "pack": "npm pack"
   },
   "peerDependencies": {
