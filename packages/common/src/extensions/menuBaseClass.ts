@@ -38,7 +38,7 @@ import type { ExtensionUtility } from './extensionUtility.js';
 import { wireMenuKeyboardNavigation } from './keyboardNavigation.js';
 import { commandMatcher } from './menuUtils.js';
 
-const TOP_LAYER_HOST_SELECTOR = ':is(dialog:modal, :popover-open)';
+const TOP_LAYER_HOST_SELECTOR = ':is(dialog:modal, :popover-open, [data-slickgrid-menu-host])';
 
 export type ExtractMenuType<A, T> = T extends 'command' ? A : A extends 'divider' ? A : never;
 export type MenuType = 'command';
@@ -1014,7 +1014,7 @@ export class MenuBaseClass<M extends MenuPlugin | HeaderButton | ColumnPicker | 
     }
   }
 
-  /** Menus are positioned with document coordinates, convert them when the menu is mounted in a modal dialog or open popover */
+  /** Convert document coordinates when the menu is mounted in a popup host. */
   protected toPopupContainerPosition(menuElm: HTMLElement, top: number, left: number): { top: number; left: number } {
     const parentElm = menuElm.parentElement;
     if (!parentElm || parentElm === parentElm.ownerDocument.body || !parentElm.matches(TOP_LAYER_HOST_SELECTOR)) {

@@ -434,7 +434,7 @@ describe('MenuBaseClass', () => {
   });
 
   describe('top layer host', () => {
-    const topLayerHostSelector = ':is(dialog:modal, :popover-open)';
+    const topLayerHostSelector = ':is(dialog:modal, :popover-open, [data-slickgrid-menu-host])';
 
     afterEach(() => vi.restoreAllMocks());
 
@@ -463,6 +463,25 @@ describe('MenuBaseClass', () => {
       const menuElm = createDomElement('div', {}, document.body);
       expect(createMenu(document.body).testToPopupContainerPosition(menuElm, 120, 80)).toEqual({ top: 120, left: 80 });
       menuElm.remove();
+    });
+
+    it('should use the nearest marked host and convert menu coordinates relative to it', () => {
+      const outerHost = createDomElement('div', {}, document.body);
+      outerHost.setAttribute('data-slickgrid-menu-host', '');
+      const host = createDomElement('div', {}, outerHost);
+      host.setAttribute('data-slickgrid-menu-host', '');
+      const grid = createDomElement('div', {}, host);
+      const menuElm = createDomElement('div', {}, host);
+      vi.spyOn(host, 'getBoundingClientRect').mockReturnValue({ top: 50, left: 30 } as DOMRect);
+      Object.entries({ clientTop: 2, clientLeft: 3, scrollTop: 10, scrollLeft: 5 }).forEach(([prop, value]) =>
+        Object.defineProperty(host, prop, { configurable: true, value })
+      );
+      vi.spyOn(window, 'pageYOffset', 'get').mockReturnValue(200);
+      vi.spyOn(window, 'pageXOffset', 'get').mockReturnValue(15);
+
+      expect(createMenu(grid).testPopupContainer()).toBe(host);
+      expect(createMenu(grid).testToPopupContainerPosition(menuElm, 420, 180)).toEqual({ top: 178, left: 137 });
+      outerHost.remove();
     });
 
     it.each(['modal dialog', 'open popover'] as const)('should use the closest %s of the grid container', (hostType) => {
