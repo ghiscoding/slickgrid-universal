@@ -30,7 +30,6 @@ catalog:
   '@vitest/ui': ^5.1.1
   autoprefixer: ^10.7.0
   bootstrap: ^5.3.9
-  cross-env: ^10.1.0
   cssnano: ^10.0.0
   cypress: ^16.3.0
   cypress-real-events: ^1.15.1
@@ -60,6 +59,9 @@ catalog:
   vite: ^8.3.8
   vitest: ^5.1.1
   vue: ^3.5.46
+
+# run npm scripts with a cross-platform, bash-like shell (works the same on Windows, Linux & macOS)
+shellEmulator: true
 
 # min age of 3 days in minutes (x * 24 * 60)
 minimumReleaseAge: 4320
