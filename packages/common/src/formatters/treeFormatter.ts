@@ -34,7 +34,11 @@ export const treeFormatter: Formatter = (row, cell, value, columnDef, dataContex
 
   const indentSpacerElm = createDomElement('span', { style: { display: 'inline-block', width: `${indentMarginLeft * treeLevel}px` } });
   const spanToggleClass = `slick-tree-toggle ${toggleClass}`.trim();
-  const spanIconElm = createDomElement('div', { className: spanToggleClass, ariaExpanded: String(toggleClass === 'expanded') });
+  const spanIconElm = createDomElement('div', {
+    className: spanToggleClass,
+    ariaExpanded: String(toggleClass === 'expanded'),
+    ariaHidden: 'true',
+  });
 
   const containerElm = createDocumentFragmentOrElement(gridOptions);
   containerElm.appendChild(indentSpacerElm);

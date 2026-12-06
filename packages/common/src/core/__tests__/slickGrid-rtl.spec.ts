@@ -57,6 +57,30 @@ describe('SlickGrid RTL (Right-to-Left)', () => {
   });
 
   describe('RTL Option', () => {
+    it('should invert keyboard resize direction visually in RTL', () => {
+      // jsdom has no layout: report each header's inline width as its offsetWidth, which every resize reads when it starts
+      const offsetWidthSpy = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return parseFloat(this.style.width) || 0;
+      });
+      const gridContainer = document.getElementById(gridId) as HTMLElement;
+      grid = new SlickGrid<any, Column>(gridContainer, items, columns, {
+        ...defaultOptions,
+        rtl: true,
+        forceFitColumns: false,
+        keyboardColumnResizeStep: 10,
+      });
+      grid.init();
+      const initialWidth = grid.getColumns()[0].width!;
+      const handle = container.querySelector<HTMLElement>('.slick-resizable-handle')!;
+
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+      expect(grid.getColumns()[0].width).toBe(initialWidth - 10);
+
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+      expect(grid.getColumns()[0].width).toBe(initialWidth);
+      offsetWidthSpy.mockRestore();
+    });
+
     it('should have rtl option set to false by default', () => {
       const gridContainer = document.getElementById(gridId) as HTMLElement;
       grid = new SlickGrid<any, Column>(gridContainer, items, columns, defaultOptions);

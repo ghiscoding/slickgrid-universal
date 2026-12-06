@@ -50,6 +50,12 @@ export interface CheckboxSelectorOption {
   /** Defaults to false, makes the column reorderable to another position in the grid. */
   reorderable?: boolean;
 
+  /** Accessible label for each row selector. Defaults to the "TEXT_SELECT_ROW" locale ("Select row"). */
+  rowSelectAriaLabel?: string;
+
+  /** Accessible label for the Select All checkbox. Defaults to the "TEXT_SELECT_ALL_ROWS" locale ("Select all rows"). */
+  selectAllAriaLabel?: string;
+
   /** Defaults to "Select/Deselect All", provide a tooltip that will be shown over the "Select All" checkbox */
   toolTip?: string;
 

@@ -20,7 +20,7 @@
     </button>
     <button class="btn btn-outline-secondary btn-sm btn-icon" click.trigger="toggleDarkMode()" data-test="toggle-dark-mode">
       <span class="mdi mdi-theme-light-dark"></span>
-      <span>Toggle Dark Mode</span>
+      <span>Toggle Light/Dark</span>
     </button>
   </h2>
 
@@ -59,6 +59,12 @@
       <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="group-duration-sort-value-btn" click.trigger="groupByDuration()">
         Group by Duration
       </button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="open-modal-btn" click.trigger="openGridInModal()">
+        Open grid in a modal
+      </button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="open-popover-btn" click.trigger="openGridInPopover()">
+        Open grid in a popover
+      </button>
     </div>
   </section>
 
@@ -71,5 +77,32 @@
       on-aurelia-grid-created.trigger="aureliaGridReady($event.detail)"
     >
     </aurelia-slickgrid>
+  </div>
+  <dialog class="grid51-dialog" data-test="grid51-dialog">
+    <button click.trigger="closeModal()" data-test="close-modal-btn">Close</button>
+    <div class="grid51-modal">
+      <template if.bind="showModalGrid"
+        ><aurelia-slickgrid
+          grid-id="grid51-modal"
+          columns.bind="columns"
+          options.bind="smallGridOptions"
+          dataset.bind="modalDataset"
+          on-aurelia-grid-created.trigger="modalGrid = $event.detail"
+        ></aurelia-slickgrid
+      ></template>
+    </div>
+  </dialog>
+  <div class="grid51-popover" popover data-test="grid51-popover">
+    <div class="grid51-popover-grid">
+      <template if.bind="showPopoverGrid"
+        ><aurelia-slickgrid
+          grid-id="grid51-popover"
+          columns.bind="columns"
+          options.bind="smallGridOptions"
+          dataset.bind="popoverDataset"
+          on-aurelia-grid-created.trigger="popoverGrid = $event.detail"
+        ></aurelia-slickgrid
+      ></template>
+    </div>
   </div>
 </div>

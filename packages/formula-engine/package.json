@@ -1,0 +1,47 @@
+{
+  "name": "@slickgrid-universal/formula-engine",
+  "version": "11.1.0",
+  "description": "Shared formula expression evaluator for SlickGrid Universal.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./formula-errors": {
+      "types": "./dist/formula-errors.d.ts",
+      "default": "./dist/formula-errors.js"
+    },
+    "./formula-functions": {
+      "types": "./dist/formula-functions.d.ts",
+      "default": "./dist/formula-functions.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "/dist",
+    "/src"
+  ],
+  "scripts": {
+    "build": "pnpm run clean && tsc",
+    "build:incremental": "tsc --incremental --declaration",
+    "clean": "remove dist tsconfig.tsbuildinfo",
+    "dev": "pnpm build:incremental"
+  },
+  "license": "MIT",
+  "author": "Ghislain B.",
+  "homepage": "https://github.com/ghiscoding/slickgrid-universal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghiscoding/slickgrid-universal.git",
+    "directory": "packages/formula-engine"
+  },
+  "bugs": {
+    "url": "https://github.com/ghiscoding/slickgrid-universal/issues"
+  }
+}

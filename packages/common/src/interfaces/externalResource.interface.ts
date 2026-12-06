@@ -16,6 +16,9 @@ export interface ExternalResource {
   /** Prepare grid options before the grid is constructed. */
   prepareGridOptions?: (gridOptions: GridOption, columns: Column[]) => void;
 
+  /** Optionally contribute serializable plugin state to GridState and presets. */
+  getGridState?: () => unknown;
+
   /** Dispose method */
   dispose?: () => void;
 }

@@ -39,6 +39,7 @@ The framework has many options; ensure new options do not contradict or interfer
 - E2E tests use Cypress with `test/cypress.config.ts`.
 - Cypress tests use `testIsolation: false`; preserve their execution order and inherited state.
 - Cypress tests are serial: new tests inherit the grid/page state left by previous tests, so do not assume a fresh page or selection and do not reorder tests without checking dependencies.
+- Prefer delegating Cypress runs, debugging, and test fixes to a smaller-model task sub-agent. The main agent should focus on production changes and use the sub-agent's concise result rather than running the E2E suite directly unless the user explicitly asks otherwise.
 - Tests commonly live in `__tests__/` subdirectories. Native/vanilla tests are under `packages/`; Angular-specific tests are under `frameworks/angular-slickgrid/`.
 - Before starting any dev, watch, or preview server (`pnpm dev`, `pnpm dev:<framework>`, `pnpm vite:watch`, or `pnpm *:serve`), first check whether the demo port is already in use. The user often runs the watch server locally, and starting a duplicate is slow and conflicts on the same port.
   - Demo ports: Vanilla `8888`, Angular `4300`, React `8000`, Vue `7000`, and Aurelia `7070`.

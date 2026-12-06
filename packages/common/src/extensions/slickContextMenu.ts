@@ -10,6 +10,7 @@ import type {
   MenuCommandItem,
   MenuCommandItemCallbackArgs,
   OnContextMenuArgs,
+  OnKeyDownEventArgs,
 } from '../interfaces/index.js';
 import type { MenuDivider } from '../interfaces/menuCommandItem.interface.js';
 import type { SharedService } from '../services/shared.service.js';
@@ -78,6 +79,7 @@ export class SlickContextMenu extends MenuFromCellBaseClass<ContextMenu> {
     this.sharedService.gridOptions.contextMenu = this._addonOptions;
 
     this._eventHandler.subscribe(this.grid.onContextMenu, this.handleOnContextMenu.bind(this));
+    this._eventHandler.subscribe(this.grid.onKeyDown, this.handleContextMenuKeyDown.bind(this));
     this._eventHandler.subscribe(this.grid.onClick, this.hideMenu.bind(this));
 
     if (this._addonOptions.hideMenuOnScroll) {
@@ -142,6 +144,15 @@ export class SlickContextMenu extends MenuFromCellBaseClass<ContextMenu> {
 
       // Hide the menu on outside click.
       this._bindEventService.bind(document.body, 'mousedown', this.handleBodyMouseDown.bind(this) as EventListener);
+    }
+  }
+
+  /** Open the Context Menu from the active cell for the Context Menu key and Shift+F10, unless a Cell Menu owns that cell. */
+  protected handleContextMenuKeyDown(event: SlickEventData, args: OnKeyDownEventArgs): void {
+    const menuEvent =
+      !(this.gridOptions.enableCellMenu && this.grid.getColumnByIdx(args.cell)?.cellMenu) && this.getKeyboardMenuEvent(event, args);
+    if (menuEvent) {
+      this.handleOnContextMenu(menuEvent, args);
     }
   }
 

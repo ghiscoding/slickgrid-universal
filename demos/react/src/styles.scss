@@ -20,6 +20,7 @@ $primary-color: #0e6cfa;
 @use '@slickgrid-universal/composite-editor-component/dist/styles/sass/slick-composite-editor.scss';
 @use '@slickgrid-universal/custom-tooltip-plugin/dist/styles/sass/slick-custom-tooltip.scss';
 @use '@slickgrid-universal/row-detail-plugin/dist/styles/sass/slick-row-detail.scss';
+@use '@slickgrid-universal/calculated-columns/dist/styles/sass/slick-calculated-columns.scss';
 
 // -- 2. load with legacy `@import`
 // $slick-primary-color: red;
@@ -237,19 +238,19 @@ section {
 /* editable field with outline border */
 .slick-cell .editing-field,
 .slick-cell.selected .editing-field {
-  border: 1px solid #dddbda;
+  border: var(--slick-editing-field-border, 1px solid #dddbda);
   padding: 3px 5px 3px 4px;
   margin: -2px;
   height: calc(100% + 4px);
   border-radius: 3px;
-  background-color: #ffffff;
+  background-color: var(--slick-editing-field-bg-color, #ffffff);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 
   &:hover {
-    border: 1px solid #adadad;
+    border: var(--slick-editing-field-border, 1px solid #adadad);
   }
 }
 

@@ -25,6 +25,7 @@ import { useCellFormatByFieldType } from './excelUtils.js';
 // mocked modules
 vi.mock('excel-builder-vanilla', async (importOriginal) => ({
   ...((await importOriginal()) as any),
+  createWorkbook: vi.fn(() => new Workbook()),
   downloadExcelFile: vi.fn().mockResolvedValue(true),
   createExcelFileStream: vi.fn(() => {
     return {
@@ -2188,8 +2189,11 @@ describe('ExcelExportService', () => {
       const grid: any = {
         getData: vi.fn().mockReturnValue(dv),
         getOptions: vi.fn().mockReturnValue({ enableCellRowSpan: true } as any),
-        getColumns: vi.fn().mockReturnValue([{ id: 'id', field: 'id', width: 50 }]),
-        getParentRowSpanByCell: vi.fn().mockReturnValue({ start: 0, end: 1 }),
+        getColumns: vi.fn().mockReturnValue([
+          { id: 'total', field: 'total', width: 50 },
+          { id: 'id', field: 'id', width: 50 },
+        ]),
+        getParentRowSpanByCell: vi.fn((_row, col) => (col === 1 ? { start: 0, end: 1 } : null)),
       };
       svc.init(grid, container);
       const wb = new Workbook();
@@ -2197,9 +2201,19 @@ describe('ExcelExportService', () => {
       (svc as any)._sheet = wb.createWorksheet({ name: 'Sheet1' });
       (svc as any)._stylesheet = wb.getStyleSheet();
       (svc as any)._stylesheetFormats = { boldFormat: (svc as any)._stylesheet.createFormat({ font: { bold: true } }) };
-      (svc as any)._excelExportOptions = {};
-      const out = (svc as any).readRegularRowData(grid.getColumns(), 1, { id: '' }, 1);
-      expect(out[0]).toBe('');
+      (svc as any)._excelExportOptions = { exportFxAsFormula: true };
+      const formula = { value: '1+2', metadata: { type: 'formula' } };
+      const getExcelExportCellValue = vi.fn().mockReturnValue(formula);
+      (svc as any)._cellProviders = [{ getExcelExportCellValue }];
+      const item = { id: '', total: 3 };
+      const out = (svc as any).readRegularRowData(grid.getColumns(), 1, item, 1);
+      expect(out[0]).toMatchObject(formula);
+      expect(out[1]).toBe('');
+      expect(getExcelExportCellValue).toHaveBeenCalledWith(item, grid.getColumns()[0], 1, {
+        worksheetRow: 3,
+        value: 3,
+        spannedColumns: new Set(['id']),
+      });
     });
 
     it('readRegularRowData performs partial colspan merge', () => {
@@ -2217,6 +2231,7 @@ describe('ExcelExportService', () => {
         getData: vi.fn().mockReturnValue(dv),
         getOptions: vi.fn().mockReturnValue({} as any),
         getColumns: vi.fn().mockReturnValue([
+          { id: 'total', field: 'total', width: 50 },
           { id: 'id', field: 'id', width: 50 },
           { id: 'name', field: 'name', width: 50 },
         ]),
@@ -2228,11 +2243,19 @@ describe('ExcelExportService', () => {
       (svc as any)._sheet = wb.createWorksheet({ name: 'Sheet1' });
       (svc as any)._stylesheet = wb.getStyleSheet();
       (svc as any)._stylesheetFormats = { boldFormat: (svc as any)._stylesheet.createFormat({ font: { bold: true } }) };
-      (svc as any)._excelExportOptions = {};
+      (svc as any)._excelExportOptions = { exportFxAsFormula: true };
+      const getExcelExportCellValue = vi.fn();
+      (svc as any)._cellProviders = [{ getExcelExportCellValue }];
       const mergeSpy = vi.spyOn((svc as any)._sheet, 'mergeCells');
-      const out = (svc as any).readRegularRowData(grid.getColumns(), 0, { id: 1, name: 'X' }, 0);
+      const item = { total: 5, id: 1, name: 'X' };
+      const out = (svc as any).readRegularRowData(grid.getColumns(), 0, item, 0);
       expect(mergeSpy).toHaveBeenCalled();
       expect(out).toContain('');
+      expect(getExcelExportCellValue).toHaveBeenCalledWith(item, grid.getColumns()[0], 0, {
+        worksheetRow: 2,
+        value: 5,
+        spannedColumns: new Set(['id', 'name']),
+      });
     });
 
     it('readRegularRowData performs full-row * colspan merge', () => {
@@ -2781,6 +2804,81 @@ describe('ExcelExportService', () => {
       expect(output[0]).toBe('A');
       expect((service as any)._regularCellExcelFormats.title.excelFormatId).toBeDefined();
       expect((service as any)._regularCellExcelFormats.title.getDataValueParser).toBe(parserSpy);
+    });
+
+    it('readRegularRowData should use the first cell value supplied by an ExcelExportCellProvider and keep the column style by default', () => {
+      service.init(gridStub, container);
+      const localColumns = [{ id: 'total', field: 'total', width: 100, type: 'number' }] as unknown as Column[];
+      (service as any)._excelExportOptions = { htmlDecode: true, autoDetectCellFormat: true };
+      (service as any)._workbook = new Workbook();
+      (service as any)._sheet = (service as any)._workbook.createWorksheet({ name: 'Sheet1' });
+      (service as any)._stylesheet = (service as any)._workbook.getStyleSheet();
+      const boldFmt = (service as any)._stylesheet.createFormat({ font: { bold: true } });
+      const strFmt = (service as any)._stylesheet.createFormat({ format: '@' });
+      const numFmt = (service as any)._stylesheet.createFormat({ format: '0' });
+      (service as any)._stylesheetFormats = { boldFormat: boldFmt, stringFormat: strFmt, numberFormat: numFmt };
+      const getExcelExportCellValue = vi.fn().mockReturnValueOnce({ value: 'B2*C2', metadata: { type: 'formula' } });
+      (service as any)._cellProviders = [{ getExcelExportCellValue: vi.fn() }, { getExcelExportCellValue }];
+
+      const metadataCache = (service as any).preCalculateColumnMetadata(localColumns);
+      const output = (service as any).readRegularRowData(localColumns, 0, { id: 'id_1', total: 0 }, 0, metadataCache);
+      const nextOutput = (service as any).readRegularRowData(localColumns, 1, { id: 'id_2', total: 5 }, 1, metadataCache);
+
+      expect(output[0]).toEqual({ value: 'B2*C2', metadata: { type: 'formula', style: expect.any(Number) } });
+      expect(getExcelExportCellValue).toHaveBeenCalledWith({ id: 'id_1', total: 0 }, localColumns[0], 0, {
+        worksheetRow: 2,
+        value: 0,
+        spannedColumns: undefined,
+      });
+      expect(nextOutput[0]).not.toEqual(expect.objectContaining({ value: 'B2*C2' }));
+    });
+
+    it('should call ExcelExportCellProvider start/end hooks with the export context', async () => {
+      const columns = [
+        { id: 'value', field: 'value', width: 100 },
+        { id: 'skip', field: 'skip', excludeFromExport: true },
+      ] as Column[];
+      const provider = {
+        onExcelExportStart: vi.fn(),
+        getExcelExportCellValue: vi.fn(),
+        onExcelExportEnd: vi.fn(({ workbook }) => workbook.addWorksheet(workbook.createWorksheet({ name: 'Helper' }))),
+      };
+      container.registerInstance('SharedService', { externalRegisteredResources: [{ pluginName: 'Other' }, provider] });
+      vi.spyOn(gridStub, 'getVisibleColumns').mockReturnValue(columns);
+      vi.spyOn(dataViewStub, 'getLength').mockReturnValue(1);
+      vi.spyOn(dataViewStub, 'getItem').mockReturnValue({ id: 0, value: 1 });
+      const customExcelHeader = vi.fn((_workbook, sheet) => sheet.data.push([{ value: 'Title' }]));
+      mockGridOptions.excelExportOptions = { customExcelHeader };
+      const svc = service as any;
+
+      try {
+        service.init(gridStub, container);
+        await service.exportToExcel({ ...mockExportExcelOptions, useStreamingExport: false });
+      } finally {
+        delete mockGridOptions.excelExportOptions;
+      }
+
+      expect(provider.onExcelExportStart).toHaveBeenCalledWith({
+        workbook: svc._workbook,
+        sheet: svc._sheet,
+        columns: [columns[0]],
+        dataStartRow: 3,
+        hasGroupedItems: false,
+        options: expect.objectContaining({ useStreamingExport: false }),
+        getColumnName: expect.any(Function),
+      });
+      expect(provider.onExcelExportStart.mock.calls[0][0].getColumnName(28)).toBe('AB');
+      expect(provider.getExcelExportCellValue).toHaveBeenCalledWith({ id: 0, value: 1 }, columns[0], 0, {
+        worksheetRow: 3,
+        value: 1,
+        spannedColumns: undefined,
+      });
+      expect(provider.onExcelExportEnd).toHaveBeenCalledWith({ workbook: svc._workbook, sheet: svc._sheet });
+      expect(svc._workbook.worksheets.map((sheet: any) => sheet.name)).toEqual(['Sheet1', 'Helper']);
+
+      svc._sharedService = null;
+      await service.exportToExcel({ ...mockExportExcelOptions, useStreamingExport: false });
+      expect(svc._cellProviders).toEqual([]);
     });
 
     it('efficientYield should use scheduler.postTask when available', async () => {

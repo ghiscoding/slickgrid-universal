@@ -1,7 +1,7 @@
 {
   "name": "vanilla-demo",
   "private": true,
-  "version": "11.0.0",
+  "version": "11.1.0",
   "scripts": {
     "build": "pnpm type-check && vite build",
     "type-check": "tsc --noEmit",
@@ -15,10 +15,12 @@
     "@fnando/sparkline": "catalog:",
     "@formkit/tempo": "catalog:",
     "@slickgrid-universal/binding": "workspace:*",
+    "@slickgrid-universal/calculated-columns": "workspace:*",
     "@slickgrid-universal/common": "workspace:*",
     "@slickgrid-universal/composite-editor-component": "workspace:*",
     "@slickgrid-universal/custom-tooltip-plugin": "workspace:*",
     "@slickgrid-universal/excel-export": "workspace:*",
+    "@slickgrid-universal/formula-editor": "workspace:*",
     "@slickgrid-universal/graphql": "workspace:*",
     "@slickgrid-universal/odata": "workspace:*",
     "@slickgrid-universal/pdf-export": "workspace:*",

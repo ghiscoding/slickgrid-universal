@@ -1,0 +1,29 @@
+.calculated-columns-controls {
+  display: flex;
+  align-items: center;
+  column-gap: 50px;
+}
+
+.calculated-columns-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calculated-columns-tax-rate-controls label {
+  margin: 0;
+}
+
+.calculated-columns-total-value {
+  font-weight: 700;
+}
+
+.calculated-columns-total-value--high {
+  color: var(--color-alt-warning, #d97706);
+}
+
+@media (max-width: 700px) {
+  .calculated-columns-controls {
+    flex-wrap: wrap;
+  }
+}

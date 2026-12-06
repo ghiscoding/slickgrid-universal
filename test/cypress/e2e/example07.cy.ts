@@ -1285,8 +1285,8 @@ describe('Example 07 - Row Move & Checkbox Selector Selector Plugins', () => {
       cy.get('.left-footer').should('contain', '0 items selected');
     });
 
-    it('should Tab 7x times and be focused on "% Complete" header menu then press Enter and be able to sort ascending/descending', () => {
-      pressKeyTimes('TAB', 7);
+    it('should Tab 10x times and be focused on "% Complete" header menu then press Enter and be able to sort ascending/descending', () => {
+      pressKeyTimes('TAB', 10);
       cy.get('.slick-header-columns .slick-header-menu-button:nth(2)').should('have.focus');
       cy.press(Cypress.Keyboard.Keys.ENTER);
       cy.press(Cypress.Keyboard.Keys.ENTER);
@@ -1297,11 +1297,11 @@ describe('Example 07 - Row Move & Checkbox Selector Selector Plugins', () => {
       cy.get('.slick-header-columns .slick-header-column:nth(5) .slick-sort-indicator-desc').should('exist');
     });
 
-    it('should Tab 9x times and be focused on the Grid Menu button then press Enter and use arrow to hide/show "Duration" column', () => {
+    it('should Tab 14x times and be focused on the Grid Menu button then press Enter and use arrow to hide/show "Duration" column', () => {
       const colsWithoutTitle = ['', '', 'Action', 'Duration', '% Complete', 'Start', 'Finish', 'Completed', 'Prerequisites'];
       const colsWithTitle = ['', '', 'Title', 'Action', 'Duration', '% Complete', 'Start', 'Finish', 'Completed', 'Prerequisites'];
 
-      pressKeyTimes('TAB', 9);
+      pressKeyTimes('TAB', 14);
       cy.get('.slick-grid-menu-button').should('have.focus');
       cy.press(Cypress.Keyboard.Keys.ENTER);
       pressKeyTimes('DOWN', 5);
@@ -1334,9 +1334,9 @@ describe('Example 07 - Row Move & Checkbox Selector Selector Plugins', () => {
       cy.get('.slick-headerrow-column.l6.r6 div.operator select').should('have.focus');
     });
 
-    it('should Tab 6x times and be focused on the first grid cell', () => {
+    it('should Tab 6x times and be focused on the active grid cell', () => {
       pressKeyTimes('TAB', 6);
-      cy.get('.slick-cell.l0.r0').should('have.class', 'active');
+      cy.get('.slick-cell.active').should('have.focus');
     });
 
     // not currently supported by Cypress

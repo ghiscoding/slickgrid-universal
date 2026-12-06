@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack, type Component } from 'svelte';
+  import SvelteLogo from './assets/svelte.svg';
   import Example01 from './Example01.svelte';
   import Example38 from './Example38.svelte';
   import Example39 from './Example39.svelte';
@@ -64,6 +65,8 @@
     { id: '56', name: '56- Variable Row Height (metadata)' },
     { id: '57', name: '57- RTL (Right-to-Left)' },
     { id: '58', name: '58- Sticky Financial Report' },
+    { id: '59', name: '59- Formula Editor' },
+    { id: '60', name: '60- Calculated Columns' },
   ];
 
   // Match Vue's eager loading exceptions for the first example and the two infinite-scroll demos,
@@ -145,10 +148,11 @@
   <a class="navbar-brand ms-2" href="https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/slickgrid-svelte">
     <i class="mdi mdi-github" aria-hidden="true"></i><span class="ms-2">Slickgrid-Svelte</span>
   </a>
+  <img src={SvelteLogo} class="logo" height="36" alt="Svelte" />
   <div class="github-button-container">
-    <a href="https://github.com/ghiscoding/slickgrid-universal"
-      ><img src="https://img.shields.io/github/stars/ghiscoding/slickgrid-universal?style=social" alt="GitHub stars" /></a
-    >
+    <a href="https://github.com/ghiscoding/slickgrid-universal">
+      <img src="https://img.shields.io/github/stars/ghiscoding/slickgrid-universal?style=social" alt="GitHub stars" />
+    </a>
   </div>
   <button
     class="navbar-toggler"
@@ -164,9 +168,7 @@
     <ul class="navbar-nav">
       <li class="nav-item"><a class="nav-link" href="#/home" onclick={() => (menuOpen = false)}>Home</a></li>
       <li class="nav-item">
-        <a class="nav-link" href="https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/slickgrid-svelte#readme"
-          >Documentation</a
-        >
+        <a class="nav-link" href="https://ghiscoding.gitbook.io/slickgrid-svelte/"> Documentation </a>
       </li>
     </ul>
   </div>
@@ -176,9 +178,7 @@
   <aside id="panel-left" class="panel-wm-left" aria-label="Examples">
     <ul class="nav nav-pills nav-stacked">
       <li class="nav-item fw-bold nav-docs">
-        <a class="nav-link" href="https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/slickgrid-svelte#readme"
-          >📘 Documentation</a
-        >
+        <a class="nav-link" href="https://ghiscoding.gitbook.io/slickgrid-svelte/"> 📙 Documentation </a>
       </li>
       {#each examples as example (example.id)}
         <li class="nav-item">
@@ -186,8 +186,10 @@
             class="nav-link"
             class:active={current === example.id}
             aria-current={current === example.id ? 'page' : undefined}
-            href={'#/example' + example.id}>{example.name}</a
+            href={'#/example' + example.id}
           >
+            {example.name}
+          </a>
         </li>
       {/each}
     </ul>

@@ -53,6 +53,7 @@ const gridStub = {
   getOptions: vi.fn(),
   getSelectionModel: vi.fn(),
   getSelectedRows: vi.fn(),
+  invalidate: vi.fn(),
   invalidateRow: vi.fn(),
   render: vi.fn(),
   registerPlugin: vi.fn(),
@@ -529,7 +530,7 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
       formatter: expect.any(Function),
     });
     expect(nameHtmlOutput).toBe(
-      `<label class="checkbox-selector-label selectall" for="header-selector${plugin['_selectAll_UID']}"><div class="icon-checkbox-container"><input id="header-selector${plugin['_selectAll_UID']}" type="checkbox" aria-checked="false" tabindex="-1"><div class="sgi sgi-icon-uncheck"></div></div></label>`
+      `<label class="checkbox-selector-label selectall" for="header-selector${plugin['_selectAll_UID']}"><div class="icon-checkbox-container"><input id="header-selector${plugin['_selectAll_UID']}" type="checkbox" aria-label="Select all rows" tabindex="-1" aria-checked="false"><div class="sgi sgi-icon-uncheck"></div></div></label>`
     );
   });
 
@@ -597,7 +598,7 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
     expect(plugin).toBeTruthy();
     expect(mockColumns[0]).toEqual(expect.objectContaining({ ...checkboxColumnMock, formatter: expect.any(Function) }));
     expect(nameHtmlOutput).toBe(
-      `<label class="checkbox-selector-label selectall" for="header-selector${plugin['_selectAll_UID']}"><div class="icon-checkbox-container"><input id="header-selector${plugin['_selectAll_UID']}" type="checkbox" aria-checked="false" tabindex="-1"><div class="sgi sgi-icon-uncheck"></div></div></label>`
+      `<label class="checkbox-selector-label selectall" for="header-selector${plugin['_selectAll_UID']}"><div class="icon-checkbox-container"><input id="header-selector${plugin['_selectAll_UID']}" type="checkbox" aria-label="Select all rows" tabindex="-1" aria-checked="false"><div class="sgi sgi-icon-uncheck"></div></div></label>`
     );
   });
 
@@ -626,7 +627,7 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
       maxWidth: 30,
     });
     expect(nameHtmlOutput).toBe(
-      `<label class="checkbox-selector-label selectall" for="header-selector${plugin['_selectAll_UID']}"><div class="icon-checkbox-container"><input id="header-selector${plugin['_selectAll_UID']}" type="checkbox" aria-checked="false" tabindex="-1"><div class="sgi sgi-icon-uncheck"></div></div></label>`
+      `<label class="checkbox-selector-label selectall" for="header-selector${plugin['_selectAll_UID']}"><div class="icon-checkbox-container"><input id="header-selector${plugin['_selectAll_UID']}" type="checkbox" aria-label="Select all rows" tabindex="-1" aria-checked="false"><div class="sgi sgi-icon-uncheck"></div></div></label>`
     );
   });
 
@@ -686,7 +687,103 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
 
     expect(plugin).toBeTruthy();
     expect(output.querySelector('input')?.id).toMatch(/^selector.*/);
+    expect(output.querySelector('input')?.getAttribute('aria-label')).toBe('Select row');
     expect(output.querySelector('label')?.htmlFor).toMatch(/^selector.*/);
+  });
+
+  it('should use a custom row selector aria-label', () => {
+    plugin.init(gridStub);
+    plugin.setOptions({
+      rowSelectAriaLabel: 'Select this row',
+    });
+    plugin.selectableOverride(() => true);
+    const output = plugin.getColumnDefinition().formatter!(
+      1,
+      0,
+      null,
+      { id: 'checkbox_selector', field: '' } as Column,
+      { firstName: 'Jane', lastName: 'Doe', age: 28 },
+      gridStub
+    ) as DocumentFragment;
+
+    expect(output.querySelector('input')?.getAttribute('aria-label')).toBe('Select this row');
+  });
+
+  it('should expose partial Select All as indeterminate and mixed', () => {
+    const output = plugin.createCheckboxElement('partial-selector', false, true) as DocumentFragment;
+    const input = output.querySelector('input') as HTMLInputElement;
+
+    expect(input.checked).toBe(false);
+    expect(input.indeterminate).toBe(true);
+    expect(input.getAttribute('aria-checked')).toBe('mixed');
+  });
+
+  it('should support a custom Select All aria-label', () => {
+    plugin.init(gridStub);
+    plugin.setOptions({ selectAllAriaLabel: 'Select every visible row' });
+    const output = plugin.createCheckboxElement('custom-select-all') as DocumentFragment;
+
+    expect(output.querySelector('input')?.getAttribute('aria-label')).toBe('Select every visible row');
+  });
+
+  it('should use localized checkbox selector labels from grid locales', () => {
+    vi.spyOn(gridStub, 'getOptions').mockReturnValue({
+      locales: {
+        TEXT_SELECT_ROW: 'Sélectionner la ligne',
+        TEXT_SELECT_ALL_ROWS: 'Sélectionner toutes les lignes',
+      },
+    } as GridOption);
+    plugin.init(gridStub);
+    plugin.selectableOverride(() => true);
+
+    const rowOutput = plugin.getColumnDefinition().formatter!(
+      0,
+      0,
+      null,
+      { id: '_checkbox_selector', field: '' } as Column,
+      { firstName: 'John' },
+      gridStub
+    ) as DocumentFragment;
+    const selectAllOutput = plugin.createCheckboxElement('localized-select-all') as DocumentFragment;
+
+    expect(rowOutput.querySelector('input')?.getAttribute('aria-label')).toBe('Sélectionner la ligne');
+    expect(selectAllOutput.querySelector('input')?.getAttribute('aria-label')).toBe('Sélectionner toutes les lignes');
+  });
+
+  it('should use default translation keys for checkbox selector labels', () => {
+    vi.spyOn(gridStub, 'getOptions').mockReturnValue({
+      translationNamespace: 'A11Y',
+      translationNamespaceSeparator: '.',
+    } as GridOption);
+    const translateWhenEnabledAndServiceExist = vi.fn((key: string) => (key.endsWith('SELECT_ROW') ? 'Translated select row' : 'Translated select all rows'));
+    plugin = new SlickCheckboxSelectColumn(pubSubServiceStub, {}, { translateWhenEnabledAndServiceExist } as any);
+    plugin.init(gridStub);
+    plugin.selectableOverride(() => true);
+
+    const rowOutput = plugin.getColumnDefinition().formatter!(
+      0,
+      0,
+      null,
+      { id: '_checkbox_selector', field: '' } as Column,
+      { firstName: 'John' },
+      gridStub
+    ) as DocumentFragment;
+    const selectAllOutput = plugin.createCheckboxElement('translated-select-all') as DocumentFragment;
+
+    expect(rowOutput.querySelector('input')?.getAttribute('aria-label')).toBe('Translated select row');
+    expect(selectAllOutput.querySelector('input')?.getAttribute('aria-label')).toBe('Translated select all rows');
+    expect(translateWhenEnabledAndServiceExist).toHaveBeenCalledWith('A11Y.SELECT_ROW', 'TEXT_SELECT_ROW');
+    expect(translateWhenEnabledAndServiceExist).toHaveBeenCalledWith('A11Y.SELECT_ALL_ROWS', 'TEXT_SELECT_ALL_ROWS');
+  });
+
+  it('should refresh checkbox labels when the language changes', () => {
+    plugin.init(gridStub);
+    const updateColumnHeaderSpy = vi.spyOn(gridStub, 'updateColumnHeader');
+
+    plugin.translate();
+
+    expect(updateColumnHeaderSpy).toHaveBeenCalledWith('_checkbox_selector', expect.any(DocumentFragment), 'Select/Deselect All');
+    expect(gridStub.invalidate).toHaveBeenCalled();
   });
 
   it('should trigger "onClick" event and expect toggleRowSelection to be called', () => {
@@ -771,14 +868,14 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
     expect(stopImmediatePropagationSpy).toHaveBeenCalled();
   });
 
-  it('should trigger "onKeyDown" event and expect toggleRowSelection to be called when editor "isActive" returns False', () => {
+  it.each([' ', 'Enter'])('should trigger "onKeyDown" with %s and expect toggleRowSelection to be called when editor "isActive" returns False', (key) => {
     const toggleRowSpy = vi.spyOn(plugin, 'toggleRowSelectionWithEvent');
     vi.spyOn(gridStub.getEditorLock(), 'isActive').mockReturnValue(false);
 
     plugin.init(gridStub);
     const checkboxElm = document.createElement('input');
     checkboxElm.type = 'checkbox';
-    const keyboardEvent = addVanillaEventPropagation(new Event('keyDown'), '', ' ', checkboxElm);
+    const keyboardEvent = addVanillaEventPropagation(new Event('keyDown'), '', key, checkboxElm);
     const preventDefaultSpy = vi.spyOn(keyboardEvent, 'preventDefault');
     const stopImmediatePropagationSpy = vi.spyOn(keyboardEvent, 'stopImmediatePropagation');
     vi.spyOn(gridStub, 'getColumnByIdx').mockReturnValue({ id: '_checkbox_selector', toolTip: 'Select/Deselect All', field: '_checkbox_selector' });

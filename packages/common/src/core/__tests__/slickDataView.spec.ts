@@ -2953,6 +2953,34 @@ describe('SlickDatView core file', () => {
     });
 
     describe('column classification in buildCacheContext()', () => {
+      it('does not cache a computed column whose value can depend on other fields', async () => {
+        const columns = [
+          { id: 'amount', field: 'amount', formatter: (_r: number, _c: number, value: number) => String(value), exportWithFormatter: true },
+          {
+            id: 'total',
+            field: 'total',
+            valueGetter: (item: { amount: number }) => item.amount * 2,
+            formatter: (_r: number, _c: number, value: number) => String(value),
+            exportWithFormatter: true,
+          },
+        ];
+        const dataView = new SlickDataView();
+        const grid = new SlickGrid('#myGrid', dataView, columns, {
+          enableCellNavigation: true,
+          devMode: { ownerNodeIndex: 0 },
+          enableFormattedDataCache: true,
+        });
+        const item = { id: 1, amount: 5, total: 99 };
+        dataView.setGrid(grid);
+        dataView.setItems([item]);
+        await waitForCache(dataView);
+        expect(dataView.getFormattedCellValue(0, 'amount', 'MISS')).toBe('5');
+        expect(dataView.getFormattedCellValue(0, 'total', 'MISS')).toBe('MISS');
+        expect(dataView.getCellDisplayValue(0, 'total', item)).toBeUndefined();
+        grid.destroy();
+        dataView.destroy();
+      });
+
       it('should classify columns with exportWithFormatter+formatter as dualCacheColumns (both caches populated)', async () => {
         const exportColumns = [
           { id: 'title', field: 'title', name: 'Title', formatter: (_r: any, _c: any, val: any) => `<b>${val}</b>`, exportWithFormatter: true },

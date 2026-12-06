@@ -2,6 +2,13 @@
 
 $sparkline-color: #00b78d;
 // $sparkline-color: #573585;
+.grid18 {
+  .slick-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
 
 .trading-platform.full-screen {
   position: absolute;

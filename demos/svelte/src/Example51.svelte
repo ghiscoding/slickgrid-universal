@@ -32,6 +32,12 @@
 
   let hideSubTitle = $state(false);
   let svelteGrid: SlickgridSvelteInstance | undefined;
+  let modalGrid: SlickgridSvelteInstance | undefined;
+  let popoverGrid: SlickgridSvelteInstance | undefined;
+  let showModalGrid = $state(false);
+  let showPopoverGrid = $state(false);
+  const modalDataset = loadData(50);
+  const popoverDataset = loadData(50);
 
   // mock some data (different in each dataset)
   const dataset = loadData(NB_ITEMS);
@@ -391,7 +397,9 @@
             action: (_event, args) => {
               const dataContext = args.dataContext;
               if (confirm(`Do you really want to delete row (${args.row! + 1}) with "${dataContext.title}"`)) {
-                svelteGrid?.gridService.deleteItemById(dataContext.id);
+                [svelteGrid, modalGrid, popoverGrid]
+                  .find((grid) => grid?.slickGrid === args.grid)
+                  ?.gridService.deleteItemById(dataContext.id);
               }
             },
           },
@@ -616,6 +624,18 @@
     },
   };
 
+  const smallGridOptions = { ...gridOptions, enableAutoResize: false, gridHeight: 400, gridWidth: 800, externalResources: [] };
+
+  function openGridInModal() {
+    document.querySelector<HTMLDialogElement>('.grid51-dialog')?.showModal();
+    showModalGrid = true;
+  }
+
+  function openGridInPopover() {
+    document.querySelector<HTMLElement>('.grid51-popover')?.showPopover();
+    showPopoverGrid = true;
+  }
+
   function clearGrouping() {
     svelteGrid?.dataView?.setGrouping([]);
   }
@@ -705,8 +725,8 @@
         Context Menu, Grid Menu):
       </p>
       <p class="mt-2">
-        <small
-          ><strong>Note:</strong> The demo focuses on the custom rendering capability via <code>slotRenderer</code> and
+        <small>
+          <strong>Note:</strong> The demo focuses on the custom rendering capability via <code>slotRenderer</code> and
           <code>defaultMenuItemRenderer</code>, which work across all menu plugins (SlickHeaderMenu, SlickCellMenu, SlickContextMenu,
           SlickGridMenu). Also note that the keyboard shortcuts displayed in the menus (e.g., <code>Alt+↑</code>, <code>F5</code>) are for
           demo purposes only and do not actually trigger any actions.
@@ -731,8 +751,35 @@
       <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="group-duration-sort-value-btn" onclick={groupByDuration}>
         Group by Duration
       </button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="open-modal-btn" onclick={openGridInModal}>Open grid in a modal</button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="open-popover-btn" onclick={openGridInPopover}>
+        Open grid in a popover
+      </button>
     </div>
   </section>
 
   <SlickgridSvelte gridId="grid51" {columns} options={gridOptions} {dataset} onSvelteGridCreated={gridReady} />
+  <dialog class="grid51-dialog" data-test="grid51-dialog">
+    <button data-test="close-modal-btn" onclick={() => document.querySelector<HTMLDialogElement>('.grid51-dialog')?.close()}>Close</button>
+    <div class="grid51-modal">
+      {#if showModalGrid}<SlickgridSvelte
+          gridId="grid51-modal"
+          {columns}
+          options={smallGridOptions}
+          dataset={modalDataset}
+          onSvelteGridCreated={(grid) => (modalGrid = grid)}
+        />{/if}
+    </div>
+  </dialog>
+  <div class="grid51-popover" popover data-test="grid51-popover">
+    <div class="grid51-popover-grid">
+      {#if showPopoverGrid}<SlickgridSvelte
+          gridId="grid51-popover"
+          {columns}
+          options={smallGridOptions}
+          dataset={popoverDataset}
+          onSvelteGridCreated={(grid) => (popoverGrid = grid)}
+        />{/if}
+    </div>
+  </div>
 </div>

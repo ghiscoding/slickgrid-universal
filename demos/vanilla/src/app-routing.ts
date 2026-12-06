@@ -339,11 +339,25 @@ export class AppRouting {
         route: 'example48',
         name: 'example48',
         view: './examples/example48.html',
-        viewModel: () => import('./examples/example50.js'),
+        viewModel: () => import('./examples/example48.js'),
         title: 'Example48',
       },
-      { route: '', redirect: 'example01' },
-      { route: '**', redirect: 'example01' },
+      {
+        route: 'example49',
+        name: 'example49',
+        view: './examples/example49.html',
+        viewModel: () => import('./examples/example49.js'),
+        title: 'Example49',
+      },
+      {
+        route: 'example50',
+        name: 'example50',
+        view: './examples/example50.html',
+        viewModel: () => import('./examples/example50.js'),
+        title: 'Example50',
+      },
+      { route: '', redirect: 'example18' },
+      { route: '**', redirect: 'example18' },
     ];
   }
 

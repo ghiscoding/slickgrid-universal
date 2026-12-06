@@ -26,6 +26,28 @@ describe('Example 05 - Tree Data (from a flat dataset with parentId references)'
       .should(($rows) => expect($rows).to.have.length.greaterThan(0));
   });
 
+  it('should expose and update focused tree row ARIA state', () => {
+    cy.get('.grid5 .slick-row:has(.slick-tree-toggle.collapsed)')
+      .first()
+      .invoke('attr', 'data-row')
+      .then((row) => {
+        const rowSelector = `.grid5 .slick-row[data-row="${row}"]`;
+        cy.get(`${rowSelector} .slick-cell`).first().click({ force: true }).focus().should('have.focus');
+        cy.get(rowSelector).should('have.attr', 'aria-level');
+        cy.get(rowSelector).should('have.attr', 'aria-expanded', 'false');
+        cy.get(`${rowSelector} .slick-tree-toggle`).should('have.attr', 'aria-hidden', 'true');
+        cy.get(`${rowSelector} .slick-cell`).first().should('have.attr', 'aria-label').and('include', 'collapsed');
+
+        cy.focused().type('{rightArrow}');
+        cy.get(rowSelector).should('have.attr', 'aria-expanded', 'true');
+        cy.get(`${rowSelector} .slick-cell`).first().should('have.focus').and('have.attr', 'aria-label').and('include', 'expanded');
+
+        cy.focused().type('{leftArrow}');
+        cy.get(rowSelector).should('have.attr', 'aria-expanded', 'false');
+        cy.get(`${rowSelector} .slick-cell`).first().should('have.focus').and('have.attr', 'aria-label').and('include', 'collapsed');
+      });
+  });
+
   it('should have a Grid Preset Filter on 3rd column "% Complete" and expect all rows to be filtered as well', () => {
     cy.get('.input-group-text.highest-range-percentComplete').contains('25');
 

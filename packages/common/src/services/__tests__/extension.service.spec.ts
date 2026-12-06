@@ -7,6 +7,7 @@ import {
   SlickAutoTooltip,
   SlickCellExcelCopyManager,
   SlickCellMenu,
+  SlickCheckboxSelectColumn,
   SlickColumnPicker,
   SlickContextMenu,
   SlickDraggableGrouping,
@@ -15,7 +16,6 @@ import {
   SlickHeaderMenu,
   SlickHybridSelectionModel,
   SlickRowBasedEdit,
-  type SlickCheckboxSelectColumn,
   type SlickRowMoveManager,
 } from '../../extensions/index.js';
 import type { Column, ExtensionModel, GridOption } from '../../interfaces/index.js';
@@ -435,6 +435,17 @@ describe('ExtensionService', () => {
         expect(output!.instance instanceof SlickGridMenu).toBe(true);
       });
 
+      it('should create the CheckboxSelector addon during binding when it was not pre-created', () => {
+        const checkboxSelector = { rowSelectAriaLabel: 'Select this row' };
+        const gridOptionsMock = { enableCheckboxSelector: true, checkboxSelector } as GridOption;
+        vi.spyOn(SharedService.prototype, 'gridOptions', 'get').mockReturnValue(gridOptionsMock);
+
+        service.bindDifferentExtensions();
+
+        expect(SlickCheckboxSelectColumn).toHaveBeenCalledWith(pubSubServiceStub, checkboxSelector, extensionUtility);
+        expect(mockCheckboxSelectColumn.init).toHaveBeenCalledWith(gridStub);
+      });
+
       it('should register the CheckboxSelector addon when "enableCheckboxSelector" is set in the grid options and enableSelection', () => {
         const columnsMock = [{ id: 'field1', field: 'field1', width: 100, cssClass: 'red' }] as Column[];
         const gridOptionsMock = { enableCheckboxSelector: true, enableSelection: true } as GridOption;
@@ -803,6 +814,7 @@ describe('ExtensionService', () => {
     it('should call all extensions translate methods when calling "translateAllExtensions"', () => {
       const cellMenuSpy = vi.spyOn(service, 'translateCellMenu');
       const contextMenuSpy = vi.spyOn(service, 'translateContextMenu');
+      const checkboxSpy = vi.spyOn(service, 'translateCheckboxSelector');
       const colHeaderSpy = vi.spyOn(service, 'translateColumnHeaders');
       const headerMenuSpy = vi.spyOn(service, 'translateHeaderMenu');
 
@@ -810,6 +822,7 @@ describe('ExtensionService', () => {
 
       expect(cellMenuSpy).toHaveBeenCalled();
       expect(contextMenuSpy).toHaveBeenCalled();
+      expect(checkboxSpy).toHaveBeenCalled();
       expect(colHeaderSpy).toHaveBeenCalled();
       expect(headerMenuSpy).toHaveBeenCalled();
     });

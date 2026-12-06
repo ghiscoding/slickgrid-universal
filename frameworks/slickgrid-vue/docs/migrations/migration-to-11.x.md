@@ -10,6 +10,7 @@ Open the [v11 migration skill](migration-to-11.x/SKILL.md), click GitBook's **Co
 
 ### Major Changes - Quick Summary
 
+- [Accessibility additions](#accessibility-additions)
 - minimum requirements bump
   - i18next v26+
 - [Optional i18next v27 upgrade for React and Vue](#optional-i18next-v27-upgrade-for-react-and-vue)
@@ -40,6 +41,31 @@ Open the [v11 migration skill](migration-to-11.x/SKILL.md), click GitBook's **Co
 > **Note:** If you are upgrading from a version earlier than v10, follow the previous migration guides in order before applying these v11 changes.
 
 v11 also introduces Sticky docking, a separate feature that shares similarities with Pinning. See the [Sticky Docking guide](../grid-functionalities/sticky.md) for its configuration and behavior.
+
+### Accessibility additions
+
+v11 improves keyboard and screen-reader behavior without requiring a migration for existing grids. Active cell navigation now focuses the rendered `gridcell`; visible header/filter rows and hidden/docked columns are reflected in ARIA positions. Cell and tree-grid selection state, checkbox names, keyboard column resize handles, and Cell/Context Menu activation from the Context Menu key or Shift+F10 are also supported.
+
+The following accessibility options are additive:
+
+```ts
+const gridOptions: GridOption = {
+  ariaLabel: 'Project tasks',
+  ariaLabelledBy: 'project-tasks-title', // referenced element IDs; takes precedence over ariaLabel
+  keyboardColumnResizeStep: 10,
+  columnResizeAriaLabelFormatter: (column, width) => `${column.name} column, ${width} pixels`,
+  checkboxSelector: {
+    rowSelectAriaLabel: 'Select row',
+    selectAllAriaLabel: 'Select all visible rows',
+  },
+  treeDataOptions: { columnId: 'title' },
+};
+```
+
+New locale keys are `TEXT_SELECT_ROW`, `TEXT_SELECT_ALL_ROWS`, `TEXT_TREE_LEVEL`, `TEXT_TREE_EXPANDED`, `TEXT_TREE_COLLAPSED`, and `TEXT_COLUMN_RESIZE`. Translate those through the same locale/translation mechanism as existing keys.
+
+No option change is required to retain existing behavior. Keyboard E2E tests that count Tabs may need updating because focusable column resize handles add one Tab stop per resizable column. See [Accessibility](../features/accessibility.md) for the supported key matrix and application responsibilities.
+
 
 ### Optional i18next v27 upgrade for React and Vue
 

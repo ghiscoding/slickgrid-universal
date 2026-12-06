@@ -1,6 +1,16 @@
+import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
 
+const formulaEngineSource = fileURLToPath(new URL('../packages/formula-engine/src/', import.meta.url));
+
 export default defineConfig({
+  resolve: {
+    // Collect coverage for the workspace dependency from source instead of its compiled package.
+    alias: [
+      { find: /^@slickgrid-universal\/formula-engine$/, replacement: `${formulaEngineSource}index.ts` },
+      { find: /^@slickgrid-universal\/formula-engine\/(.+)$/, replacement: `${formulaEngineSource}$1.ts` },
+    ],
+  },
   // VM tests load files directly; avoid Vite crawling generated HTML pages.
   environments: {
     __vitest_vm__: {
@@ -26,6 +36,7 @@ export default defineConfig({
         '**/salesforce-global-grid-options.ts',
         '**/*.interface.ts',
         '**/interfaces.ts',
+        '**/formula-callback.ts',
         '**/enums.index.ts',
         '**/index.ts',
         '**/*.spec.ts',

@@ -1931,6 +1931,10 @@ export class SlickDataView<TData extends SlickDataItem = any> implements CustomD
 
     for (let ci = 0; ci < columns.length; ci++) {
       const col = columns[ci];
+      // A computed value can depend on other fields or columns, so read it live.
+      if (col.valueGetter) {
+        continue;
+      }
       const plannerConfig = this.formattedDataCachePlanner?.(col, gridOptions);
       const needsExportCache = !!plannerConfig?.shouldCacheExport;
       const canReuseCellFormatterForExport = !!plannerConfig?.useCellFormatterForExport;

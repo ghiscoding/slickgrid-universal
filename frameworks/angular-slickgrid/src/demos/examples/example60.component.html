@@ -1,0 +1,54 @@
+<div id="demo-container" class="container-fluid">
+  <h2>
+    Example 60: Calculated Columns
+    <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="toggle-dark-mode" (click)="toggleDarkMode()">
+      <span class="mdi mdi-theme-light-dark"></span>
+      <span>Toggle Light/Dark</span>
+    </button>
+  </h2>
+  <p>
+    Calculated values are read-only grid columns. Add, edit, and remove their expressions from a column's Header Menu; updates to source
+    values recalculate the dependent columns.
+  </p>
+  <div class="calculated-columns-controls mb-2">
+    <div class="calculated-columns-controls-group">
+      <button class="btn btn-outline-secondary btn-sm" data-test="group-by-category-btn" (click)="groupByCategory()">
+        Group by Category
+      </button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="clear-grouping-btn" (click)="clearGrouping()">Clear Grouping</button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="export-calculated-columns-excel-btn" (click)="exportToExcel()">
+        Export to Excel
+      </button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="export-calculated-columns-formulas-btn" (click)="exportToExcel(true)">
+        Export to Excel with Formulas
+      </button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="rebind-columns-btn" (click)="rebindColumns()">Rebind Columns</button>
+      <button class="btn btn-outline-secondary btn-sm" data-test="save-calculated-columns-grid-state-btn" (click)="saveGridState()">
+        Save Grid State
+      </button>
+    </div>
+    <div class="calculated-columns-controls-group calculated-columns-tax-rate-controls">
+      <label
+        >Tax Rate (%):
+        <input
+          type="number"
+          min="0"
+          max="100"
+          step="0.25"
+          [value]="taxRate"
+          data-test="tax-rate-input"
+          (change)="setTaxRate(+$any($event.target).value)"
+      /></label>
+      <button class="btn btn-outline-secondary btn-sm" data-test="update-tax-rate-btn" (click)="updateTaxRate()">Update Tax Rate</button>
+    </div>
+  </div>
+  <div class="calculated-columns-grid grid60">
+    <angular-slickgrid
+      gridId="grid60"
+      [columns]="columns"
+      [options]="gridOptions"
+      [dataset]="dataset"
+      (onAngularGridCreated)="gridReady($event.detail)"
+    ></angular-slickgrid>
+  </div>
+</div>

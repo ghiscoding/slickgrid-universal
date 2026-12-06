@@ -23,6 +23,11 @@ In Vanilla, Angular, Aurelia, and React, `resetExternalResources()` now disposes
 
 v11 improves virtual scrolling, tree-data lookups and dataset sorting, sort comparisons, filtering, and exports. Tree Data also supports multi-column sorting. These optimizations do not by themselves require application migration changes; use the guide for API and behavior changes.
 
+## Accessibility additions
+
+Treat the v11 a11y API as additive: preserve existing behavior unless the application opts in. Grid naming uses `ariaLabel` or `ariaLabelledBy`; column resize uses `keyboardColumnResizeStep` and optional `columnResizeAriaLabelFormatter`; checkbox labels use string `checkboxSelector.rowSelectAriaLabel` / `selectAllAriaLabel` overrides; tree labels use the rendered content plus the `TEXT_TREE_*` locale keys. The matching locale keys are `TEXT_SELECT_ROW`, `TEXT_SELECT_ALL_ROWS`, `TEXT_TREE_LEVEL`, `TEXT_TREE_EXPANDED`, `TEXT_TREE_COLLAPSED`, and `TEXT_COLUMN_RESIZE`.
+
+Tests that count Tab presses may need another stop per resizable column. Do not add a core live region or a forced-colors theme; those remain opt-in consumer/system-theme concerns. Use the Accessibility guide for the supported keyboard matrix and application responsibilities.
 ## Migration workflow
 
 Read the [v11 migration guide](https://ghiscoding.gitbook.io/slickgrid-react/migrations/migration-to-11.x) before editing. It is the source of truth for option mappings and examples. If the application is older than v10, apply the earlier migration guides in order first.

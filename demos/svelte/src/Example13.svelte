@@ -192,6 +192,7 @@
     // you could debounce/throttle the input text filter if you have lots of data
     // filterTypingDebounce: 250,
     enableGrouping: true,
+    enableCellNavigation: true,
     groupItemMetadataOption: {
       toggleOnNodeTitle: true, // enable toggle of group by clicking on the toggle icon or its title (not just the toggle icon)
     },
@@ -401,9 +402,9 @@
   <div class="subtitle">
     <ul>
       <li>
-        <a href="https://ghiscoding.gitbook.io/svelte-slickgrid/grid-functionalities/grouping-aggregators" target="_blank" rel="noreferrer"
-          >Wiki docs</a
-        >
+        <a href="https://ghiscoding.gitbook.io/svelte-slickgrid/grid-functionalities/grouping-aggregators" target="_blank" rel="noreferrer">
+          Wiki docs
+        </a>
       </li>
       <li>Fully dynamic and interactive multi-level grouping with filtering and aggregates over 50'000 items</li>
       <li>Each grouping level can have its own aggregates (over child rows, child groups, or all descendant rows)..</li>

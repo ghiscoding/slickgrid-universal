@@ -14,6 +14,7 @@ import type {
   CurrentPinning,
   CurrentRowSelection,
   CurrentSorter,
+  ExternalResource,
   GridOption,
   GridState,
   TreeToggleStateChange,
@@ -216,6 +217,18 @@ export class GridStateService {
       sorters: this.getCurrentSorters(),
       pinning: this.getCurrentPinning(),
     };
+
+    const extensionState = Object.fromEntries(
+      (this.sharedService.externalRegisteredResources ?? [])
+        .filter(
+          (resource): resource is ExternalResource & Required<Pick<ExternalResource, 'getGridState'>> =>
+            typeof (resource as ExternalResource)?.getGridState === 'function'
+        )
+        .map((resource) => [resource.pluginName, resource.getGridState()])
+    );
+    if (Object.keys(extensionState).length) {
+      gridState.extensions = extensionState;
+    }
 
     // optional Grouping
     const currentGrouping = this.getCurrentGrouping();

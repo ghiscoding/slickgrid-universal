@@ -30,6 +30,7 @@ import {
   GridEventService,
   GridService,
   GridStateService,
+  hasPresetColumnWidths,
   hasStringDateColumns,
   HeaderGroupingService,
   PaginationService,
@@ -76,7 +77,7 @@ import type { AngularSlickgridOutputs, RegularEventOutput, SlickEventOutput } fr
 
 const WARN_NO_PREPARSE_DATE_SIZE = 10000; // data size to warn user when pre-parse isn't enabled
 
-export interface AngularRowDetailView {
+interface AngularRowDetailView {
   create(columns: Column[], gridOptions: GridOption): any;
   init(grid: SlickGrid, containerService?: ContainerService): void;
 }
@@ -207,7 +208,13 @@ export class AngularSlickgridComponent<TData = any> implements AfterViewInit, On
 
     // expand/autofit columns on first page load
     // we can assume that if the prevDataset was empty then we are on first load
-    if (this.slickGrid && this.options?.autoFitColumnsOnFirstLoad && prevDatasetLn === 0 && !this._isAutosizeColsCalled) {
+    if (
+      this.slickGrid &&
+      this.options?.autoFitColumnsOnFirstLoad &&
+      !hasPresetColumnWidths(this.options) &&
+      prevDatasetLn === 0 &&
+      !this._isAutosizeColsCalled
+    ) {
       this.slickGrid.autosizeColumns();
       this._isAutosizeColsCalled = true;
     }
@@ -1296,6 +1303,7 @@ export class AngularSlickgridComponent<TData = any> implements AfterViewInit, On
       grid &&
       options?.enableAutoResize &&
       options.autoFitColumnsOnFirstLoad &&
+      !hasPresetColumnWidths(options) &&
       options.enableAutoSizeColumns &&
       !this._isAutosizeColsCalled
     ) {

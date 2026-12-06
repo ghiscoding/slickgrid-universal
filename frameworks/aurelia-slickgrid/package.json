@@ -1,7 +1,7 @@
 {
   "name": "aurelia-slickgrid",
   "description": "Slickgrid components made available in Aurelia",
-  "version": "11.0.0",
+  "version": "11.1.0",
   "keywords": [
     "aurelia",
     "datagrid",
@@ -40,8 +40,8 @@
   "scripts": {
     "aurelia:dev": "tsc --watch",
     "build": "remove dist && tsc && npm run copy-i18n:dist && npm run copy-asset-lib",
-    "copy-asset-lib": "copyfiles src/assets/lib/** dist --up 2 --stat",
-    "copy-i18n:dist": "copyfiles src/assets/i18n/**/*.* dist/i18n --up 3 --stat",
+    "copy-asset-lib": "copyfiles \"src/assets/lib/**\" dist --up 2 --stat",
+    "copy-i18n:dist": "copyfiles \"src/assets/i18n/**/*.*\" dist/i18n --up 3 --stat",
     "pack": "npm pack"
   },
   "peerDependencies": {

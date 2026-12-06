@@ -15,6 +15,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { onBeforeMount, onMounted, onUnmounted, ref, type Ref } from 'vue';
+import { companyLogoFormatter } from './utilities.js';
 
 const NB_ITEMS = 200;
 const gridOptions = ref<GridOption>();
@@ -110,30 +111,14 @@ onUnmounted(() => {
 function defineGrid() {
   columns.value = [
     {
-      id: 'currency',
-      name: 'Currency',
-      field: 'currency',
+      id: 'company',
+      name: 'Company',
+      field: 'company',
+      formatter: companyLogoFormatter,
       filterable: true,
       sortable: true,
-      minWidth: 65,
-      width: 65,
-      formatter: currencyFormatter,
-      filter: {
-        model: Filters.singleSelect,
-        collection: [
-          { label: '', value: '' },
-          { label: 'CAD', value: 'CAD' },
-          { label: 'USD', value: 'USD' },
-        ],
-      },
-      grouping: {
-        getter: 'currency',
-        formatter: (g) =>
-          `Currency: <span style="color: var(--slick-primary-color); font-weight: bold;">${g.value}</span>  <span style="color: #659bff;">(${g.count} items)</span>`,
-        aggregators: [new Aggregators.Sum('amount')],
-        aggregateCollapsed: true,
-        collapsed: false,
-      },
+      minWidth: 80,
+      width: 130,
     },
     { id: 'symbol', name: 'Symbol', field: 'symbol', filterable: true, sortable: true, minWidth: 65, width: 65 },
     {
@@ -153,7 +138,6 @@ function defineGrid() {
         collapsed: false,
       },
     },
-    { id: 'company', name: 'Company', field: 'company', filterable: true, sortable: true, minWidth: 80, width: 130 },
     {
       id: 'trsnType',
       name: 'Type',
@@ -235,6 +219,32 @@ function defineGrid() {
       groupTotalsFormatter: GroupTotalFormatters.sumTotalsDollarBold,
     },
     {
+      id: 'currency',
+      name: 'Currency',
+      field: 'currency',
+      filterable: true,
+      sortable: true,
+      minWidth: 65,
+      width: 65,
+      formatter: currencyFormatter,
+      filter: {
+        model: Filters.singleSelect,
+        collection: [
+          { label: '', value: '' },
+          { label: 'CAD', value: 'CAD' },
+          { label: 'USD', value: 'USD' },
+        ],
+      },
+      grouping: {
+        getter: 'currency',
+        formatter: (g) =>
+          `Currency: <span style="color: var(--slick-primary-color); font-weight: bold;">${g.value}</span>  <span style="color: #659bff;">(${g.count} items)</span>`,
+        aggregators: [new Aggregators.Sum('amount')],
+        aggregateCollapsed: true,
+        collapsed: false,
+      },
+    },
+    {
       id: 'historic',
       name: 'Price History',
       field: 'historic',
@@ -282,6 +292,7 @@ function defineGrid() {
     enableCellNavigation: true,
     enableFiltering: true,
     cellHighlightCssClass: 'changed',
+    rowHeight: 42,
   };
 }
 
@@ -452,7 +463,7 @@ function vueGridReady(grid: SlickgridVueInstance) {
     </button>
     <button class="btn btn-outline-secondary btn-sm btn-icon ms-1" data-test="toggle-dark-mode" @click="toggleDarkMode()">
       <span class="mdi mdi-theme-light-dark"></span>
-      <span>Toggle Dark Mode</span>
+      <span>Toggle Light/Dark</span>
     </button>
   </h2>
 
@@ -526,6 +537,14 @@ function vueGridReady(grid: SlickgridVueInstance) {
 
 $sparkline-color: #00b78d;
 // $sparkline-color: #573585;
+
+#grid34 {
+  .slick-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
 
 .trading-platform.full-screen {
   position: absolute;

@@ -132,7 +132,7 @@ export class SlickGroupItemMetadataProvider implements SlickPlugin {
     containerElm.appendChild(
       createDomElement('span', {
         className: `${this._options.toggleCssClass} ${toggleClass}`,
-        ariaExpanded: String(!item.collapsed),
+        ariaHidden: 'true',
         style: { marginLeft },
       })
     );

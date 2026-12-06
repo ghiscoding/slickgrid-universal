@@ -1,6 +1,6 @@
 import { format as tempoFormat } from '@formkit/tempo';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Aggregators,
   createDomElement,
@@ -37,10 +37,30 @@ const Example51: React.FC = () => {
   const [hideSubTitle, setHideSubTitle] = useState(false);
 
   const reactGridRef = useRef<SlickgridReactInstance | null>(null);
+  const modalGridRef = useRef<SlickgridReactInstance | null>(null);
+  const popoverGridRef = useRef<SlickgridReactInstance | null>(null);
+  const [showModalGrid, setShowModalGrid] = useState(false);
+  const [showPopoverGrid, setShowPopoverGrid] = useState(false);
+  const [modalDataset] = useState(() => loadData(50));
+  const [popoverDataset] = useState(() => loadData(50));
+  const smallGridOptions = useMemo(
+    () => ({ ...gridOptions, enableAutoResize: false, gridHeight: 400, gridWidth: 800, externalResources: [] }),
+    [gridOptions]
+  );
 
   useEffect(() => {
     defineGrid();
   }, []);
+
+  function openGridInModal() {
+    document.querySelector<HTMLDialogElement>('.grid51-dialog')?.showModal();
+    setShowModalGrid(true);
+  }
+
+  function openGridInPopover() {
+    document.querySelector<HTMLElement>('.grid51-popover')?.showPopover();
+    setShowPopoverGrid(true);
+  }
 
   function reactGridReady(reactGrid: SlickgridReactInstance) {
     reactGridRef.current = reactGrid;
@@ -402,7 +422,9 @@ const Example51: React.FC = () => {
               action: (_event, args) => {
                 const dataContext = args.dataContext;
                 if (confirm(`Do you really want to delete row (${args.row! + 1}) with "${dataContext.title}"`)) {
-                  reactGridRef.current?.gridService.deleteItemById(dataContext.id);
+                  [reactGridRef.current, modalGridRef.current, popoverGridRef.current]
+                    .find((grid) => grid?.slickGrid === args.grid)
+                    ?.gridService.deleteItemById(dataContext.id);
                 }
               },
             },
@@ -751,6 +773,12 @@ const Example51: React.FC = () => {
           >
             Group by Duration
           </button>
+          <button className="btn btn-outline-secondary btn-sm" data-test="open-modal-btn" onClick={openGridInModal}>
+            Open grid in a modal
+          </button>
+          <button className="btn btn-outline-secondary btn-sm" data-test="open-popover-btn" onClick={openGridInPopover}>
+            Open grid in a popover
+          </button>
         </div>
       </section>
 
@@ -762,6 +790,39 @@ const Example51: React.FC = () => {
           dataset={dataset}
           onReactGridCreated={($event) => reactGridReady($event.detail)}
         />
+      </div>
+      <dialog className="grid51-dialog" data-test="grid51-dialog">
+        <button data-test="close-modal-btn" onClick={() => document.querySelector<HTMLDialogElement>('.grid51-dialog')?.close()}>
+          Close
+        </button>
+        <div className="grid51-modal">
+          {showModalGrid && (
+            <SlickgridReact
+              gridId="grid51-modal"
+              columns={columns}
+              options={smallGridOptions}
+              dataset={modalDataset}
+              onReactGridCreated={(event) => {
+                modalGridRef.current = event.detail;
+              }}
+            />
+          )}
+        </div>
+      </dialog>
+      <div className="grid51-popover" popover="auto" data-test="grid51-popover">
+        <div className="grid51-popover-grid">
+          {showPopoverGrid && (
+            <SlickgridReact
+              gridId="grid51-popover"
+              columns={columns}
+              options={smallGridOptions}
+              dataset={popoverDataset}
+              onReactGridCreated={(event) => {
+                popoverGridRef.current = event.detail;
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

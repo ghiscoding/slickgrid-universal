@@ -1,6 +1,6 @@
 {
   "name": "slickgrid-vue",
-  "version": "11.0.0",
+  "version": "11.1.0",
   "description": "Slickgrid-Vue",
   "license": "MIT",
   "author": "Ghislain B.",
@@ -47,7 +47,7 @@
   },
   "scripts": {
     "clean": "remove dist",
-    "vue:dev": "cross-env NODE_ENV=development vite build --watch",
+    "vue:dev": "NODE_ENV=development vite build --watch",
     "vue:dev:init": "vite build",
     "build": "pnpm clean && vue-tsc --p ./tsconfig.app.json && vite build --sourcemap",
     "type-check": "vue-tsc --build --force"
@@ -69,7 +69,6 @@
     "@microsoft/api-extractor": "^7.60.1",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/language-core": "^3.3.14",
-    "cross-env": "catalog:",
     "i18next": "catalog:",
     "i18next-vue": "catalog:",
     "sass": "catalog:",

@@ -107,6 +107,12 @@ export interface GridOption<C extends Column = Column> {
   /** Defaults to true, which leads to always show a vertical scrolling. This is rather important to use when using the Grid Menu (hamburger) */
   alwaysShowVerticalScroll?: boolean;
 
+  /** Accessible name for the grid container. Use an empty string to remove it at runtime. */
+  ariaLabel?: string;
+
+  /** Space-separated element IDs that name the grid. Use an empty string to remove it at runtime. */
+  ariaLabelledBy?: string;
+
   /** Defaults to 100, which is the asynchronous editor loading delay */
   asyncEditorLoadDelay?: number;
 
@@ -221,6 +227,12 @@ export interface GridOption<C extends Column = Column> {
 
   /** Defaults to 300, Column Resize delay before UI is stable */
   columnResizingDelay?: number;
+
+  /** Optional formatter for the accessible label of a keyboard-operable column resize handle. */
+  columnResizeAriaLabelFormatter?: (column: Column, width: number) => string;
+
+  /** Defaults to 10, width change in pixels for one keyboard resize arrow step. Hold Shift for a 1px adjustment. */
+  keyboardColumnResizeStep?: number;
 
   /**
    * Compound Filters alternate texts, there are 2 filter categories that can be changed
@@ -480,6 +492,9 @@ export interface GridOption<C extends Column = Column> {
 
   /** Do we want to enable the Excel Export? (if Yes, it will show up in the Grid Menu) */
   enableExcelExport?: boolean;
+
+  /** Do we want to enable formulas handled by an optional external resource? */
+  enableFormulas?: boolean;
 
   /** Do we want to enable Filters? */
   enableFiltering?: boolean;

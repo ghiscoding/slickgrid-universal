@@ -413,6 +413,36 @@ describe('Example 04 - Pinned Grid', () => {
     getCell(3, 1).should('contain', 'Task 4');
   });
 
+  it('should open the Cell Menu with Shift+F10 without clearing row selection', () => {
+    const rowCheckbox = () => getCell(3, 0).find('input[type="checkbox"]');
+    rowCheckbox().check({ force: true });
+    getCell(3, 0).focus();
+    cy.focused().trigger('keydown', { key: 'Home' });
+    // End jumps straight to the Action column, so autoEdit editors on the cells in between never open
+    cy.focused().trigger('keydown', { key: 'End' });
+    cy.focused().should('have.class', 'l8');
+    cy.focused().trigger('keydown', { key: 'F10', shiftKey: true });
+
+    cy.get('.slick-cell-menu.slick-menu-level-0').should('be.visible');
+    rowCheckbox().should('be.checked');
+    cy.get('body').trigger('mousedown');
+    rowCheckbox().uncheck({ force: true });
+  });
+
+  it('should open the Context Menu with the Context Menu key without clearing row selection', () => {
+    const rowCheckbox = () => getCell(3, 0).find('input[type="checkbox"]');
+    rowCheckbox().check({ force: true });
+    getCell(3, 0).focus();
+    cy.focused().trigger('keydown', { key: 'Home' });
+    cy.focused().should('have.class', 'l0');
+    cy.focused().trigger('keydown', { key: 'ContextMenu' });
+
+    cy.get('.slick-context-menu.slick-menu-level-0').should('be.visible');
+    rowCheckbox().should('be.checked');
+    cy.get('body').trigger('mousedown');
+    rowCheckbox().uncheck({ force: true });
+  });
+
   it.skip('should filter autocomplete by typing Vancouver in the "City of Origin" and expect only filtered rows to show up', () => {
     cy.get('.search-filter.filter-cityOfOrigin').type('Vancouver');
 

@@ -230,7 +230,8 @@ export class ExtensionService {
       // Checkbox Selector Plugin
       if (this.gridOptions.enableCheckboxSelector) {
         this._checkboxSelectColumn =
-          this._checkboxSelectColumn || new SlickCheckboxSelectColumn(this.pubSubService, this.gridOptions.checkboxSelector);
+          this._checkboxSelectColumn ||
+          new SlickCheckboxSelectColumn(this.pubSubService, this.gridOptions.checkboxSelector, this.extensionUtility);
         this._checkboxSelectColumn.init(this.sharedService.slickGrid);
         const createdExtension = this.getCreatedExtensionByName('checkboxSelector'); // get the instance from when it was really created earlier
         const instance = createdExtension?.instance;
@@ -363,7 +364,11 @@ export class ExtensionService {
     // we push them into a array and we'll process them by their position (if provided, else use same order that they were inserted)
     if (gridOptions.enableCheckboxSelector) {
       if (!this.getCreatedExtensionByName('checkboxSelector')) {
-        this._checkboxSelectColumn = new SlickCheckboxSelectColumn(this.pubSubService, this.sharedService.gridOptions.checkboxSelector);
+        this._checkboxSelectColumn = new SlickCheckboxSelectColumn(
+          this.pubSubService,
+          this.sharedService.gridOptions.checkboxSelector,
+          this.extensionUtility
+        );
         featureWithColumnIndexPositions.push({
           name: 'checkboxSelector',
           instance: this._checkboxSelectColumn,
@@ -448,6 +453,7 @@ export class ExtensionService {
   /** Translate all possible Extensions at once */
   translateAllExtensions(lang?: string): void {
     this.translateCellMenu();
+    this.translateCheckboxSelector();
     this.translateContextMenu();
     this.translateHeaderMenu();
     this.translateRowEditPlugin();
@@ -484,6 +490,10 @@ export class ExtensionService {
    */
   translateHeaderMenu(): void {
     this._headerMenuPlugin?.translateHeaderMenu();
+  }
+
+  translateCheckboxSelector(): void {
+    this._checkboxSelectColumn?.translate();
   }
 
   /**

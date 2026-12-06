@@ -1,7 +1,7 @@
 {
   "name": "aurelia-slickgrid-demo",
   "private": true,
-  "version": "11.0.0",
+  "version": "11.1.0",
   "description": "Aurelia-Slickgrid demos",
   "keywords": [
     "aurelia",
@@ -32,11 +32,13 @@
     "@fnando/sparkline": "catalog:",
     "@formkit/tempo": "catalog:",
     "@popperjs/core": "catalog:",
+    "@slickgrid-universal/calculated-columns": "workspace:*",
     "@slickgrid-universal/aurelia-row-detail-plugin": "workspace:*",
     "@slickgrid-universal/common": "workspace:*",
     "@slickgrid-universal/composite-editor-component": "workspace:*",
     "@slickgrid-universal/custom-tooltip-plugin": "workspace:*",
     "@slickgrid-universal/excel-export": "workspace:*",
+    "@slickgrid-universal/formula-editor": "workspace:*",
     "@slickgrid-universal/graphql": "workspace:*",
     "@slickgrid-universal/odata": "workspace:*",
     "@slickgrid-universal/pdf-export": "workspace:*",
