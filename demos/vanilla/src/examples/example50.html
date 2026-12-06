@@ -1,8 +1,8 @@
-<h3 class="title is-3">Example 48 - Pivot Table</h3>
+<h3 class="title is-3">Example 50 - Pivot Table</h3>
 <p class="mb-3">Drag fields between Filters, Columns, Rows, and Values. Double-click a value to see its source rows.</p>
-<div class="grid48-actions mb-3">
-  <label for="grid48-dataset">Dataset</label>
-  <select data-test="dataset-select" id="grid48-dataset" class="select" onchange.trigger="changeDataset(event.target.value)">
+<div class="grid50-actions mb-3">
+  <label for="grid50-dataset">Dataset</label>
+  <select data-test="dataset-select" id="grid50-dataset" class="select" onchange.trigger="changeDataset(event.target.value)">
     <option value="5000">Sales (5,000 rows)</option>
     <option value="500">Sales (500 rows)</option>
     <option value="excel">Excel sample</option>
@@ -32,11 +32,8 @@
   <button class="button is-small" type="button" onclick.trigger="saveLayout()">Save layout</button>
   <button class="button is-small" type="button" onclick.trigger="restoreLayout()">Restore layout</button>
   <button class="button is-small" type="button" onclick.trigger="resetLayout()">Reset layout</button>
-  <button class="button is-small" data-test="export-excel-btn" onclick.trigger="exportToExcel()">
-    <span class="mdi mdi-file-excel-outline"></span>
-    <span>Export to Excel</span>
-  </button>
+  <button class="button is-small" type="button" onclick.trigger="exportToExcel()">Excel Export</button>
 </div>
-<div class="grid48" data-test="grid48">
-  <div class="grid48-slot"><div class="grid48-grid"></div></div>
+<div class="grid50" data-test="grid50">
+  <div class="grid50-slot"><div class="grid50-grid"></div></div>
 </div>
