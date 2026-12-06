@@ -814,4 +814,58 @@ describe('Example 48 - Pivot Table', () => {
     expectAreaFields('columns', ['orderDate.year']);
     cy.get(`${areaList('values')} .slick-pivot-pill`).should('have.length', 1);
   });
+
+  it('downloads the Pivot view and preserves reordered source columns', () => {
+    cy.visit(`${Cypress.config('baseUrl')}/example48`);
+    expectAreaFields('rows', ['region', 'country']);
+    expectAreaFields('columns', ['orderDate.year']);
+    const defaultSourceHeaders = [
+      'Region',
+      'Country',
+      'Channel',
+      'Category',
+      'Product',
+      'Order Id',
+      'Order Date',
+      'units',
+      'Unit Price',
+      'discount',
+      'amount',
+    ];
+    let sourceHeaders: string[];
+    const pivotMode = `${panel} .slick-pivot-mode-checkbox`;
+    const sourceHeader = (id: string) => `${grid} .slick-header-column[data-id="${id}"]:visible`;
+    cy.get(pivotMode).uncheck();
+    cy.window().should((win: any) => {
+      expect(win.grid.getColumns().map((column: any) => column.name)).to.deep.equal(defaultSourceHeaders);
+    });
+    cy.get(sourceHeader('amount')).first().drag(sourceHeader('category'));
+    cy.window().should((win: any) => {
+      sourceHeaders = win.grid.getColumns().map((column: any) => column.name);
+      expect(sourceHeaders).to.have.members(defaultSourceHeaders);
+      expect(sourceHeaders.indexOf('amount')).to.be.lessThan(sourceHeaders.indexOf('discount'));
+    });
+    cy.get(pivotMode).check();
+
+    cy.contains('button', 'Excel Export').click();
+
+    cy.task('readLatestXlsxExport', { downloadsFolder: Cypress.config('downloadsFolder'), timeoutMs: 15000 }).then((xlsx: any) => {
+      expect(xlsx.fileName).to.match(/^example48-pivot.*\.xlsx$/i);
+      expect(xlsx.sheetNames).to.deep.equal(['Pivot View', 'Source Data']);
+      expect(xlsx.sheetName).to.equal('Pivot View');
+      expect(xlsx.header).to.deep.equal(['Row Labels', '2023', '2024', '2025', 'Grand Total']);
+      expect(xlsx.rowCount).to.equal(18);
+      expect(xlsx.dataRows[0]).to.deep.equal(['East', 'US$185,835', 'US$185,070', 'US$183,563', 'US$554,468']);
+      expect(xlsx.dataRows[1][0].trim()).to.equal('China');
+    });
+    cy.task('readLatestXlsxExport', { downloadsFolder: Cypress.config('downloadsFolder'), sheetIndex: 1 }).then((xlsx: any) => {
+      expect(xlsx.sheetName).to.equal('Source Data');
+      expect(xlsx.header).to.deep.equal(sourceHeaders);
+      expect(xlsx.rowCount).to.equal(5001);
+      const defaultFirstRow = ['East', 'China', 'Online', 'Hardware', 'Hardware 1', '1', '44927', '1', '5', '0', '5'];
+      expect(xlsx.firstDataRow).to.deep.equal(sourceHeaders.map((header) => defaultFirstRow[defaultSourceHeaders.indexOf(header)]));
+    });
+    expectAreaFields('rows', ['region', 'country']);
+    expectAreaFields('columns', ['orderDate.year']);
+  });
 });

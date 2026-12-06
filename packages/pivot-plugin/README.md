@@ -36,6 +36,29 @@ For a local DataView, Pivot reads the source with `getItems()` and applies the P
 
 For a remote dataset, a local pivot can only use the items loaded in the browser. A Pivot provider can compute results from a different dataset, such as one held by a server, according to the provider's implementation.
 
+## Export an Excel PivotTable (experimental)
+
+Use the usual **Export to Excel** grid menu command or call `exportToExcel()` from your own button. On a Pivot grid, import the Excel service from the Pivot package and pass it the grid's Pivot instance. Example 48 uses this setup.
+
+```ts
+import { ExcelExportService } from '@slickgrid-universal/pivot-plugin/excel';
+
+const excel = new ExcelExportService(pivot);
+const gridOptions = {
+  enableExcelExport: true,
+  excelExportOptions: { filename: 'Sales' },
+  externalResources: [pivot, fieldList, excel],
+};
+```
+
+Source mode uses the ordinary grid Excel exporter. In Pivot mode the workbook opens on **Pivot View** with the current rows, columns, totals, and display-formatted values as text. **Source Data** follows the source grid's column order and includes the records available through Pivot drill-down.
+
+These two sheets are snapshots. To also include a refreshable Excel PivotTable, use `new ExcelExportService(pivot, { includeNativeSummary: true })`. The experimental writer supports one text field and one Sum. When the layout supplies both, this option adds **Pivot Summary** and a two-column **Pivot Input** sheet. Edit **Pivot Input** and refresh the summary in Excel.
+
+The main Pivot package entry point leaves the Excel exporter out of the application's bundle. The experimental native summary requires the upcoming release of `excel-builder-vanilla` with the `/pivot` entry point. The service loads the experimental PivotTable writer when it needs the native summary.
+
+For a custom export action, the same entry point also exposes `downloadPivotExcelFile`. It accepts a supported local `SlickPivot` instance with one text row field and one visible Sum, or explicit `{ rowField, valueField, rows }` options with optional `view` and `sourceColumns`.
+
 ## Drill-down details
 
 Double-clicking a Pivot value opens a details dialog showing its source rows. The dialog creates a separate, basic SlickGrid with sortable columns and its own lifecycle. It does not initialize the host wrapper's services or extensions, including GridMenu, ColumnPicker, and filters. Configure the dialog through the field-list resource's `details` option, including `maxRows`, `columns`, and `gridOptions`.

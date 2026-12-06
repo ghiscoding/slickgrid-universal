@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./excel": {
+      "types": "./dist/excel.d.ts",
+      "default": "./dist/excel.js"
+    },
     "./package.json": "./package.json",
     "./dist/styles/*": "./dist/styles/*"
   },
@@ -41,7 +45,9 @@
   "dependencies": {
     "@slickgrid-universal/common": "workspace:*",
     "@slickgrid-universal/binding": "workspace:*",
-    "@slickgrid-universal/utils": "workspace:*"
+    "@slickgrid-universal/excel-export": "workspace:*",
+    "@slickgrid-universal/utils": "workspace:*",
+    "excel-builder-vanilla": "^5.3.1"
   },
   "devDependencies": {
     "autoprefixer": "^10.6.2",

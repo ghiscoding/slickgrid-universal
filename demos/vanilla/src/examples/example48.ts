@@ -1,5 +1,6 @@
 import { Filters, Formatters, type Column, type GridOption } from '@slickgrid-universal/common';
 import { SlickPivot, SlickPivotFieldList, type PivotField, type PivotSpec } from '@slickgrid-universal/pivot-plugin';
+import { ExcelExportService } from '@slickgrid-universal/pivot-plugin/excel';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import '@slickgrid-universal/pivot-plugin/dist/styles/css/slick.pivot-salesforce.css';
 import { ExampleGridOptions } from './example-grid-options.js';
@@ -86,6 +87,7 @@ export default class Example48 {
   gridBundle?: SlickVanillaGridBundle;
   pivot?: SlickPivot;
   fieldList?: SlickPivotFieldList;
+  excelExportService?: ExcelExportService;
   savedSpec?: PivotSpec;
   rowCount = 5000;
 
@@ -100,7 +102,13 @@ export default class Example48 {
       return;
     }
     this.pivot = new SlickPivot();
-    this.fieldList = new SlickPivotFieldList({ container, pivot: this.pivot, width: 320, details: { gridOptions: { rowHeight: 32 } } });
+    this.excelExportService = new ExcelExportService(this.pivot);
+    this.fieldList = new SlickPivotFieldList({
+      container,
+      pivot: this.pivot,
+      width: 320,
+      details: { gridOptions: { rowHeight: 32 } },
+    });
     this.columns = [
       { id: 'region', field: 'region', name: 'Region', sortable: true, filterable: true, filter: { model: Filters.inputText } },
       { id: 'country', field: 'country', name: 'Country', sortable: true, filterable: true, filter: { model: Filters.inputText } },
@@ -158,8 +166,10 @@ export default class Example48 {
       enableCellNavigation: true,
       editable: true,
       autoEdit: false,
+      enableExcelExport: true,
+      excelExportOptions: { filename: 'example48-pivot' },
       datasetIdPropertyName: 'orderId',
-      externalResources: [this.pivot, this.fieldList],
+      externalResources: [this.pivot, this.fieldList, this.excelExportService],
       pivotOptions: {
         fields: Object.entries(pivotFieldOptions).map(([id, options]) => ({ id, ...options })),
         pivotMode: true,
@@ -175,6 +185,7 @@ export default class Example48 {
     this.gridBundle = undefined;
     this.pivot = undefined;
     this.fieldList = undefined;
+    this.excelExportService = undefined;
   }
 
   async changeDataset(value: string): Promise<void> {
@@ -278,12 +289,13 @@ export default class Example48 {
     }
     gridElement.replaceChildren();
     this.pivot = new SlickPivot();
-    this.fieldList = new SlickPivotFieldList({ container, pivot: this.pivot, width: 320, details: { gridOptions: { rowHeight: 32 } } });
+    this.excelExportService = new ExcelExportService(this.pivot);
+    this.fieldList = new SlickPivotFieldList({ ...this.fieldList!.getOptions(), pivot: this.pivot });
     this.gridOptions = {
       ...this.gridOptions,
       autoResize: { container: gridSlot, calculateAvailableSizeBy: 'container', resizeDetection: 'container', bottomPadding: 0 },
       rtl,
-      externalResources: [this.pivot, this.fieldList],
+      externalResources: [this.pivot, this.fieldList, this.excelExportService],
       pivotOptions: { ...options, fields: currentFields, pivotMode: false, spec: currentSpec },
     };
     this.gridBundle = new Slicker.GridBundle(gridElement, this.columns, { ...ExampleGridOptions, ...this.gridOptions }, this.dataset);
@@ -319,6 +331,10 @@ export default class Example48 {
           }
         : undefined,
     });
+  }
+
+  exportToExcel(): void {
+    void this.excelExportService?.exportToExcel();
   }
 
   saveLayout(): void {

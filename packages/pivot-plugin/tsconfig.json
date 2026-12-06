@@ -18,6 +18,9 @@
       "path": "../binding"
     },
     {
+      "path": "../excel-export"
+    },
+    {
       "path": "../utils"
     }
   ]

@@ -185,7 +185,23 @@ describe('SlickPivot plugin', () => {
     await pivot.setPivotMode(false);
     expect(pivot.isPivotMode()).toBe(true);
     expect(grid.getData()).toBe(pivot.rowModel);
+    expect(pivot.getSourceColumns()).toBeUndefined();
     expect(warning).toHaveBeenCalled();
+  });
+
+  it('reads the source column order directly from the host grid outside Pivot Mode', () => {
+    const { grid } = createMockGrid();
+    const pivot = new SlickPivot({ pivotMode: false, fields, source: createRows(), spec: baseSpec });
+    created.push(pivot);
+    expect(pivot.getSourceColumns()).toBeUndefined();
+    pivot.init(grid);
+    const columns = [
+      { id: 'amount', field: 'amount', name: 'Amount' },
+      { id: 'region', field: 'region', name: 'Region' },
+    ];
+    grid.setColumns(columns);
+
+    expect(pivot.getSourceColumns()).toEqual(columns);
   });
 
   it('handles operations before an asynchronous provider returns a result', () => {

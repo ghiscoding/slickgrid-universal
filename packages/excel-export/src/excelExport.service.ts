@@ -184,45 +184,8 @@ export class ExcelExportService implements ExternalResource, BaseExcelExportServ
     this._fileFormat = this._excelExportOptions.format || 'xlsx';
     const useStreamingExport = !!this._excelExportOptions.useStreamingExport;
 
-    // reset references of detected Excel formats
-    this._regularCellExcelFormats = Object.create(null);
-    this._groupTotalExcelFormats = Object.create(null);
-
-    // prepare the Excel Workbook & Sheet
-    const worksheetOptions = { name: this._excelExportOptions.sheetName || 'Sheet1' };
-    this._workbook = new Workbook();
-    this._sheet = this._workbook.createWorksheet(worksheetOptions);
-
-    // add any Excel Format/Stylesheet to current Workbook
-    this._stylesheet = this._workbook.getStyleSheet();
-
-    // create some common default Excel formatters that will be used
-    const boldFormat = this._stylesheet.createFormat({ font: { bold: true } });
-    const stringFormat = this._stylesheet.createFormat({ format: '@' });
-    const numberFormat = this._stylesheet.createFormat({ format: '0' });
-    this._stylesheetFormats = Object.assign(Object.create(null), { boldFormat, numberFormat, stringFormat });
-    this._sheet.setColumnFormats([boldFormat]);
-
     try {
-      // get all data by reading all DataView rows with yielding for responsiveness
-      const dataOutput = await this.getDataOutputAsync();
-
-      if (this._gridOptions?.excelExportOptions?.customExcelHeader) {
-        this._gridOptions.excelExportOptions.customExcelHeader(this._workbook, this._sheet);
-      }
-
-      const columns = this.getColumns();
-      this._sheet.setColumns(this.getColumnStyles(columns));
-
-      const currentSheetData = this._sheet.data;
-      let finalOutput = currentSheetData;
-      if (Array.isArray(currentSheetData) && Array.isArray(dataOutput)) {
-        finalOutput = this._sheet.data.concat(dataOutput);
-      }
-
-      this._sheet.setData(finalOutput);
-
-      this._workbook.addWorksheet(this._sheet);
+      await this.prepareWorkbook();
 
       // MIME type could be undefined, if that's the case we'll detect the type by its file extension
       // user could also provide its own mime type, if however an empty string is provided we will consider to be without any MIME type)
@@ -265,6 +228,48 @@ export class ExcelExportService implements ExternalResource, BaseExcelExportServ
       this._pubSubService?.publish('onAfterExportToExcel', { error, durationMs: Date.now() - exportStartTime });
       return false;
     }
+  }
+
+  /** Populate the workbook before the shared Excel download flow. */
+  protected async prepareWorkbook(): Promise<void> {
+    // reset references of detected Excel formats
+    this._regularCellExcelFormats = Object.create(null);
+    this._groupTotalExcelFormats = Object.create(null);
+
+    // prepare the Excel Workbook & Sheet
+    const worksheetOptions = { name: this._excelExportOptions.sheetName || 'Sheet1' };
+    this._workbook = new Workbook();
+    this._sheet = this._workbook.createWorksheet(worksheetOptions);
+
+    // add any Excel Format/Stylesheet to current Workbook
+    this._stylesheet = this._workbook.getStyleSheet();
+
+    // create some common default Excel formatters that will be used
+    const boldFormat = this._stylesheet.createFormat({ font: { bold: true } });
+    const stringFormat = this._stylesheet.createFormat({ format: '@' });
+    const numberFormat = this._stylesheet.createFormat({ format: '0' });
+    this._stylesheetFormats = Object.assign(Object.create(null), { boldFormat, numberFormat, stringFormat });
+    this._sheet.setColumnFormats([boldFormat]);
+
+    // get all data by reading all DataView rows with yielding for responsiveness
+    const dataOutput = await this.getDataOutputAsync();
+
+    if (this._gridOptions?.excelExportOptions?.customExcelHeader) {
+      this._gridOptions.excelExportOptions.customExcelHeader(this._workbook, this._sheet);
+    }
+
+    const columns = this.getColumns();
+    this._sheet.setColumns(this.getColumnStyles(columns));
+
+    const currentSheetData = this._sheet.data;
+    let finalOutput = currentSheetData;
+    if (Array.isArray(currentSheetData) && Array.isArray(dataOutput)) {
+      finalOutput = this._sheet.data.concat(dataOutput);
+    }
+
+    this._sheet.setData(finalOutput);
+
+    this._workbook.addWorksheet(this._sheet);
   }
 
   /**

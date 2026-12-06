@@ -760,6 +760,11 @@ export class SlickPivot implements SlickPlugin {
     return this._options.source;
   }
 
+  /** Source grid columns in their current order, including the layout saved when Pivot Mode was enabled. */
+  getSourceColumns(): Column[] | undefined {
+    return this._hostState?.columns ?? (this._dedicatedGrid ? undefined : this._grid?.getColumns());
+  }
+
   /** Replace the source rows and re-pivot */
   setSource(source: PivotSource): Promise<void> {
     this._options.source = source;

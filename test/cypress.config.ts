@@ -8,11 +8,13 @@ interface ReadLatestXlsxTaskOptions {
   minModifiedTime?: number;
   timeoutMs?: number;
   maxDataRows?: number;
+  sheetIndex?: number;
 }
 
 interface ParsedXlsxExport {
   fileName: string;
   sheetName: string;
+  sheetNames: string[];
   rowCount: number;
   header: string[];
   firstDataRow: string[];
@@ -150,35 +152,37 @@ function parseSheetRowValues(sheetXml: string, sharedStrings: string[], rowNumbe
   return values;
 }
 
-function parseXlsxExport(filePath: string, maxDataRows = 10): ParsedXlsxExport {
+function parseXlsxExport(filePath: string, maxDataRows = 10, sheetIndex = 0): ParsedXlsxExport {
   const zipBuffer = fs.readFileSync(filePath);
   const entries = extractZipEntries(zipBuffer);
 
   const workbookXml = entries.get('xl/workbook.xml')?.toString('utf8') || '';
-  const sheetNameMatch = workbookXml.match(/<sheet[^>]*name="([^"]+)"/);
-  const sheetName = decodeXmlEntities(sheetNameMatch?.[1] || '');
+  const sheetNames = Array.from(workbookXml.matchAll(/<sheet\b[^>]*name="([^"]+)"/g), (match) => decodeXmlEntities(match[1]));
+  const sheetName = sheetNames[sheetIndex];
   if (!sheetName) {
     throw new Error(`No worksheet found in exported file "${path.basename(filePath)}"`);
   }
 
-  const firstSheetXml = entries.get('xl/worksheets/sheet1.xml')?.toString('utf8') || '';
-  if (!firstSheetXml) {
-    throw new Error(`Missing worksheet payload "xl/worksheets/sheet1.xml" in "${path.basename(filePath)}"`);
+  const sheetPath = `xl/worksheets/sheet${sheetIndex + 1}.xml`;
+  const sheetXml = entries.get(sheetPath)?.toString('utf8') || '';
+  if (!sheetXml) {
+    throw new Error(`Missing worksheet payload "${sheetPath}" in "${path.basename(filePath)}"`);
   }
 
   const sharedStringsXml = entries.get('xl/sharedStrings.xml')?.toString('utf8') || '';
   const sharedStrings = sharedStringsXml ? parseSharedStrings(sharedStringsXml) : [];
 
-  const header = parseSheetRowValues(firstSheetXml, sharedStrings, 1);
-  const firstDataRow = parseSheetRowValues(firstSheetXml, sharedStrings, 2);
-  const rowCountMatches = [...firstSheetXml.matchAll(/<row\b/g)];
+  const header = parseSheetRowValues(sheetXml, sharedStrings, 1);
+  const firstDataRow = parseSheetRowValues(sheetXml, sharedStrings, 2);
+  const rowCountMatches = [...sheetXml.matchAll(/<row\b/g)];
   const dataRows = Array.from({ length: Math.max(0, maxDataRows) }, (_unused, index) =>
-    parseSheetRowValues(firstSheetXml, sharedStrings, index + 2)
+    parseSheetRowValues(sheetXml, sharedStrings, index + 2)
   );
 
   return {
     fileName: path.basename(filePath),
     sheetName,
+    sheetNames,
     rowCount: rowCountMatches.length,
     header,
     firstDataRow,
@@ -271,6 +275,7 @@ export default defineConfig({
           minModifiedTime = 0,
           timeoutMs = 10000,
           maxDataRows = 10,
+          sheetIndex = 0,
         }: ReadLatestXlsxTaskOptions): Promise<ParsedXlsxExport> {
           const startTime = Date.now();
 
@@ -280,7 +285,7 @@ export default defineConfig({
               // Fallback for Windows/CI timestamp precision or delayed metadata updates.
               getLatestXlsxFile(downloadsFolder, 0);
             if (latestFilePath) {
-              return parseXlsxExport(latestFilePath, maxDataRows);
+              return parseXlsxExport(latestFilePath, maxDataRows, sheetIndex);
             }
 
             await new Promise((resolve) => setTimeout(resolve, 250));
