@@ -7584,7 +7584,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           }
         }
 
-        if (this.currentEditor.position) {
+        // the editor's show/hide can close the editor (and nullify it), so check again before positioning
+        if (this.currentEditor?.position) {
           this.currentEditor.position(cellBox);
         }
       }
@@ -8413,7 +8414,18 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     const cell = this.getActiveCell();
     const isChar = /^[\p{L}\p{N}\p{P}\p{S}\s]$/u.test(e.key); // make sure it's a character being typed
-    if (!handled && this._options.autoEditByKeypress && cell && isChar && this.isCellEditable(cell.row, cell.cell) && !this.currentEditor) {
+    // ignore shortcuts like Ctrl/Cmd+C, but still allow characters typed with AltGraph (reported as ctrl+alt on Windows) or Alt/Option alone (macOS)
+    // Cmd always suppresses auto-edit since Firefox on macOS reports AltGraph whenever Option is held
+    const isShortcut = e.metaKey || (e.ctrlKey && !e.getModifierState?.('AltGraph'));
+    if (
+      !handled &&
+      this._options.autoEditByKeypress &&
+      cell &&
+      isChar &&
+      !isShortcut &&
+      this.isCellEditable(cell.row, cell.cell) &&
+      !this.currentEditor
+    ) {
       this.makeActiveCellEditable(undefined, false, e);
     }
 
