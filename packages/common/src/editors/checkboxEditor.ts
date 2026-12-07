@@ -9,7 +9,6 @@ import { BaseEditorClass } from './baseEditorClass.js';
  * KeyDown events are also handled to provide handling for Tab, Shift-Tab, Esc and Ctrl-Enter.
  */
 export class CheckboxEditor extends BaseEditorClass implements Editor {
-  protected override readonly validateOnManualSave = true;
   protected _checkboxContainerElm!: HTMLDivElement;
   protected _input!: HTMLInputElement;
   protected _originalValue?: boolean | string;

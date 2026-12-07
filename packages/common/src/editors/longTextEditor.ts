@@ -22,7 +22,6 @@ import { BaseEditorClass } from './baseEditorClass.js';
  * KeyDown events are also handled to provide handling for Tab, Shift-Tab, Esc and Ctrl-Enter.
  */
 export class LongTextEditor extends BaseEditorClass implements Editor {
-  protected override readonly validateOnManualSave = true;
   protected _eventHandler: SlickEventHandler;
   protected _defaultTextValue: any;
   protected _locales: Locale;
