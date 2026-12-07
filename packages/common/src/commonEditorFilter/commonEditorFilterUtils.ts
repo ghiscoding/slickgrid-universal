@@ -179,7 +179,7 @@ export function resetDatePicker(pickerInstance: Calendar): void {
 }
 
 /** Create a blank entry for Select Editor/Filter that can be added to the collection. It will also reuse the same collection structure provided by the user */
-export function createBlankSelectEntry(labelName: string, valueName: string, labelPrefixName?: string, labelSuffixName?: string): any {
+function createBlankSelectEntry(labelName: string, valueName: string, labelPrefixName?: string, labelSuffixName?: string): any {
   const blankEntry = {
     [labelName]: '',
     [valueName]: '',

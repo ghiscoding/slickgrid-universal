@@ -2,7 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   "entry": [
     "src/index.ts",
-    "src/main.ts"
+    "src/main.ts",
+    "scripts/build-package-styles.mjs"
   ],
   "ignorePatterns": [
     "**/package.json",
@@ -14,7 +15,8 @@
     "**/*/styles/slick-row-detail.scss"
   ],
   "ignoreUnresolvedImports": [
-    "@slickgrid-universal/common/dist/styles/sass/**"
+    "@slickgrid-universal/common/dist/styles/sass/**",
+    "@slickgrid-universal/calculated-columns/dist/styles/sass/**"
   ],
   "workspaces": {
     "packages": [

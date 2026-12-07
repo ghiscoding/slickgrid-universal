@@ -11,6 +11,7 @@ const DEFAULT_DECIMAL_PLACES = 0;
  * KeyDown events are also handled to provide handling for Tab, Shift-Tab, Esc and Ctrl-Enter.
  */
 export class InputEditor extends BaseEditorClass implements Editor {
+  protected override readonly validateOnManualSave = true;
   protected _isInternalFocusInProgress = false;
   protected _input!: HTMLInputElement | undefined;
   protected _inputType = 'text';

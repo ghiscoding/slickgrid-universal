@@ -19,6 +19,7 @@ import type {
 export abstract class BaseEditorClass {
   protected _bindEventService: BindingEventService;
   protected _isValueTouched = false;
+  protected readonly validateOnManualSave: boolean = false;
   /** is the Editor disabled? */
   disabled = false;
 
@@ -75,7 +76,11 @@ export abstract class BaseEditorClass {
   }
 
   save(): void {
-    if (this.hasAutoCommitEdit && this.validate()?.valid) {
+    const canAutoCommit = this.validateOnManualSave
+      ? this.validate()?.valid && this.hasAutoCommitEdit
+      : this.hasAutoCommitEdit && this.validate()?.valid;
+
+    if (canAutoCommit) {
       // do not use args.commitChanges() as this sets the focus to the next row.
       // also the select list will stay shown when clicking off the grid
       this.grid.getEditorLock().commitCurrentEdit();
