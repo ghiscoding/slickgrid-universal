@@ -1,8 +1,8 @@
-import { emptyElement, setDeepValue } from '@slickgrid-universal/utils';
+import { emptyElement } from '@slickgrid-universal/utils';
 import { dequal } from 'dequal/lite';
 import { multipleSelect, type MultipleSelectInstance, type MultipleSelectOption, type OptionRowData } from 'multiple-select-vanilla';
 import {
-  createBlankSelectEntry,
+  addSelectCollectionEntries,
   filterCollectionWithOptions,
   getCollectionFromObjectWhenEnabled,
   sortCollectionWithOptions,
@@ -16,7 +16,6 @@ import type {
   CollectionCustomStructure,
   CollectionOption,
   CollectionOverrideArgs,
-  CompositeEditorOption,
   Editor,
   EditorArguments,
   EditorValidationResult,
@@ -30,8 +29,6 @@ import { BaseEditorClass } from './baseEditorClass.js';
  * Slickgrid editor class for multiple/single select lists
  */
 export class SelectEditor extends BaseEditorClass implements Editor {
-  protected _isValueTouched = false;
-
   /** Locales */
   protected _locales: Locale;
 
@@ -354,12 +351,10 @@ export class SelectEditor extends BaseEditorClass implements Editor {
   }
 
   show(openDelay?: number | null): void {
-    if (!this.args.isCompositeEditor && this._msInstance) {
-      this._msInstance.open(openDelay);
-    } else if (this.args.isCompositeEditor) {
-      // when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor
-      this.applyInputUsabilityState();
+    if (!this.args.isCompositeEditor) {
+      this._msInstance?.open(openDelay);
     }
+    super.show();
   }
 
   applyValue(item: any, state: any): void {
@@ -379,22 +374,9 @@ export class SelectEditor extends BaseEditorClass implements Editor {
         newValue = state.split(',');
       }
 
-      // is the field a complex object, "user.address.streetNumber"
-      const isComplexObject = fieldName?.indexOf('.') > 0;
-
       // validate the value before applying it (if not valid we'll set an empty string)
       const validation = this.validate(null, newValue);
-      newValue = validation?.valid ? newValue : '';
-
-      // set the new value to the item datacontext
-      if (isComplexObject) {
-        // when it's a complex object, user could override the object path (where the editable object is located)
-        // else we use the path provided in the Field Column Definition
-        const objectPath = this.columnEditor?.complexObjectPath ?? fieldName ?? '';
-        setDeepValue(item, objectPath, newValue);
-      } else {
-        item[fieldName] = newValue;
-      }
+      this.setItemFieldValue(item, fieldName, validation?.valid ? newValue : '');
     }
   }
 
@@ -522,10 +504,6 @@ export class SelectEditor extends BaseEditorClass implements Editor {
     return value !== undefined && value !== this.originalValue;
   }
 
-  isValueTouched(): boolean {
-    return this._isValueTouched;
-  }
-
   /**
    * You can reset or clear the input value,
    * when no value is provided it will use the original value to reset (could be useful with Composite Editor Modal with edit/clone)
@@ -537,13 +515,7 @@ export class SelectEditor extends BaseEditorClass implements Editor {
       const selection = this.originalValue === undefined ? [] : [this.originalValue];
       this._msInstance.setSelects(selection);
     }
-    this._isValueTouched = false;
-
-    const compositeEditorOptions = this.args.compositeEditorOptions;
-    if (compositeEditorOptions && triggerCompositeEventWhenExist) {
-      const shouldDeleteFormValue = !clearByDisableCommand;
-      this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'user', shouldDeleteFormValue);
-    }
+    this.resetTouchedAndNotify(triggerCompositeEventWhenExist, clearByDisableCommand);
   }
 
   save(forceCommitCurrentEdit = false): void {
@@ -597,12 +569,6 @@ export class SelectEditor extends BaseEditorClass implements Editor {
   // protected functions
   // ------------------
 
-  /** when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor */
-  protected applyInputUsabilityState(): void {
-    const isCellEditable = super.checkInputUsabilityState();
-    this.disable(isCellEditable === false);
-  }
-
   protected translatePrefixSuffix(prefixSuffix: string | number): string | number {
     return this.enableTranslateLabel && this._translaterService && prefixSuffix && typeof prefixSuffix === 'string'
       ? this._translaterService.translate(prefixSuffix || ' ')
@@ -621,41 +587,18 @@ export class SelectEditor extends BaseEditorClass implements Editor {
     }
 
     // make a copy of the collection so that we don't impact SelectFilter, this could happen when calling "addBlankEntry" or "addCustomFirstEntry"
-    let collection: any[] = [];
-    if (inputCollection.length > 0) {
-      collection = [...inputCollection];
-    }
+    const collection: any[] = [...inputCollection];
 
-    // user can optionally add a blank entry at the beginning of the collection
-    // make sure however that it wasn't added more than once
-    if (
-      this.collectionOptions?.addBlankEntry &&
-      Array.isArray(collection) &&
-      collection.length > 0 &&
-      collection[0][this.valueName] !== ''
-    ) {
-      collection.unshift(createBlankSelectEntry(this.labelName, this.valueName, this.labelPrefixName, this.labelSuffixName));
-      this.collection.unshift(createBlankSelectEntry(this.labelName, this.valueName, this.labelPrefixName, this.labelSuffixName)); // also make the change on the original collection
-    }
-
-    // user can optionally add his own custom entry at the beginning of the collection
-    if (
-      this.collectionOptions?.addCustomFirstEntry &&
-      Array.isArray(collection) &&
-      collection.length > 0 &&
-      collection[0][this.valueName] !== this.collectionOptions.addCustomFirstEntry[this.valueName]
-    ) {
-      collection.unshift(this.collectionOptions.addCustomFirstEntry);
-      this.collection.unshift(this.collectionOptions.addCustomFirstEntry); // also make the change on the original collection
-    }
-
-    // user can optionally add his own custom entry at the end of the collection
-    if (this.collectionOptions?.addCustomLastEntry && Array.isArray(collection) && collection.length > 0) {
-      const lastCollectionIndex = collection.length - 1;
-      if (collection[lastCollectionIndex][this.valueName] !== this.collectionOptions.addCustomLastEntry[this.valueName]) {
-        collection.push(this.collectionOptions.addCustomLastEntry);
-      }
-    }
+    // user can optionally add a blank entry and/or custom first/last entries to the collection (also add first entries to the original collection)
+    addSelectCollectionEntries(
+      collection,
+      this.collectionOptions,
+      this.labelName,
+      this.valueName,
+      this.labelPrefixName,
+      this.labelSuffixName,
+      this.collection
+    );
 
     // assign the collection to a temp variable before filtering/sorting the collection
     let finalCollection = collection;
@@ -727,22 +670,5 @@ export class SelectEditor extends BaseEditorClass implements Editor {
     this._msInstance = multipleSelect(selectElement, this.editorElmOptions) as MultipleSelectInstance;
     this.editorElm = this._msInstance.getParentElement();
     this.columnEditor.onInstantiated?.(this._msInstance);
-  }
-
-  protected handleChangeOnCompositeEditor(
-    event: Event | null,
-    compositeEditorOptions: CompositeEditorOption,
-    triggeredBy: 'user' | 'system' = 'user',
-    isCalledByClearValue = false
-  ): void {
-    const newValue = this.serializeValue();
-
-    // when valid, we'll also apply the new value to the dataContext item object
-    if (this.validate().valid) {
-      this.applyValue(this.dataContext, newValue);
-    }
-    this.applyValue(compositeEditorOptions.formValues, newValue);
-
-    super.handleChangeOnCompositeEditor(event, compositeEditorOptions, triggeredBy, isCalledByClearValue);
   }
 }

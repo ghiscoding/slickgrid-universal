@@ -419,22 +419,12 @@ export class SlickCellExternalCopyManager {
               } else {
                 this.setDataItemValueForColumn(dt, column, clippedRange[y] ? clippedRange[y][x - xOffset] : '');
               }
-              this._grid.updateCell(desty, destx);
-              this._grid.onCellChange.notify({
-                row: desty,
-                cell: destx,
-                item: dt,
-                grid: this._grid,
-                column: {} as unknown as Column,
-              });
+              this.updateCellAndNotify(desty, destx, dt);
             }
           }
         }
 
-        const bRange = new SlickRange(activeRow, activeCell, activeRow + clipCommand.h - 1, lastDestX);
-        this.markCopySelection([bRange]);
-        this._grid.getSelectionModel()?.setSelectedRanges([bRange]);
-        this.onPasteCells.notify({ ranges: [bRange] });
+        this.selectPastedRange(activeRow, activeCell, activeRow + clipCommand.h - 1, lastDestX);
       },
       undo: () => {
         for (let y = 0; y < clipCommand.destH; y++) {
@@ -454,23 +444,12 @@ export class SlickCellExternalCopyManager {
               const dt = this._dataWrapper.getDataItem(desty);
               // Always restore from the stored old value for each cell, regardless of oneCellToMultiple
               this.setDataItemValueForColumn(dt, column, clipCommand.oldValues[y][x - xOffset]);
-              this._grid.updateCell(desty, destx);
-              this._grid.onCellChange.notify({
-                row: desty,
-                cell: destx,
-                item: dt,
-                grid: this._grid,
-                column: {} as unknown as Column,
-              });
+              this.updateCellAndNotify(desty, destx, dt);
             }
           }
         }
 
-        const bRange = new SlickRange(activeRow, activeCell, activeRow + clipCommand.h - 1, lastDestX);
-
-        this.markCopySelection([bRange]);
-        this._grid.getSelectionModel()?.setSelectedRanges([bRange]);
-        this.onPasteCells.notify({ ranges: [bRange] });
+        const bRange = this.selectPastedRange(activeRow, activeCell, activeRow + clipCommand.h - 1, lastDestX);
         if (typeof this._addonOptions.onPasteCells === 'function') {
           this._addonOptions.onPasteCells(new SlickEventData(), { ranges: [bRange] });
         }
@@ -518,6 +497,20 @@ export class SlickCellExternalCopyManager {
     } catch (err) {
       console.error(`Unable to read/write to clipboard. Please check your browser settings or permissions. Error: ${err}`);
     }
+  }
+
+  protected updateCellAndNotify(row: number, cell: number, item: any): void {
+    this._grid.updateCell(row, cell);
+    this._grid.onCellChange.notify({ row, cell, item, grid: this._grid, column: {} as unknown as Column });
+  }
+
+  /** mark & select the pasted range then notify that the cells were pasted */
+  protected selectPastedRange(fromRow: number, fromCell: number, toRow: number, toCell: number): SlickRange {
+    const range = new SlickRange(fromRow, fromCell, toRow, toCell);
+    this.markCopySelection([range]);
+    this._grid.getSelectionModel()?.setSelectedRanges([range]);
+    this.onPasteCells.notify({ ranges: [range] });
+    return range;
   }
 
   protected markCopySelection(ranges: SlickRange[]): void {

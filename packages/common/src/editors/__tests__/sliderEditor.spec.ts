@@ -82,6 +82,19 @@ describe('SliderEditor', () => {
       editor.destroy();
     });
 
+    it('validates before committing when autoCommitEdit is disabled', () => {
+      gridOptionMock.autoCommitEdit = false;
+      editor = new SliderEditor(editorArguments);
+      const validate = vi.spyOn(editor, 'validate');
+      const commit = vi.mocked(editorArguments.commitChanges);
+
+      editor.save();
+
+      expect(validate).toHaveBeenCalledOnce();
+      expect(commit).toHaveBeenCalledOnce();
+      expect(validate.mock.invocationCallOrder[0]).toBeLessThan(commit.mock.invocationCallOrder[0]);
+    });
+
     it('should initialize the editor', () => {
       editor = new SliderEditor(editorArguments);
       const editorCount = divContainer.querySelectorAll('.slider-editor input.editor-price').length;
