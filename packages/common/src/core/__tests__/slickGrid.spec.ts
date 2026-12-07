@@ -9136,6 +9136,11 @@ describe('SlickGrid core file', () => {
             expect(grid.getCellEditor()).toBeTruthy();
           });
 
+          it('should NOT open editor on Cmd+Option+key even when AltGraph is active (Firefox on macOS)', () => {
+            dispatchKeyDown('@', { metaKey: true, altKey: true }, true);
+            expect(grid.getCellEditor()).toBeFalsy();
+          });
+
           it('should still open editor for a character typed with Alt/Option alone (macOS layouts, e.g. "@")', () => {
             dispatchKeyDown('@', { altKey: true });
             expect(grid.getCellEditor()).toBeTruthy();

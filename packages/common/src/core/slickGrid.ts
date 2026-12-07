@@ -8222,7 +8222,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     const cell = this.getActiveCell();
     const isChar = /^[\p{L}\p{N}\p{P}\p{S}\s]$/u.test(e.key); // make sure it's a character being typed
     // ignore shortcuts like Ctrl/Cmd+C, but still allow characters typed with AltGraph (reported as ctrl+alt on Windows) or Alt/Option alone (macOS)
-    const isShortcut = (e.ctrlKey || e.metaKey) && !e.getModifierState?.('AltGraph');
+    // Cmd always suppresses auto-edit since Firefox on macOS reports AltGraph whenever Option is held
+    const isShortcut = e.metaKey || (e.ctrlKey && !e.getModifierState?.('AltGraph'));
     if (
       !handled &&
       this._options.autoEditByKeypress &&
