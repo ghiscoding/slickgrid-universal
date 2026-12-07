@@ -732,16 +732,9 @@ export class SlickHeaderMenu extends MenuBaseClass<HeaderMenu> {
     const subMenuId = subMenuCommand ? subMenuCommand.replace(/\s/g, '') : '';
 
     const menuClasses = `${this.menuCssClass} slick-menu-level-${level} ${this.gridUid}`;
-    const bodyMenuElm = document.body.querySelector<HTMLDivElement>(
-      `.${this.menuCssClass}.slick-menu-level-${level}${this.gridUidSelector}`
-    );
-
-    // return menu/sub-menu if it's already opened unless we are on different sub-menu tree if so close them all
-    if (bodyMenuElm) {
-      if (bodyMenuElm.dataset.subMenuParent === subMenuId) {
-        return bodyMenuElm;
-      }
-      this.disposeSubMenus();
+    const openedMenuElm = this.findOpenedMenu(level, subMenuId);
+    if (openedMenuElm) {
+      return openedMenuElm;
     }
 
     const menuElm = createDomElement('div', {

@@ -1,7 +1,7 @@
-import { createDomElement, setDeepValue, toSentenceCase } from '@slickgrid-universal/utils';
+import { createDomElement, toSentenceCase } from '@slickgrid-universal/utils';
 import { getDescendantProperty } from '../services/utilities.js';
 import { Constants } from './../constants.js';
-import type { CompositeEditorOption, Editor, EditorArguments, EditorValidationResult, ValidateOption } from './../interfaces/index.js';
+import type { Editor, EditorArguments, EditorValidationResult, ValidateOption } from './../interfaces/index.js';
 import { BaseEditorClass } from './baseEditorClass.js';
 
 /*
@@ -11,7 +11,6 @@ import { BaseEditorClass } from './baseEditorClass.js';
 export class CheckboxEditor extends BaseEditorClass implements Editor {
   protected _checkboxContainerElm!: HTMLDivElement;
   protected _input!: HTMLInputElement;
-  protected _isValueTouched = false;
   protected _originalValue?: boolean | string;
 
   constructor(protected readonly args: EditorArguments) {
@@ -105,13 +104,6 @@ export class CheckboxEditor extends BaseEditorClass implements Editor {
     }
   }
 
-  show(): void {
-    if (this.args.isCompositeEditor) {
-      // when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor
-      this.applyInputUsabilityState();
-    }
-  }
-
   getValue(): boolean {
     return this._input?.checked ?? false;
   }
@@ -123,43 +115,21 @@ export class CheckboxEditor extends BaseEditorClass implements Editor {
     }
 
     if (isApplyingValue) {
-      this.applyValue(this.args.item, this.serializeValue());
-
-      // if it's set by a Composite Editor, then also trigger a change for it
-      const compositeEditorOptions = this.args.compositeEditorOptions;
-      if (compositeEditorOptions && triggerOnCompositeEditorChange) {
-        this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'system');
-      }
+      this.applyValueToItem(triggerOnCompositeEditorChange);
     }
   }
 
   applyValue(item: any, state: any): void {
     const fieldName = this.columnDef?.field;
     if (fieldName !== undefined) {
-      const isComplexObject = fieldName?.indexOf('.') > 0; // is the field a complex object, "address.streetNumber"
-
       // validate the value before applying it (if not valid we'll set an empty string)
       const validation = this.validate(null, state);
-      const newValue = validation && validation.valid ? state : '';
-
-      // set the new value to the item datacontext
-      if (isComplexObject) {
-        // when it's a complex object, user could override the object path (where the editable object is located)
-        // else we use the path provided in the Field Column Definition
-        const objectPath = this.columnEditor?.complexObjectPath ?? fieldName ?? '';
-        setDeepValue(item, objectPath, newValue);
-      } else {
-        item[fieldName] = newValue;
-      }
+      this.setItemFieldValue(item, fieldName, validation?.valid ? state : '');
     }
   }
 
   isValueChanged(): boolean {
     return this.serializeValue() !== this._originalValue;
-  }
-
-  isValueTouched(): boolean {
-    return this._isValueTouched;
   }
 
   loadValue(item: any): void {
@@ -185,26 +155,7 @@ export class CheckboxEditor extends BaseEditorClass implements Editor {
       this._originalValue = inputValue;
       this._input.checked = !!inputValue;
     }
-    this._isValueTouched = false;
-
-    const compositeEditorOptions = this.args.compositeEditorOptions;
-    if (compositeEditorOptions && triggerCompositeEventWhenExist) {
-      const shouldDeleteFormValue = !clearByDisableCommand;
-      this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'user', shouldDeleteFormValue);
-    }
-  }
-
-  save(): void {
-    const validation = this.validate();
-    const isValid = (validation && validation.valid) || false;
-
-    if (this.hasAutoCommitEdit && isValid) {
-      // do not use args.commitChanges() as this sets the focus to the next row.
-      // also the select list will stay shown when clicking off the grid
-      this.grid.getEditorLock().commitCurrentEdit();
-    } else {
-      this.args.commitChanges();
-    }
+    this.resetTouchedAndNotify(triggerCompositeEventWhenExist, clearByDisableCommand);
   }
 
   serializeValue(): boolean {
@@ -242,32 +193,5 @@ export class CheckboxEditor extends BaseEditorClass implements Editor {
       valid: true,
       msg: null,
     };
-  }
-
-  // --
-  // protected functions
-  // ------------------
-
-  /** when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor */
-  protected applyInputUsabilityState(): void {
-    const isCellEditable = super.checkInputUsabilityState();
-    this.disable(isCellEditable === false);
-  }
-
-  protected handleChangeOnCompositeEditor(
-    event: Event | null,
-    compositeEditorOptions: CompositeEditorOption,
-    triggeredBy: 'user' | 'system' = 'user',
-    isCalledByClearValue = false
-  ): void {
-    const newValue = this.serializeValue();
-
-    // when valid, we'll also apply the new value to the dataContext item object
-    if (this.validate().valid) {
-      this.applyValue(this.dataContext, newValue);
-    }
-    this.applyValue(compositeEditorOptions.formValues, newValue);
-
-    super.handleChangeOnCompositeEditor(event, compositeEditorOptions, triggeredBy, isCalledByClearValue);
   }
 }

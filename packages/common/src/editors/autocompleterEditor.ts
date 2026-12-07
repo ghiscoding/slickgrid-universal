@@ -1,15 +1,20 @@
-import { classNameToList, createDomElement, isObject, isPrimitiveValue, setDeepValue, toKebabCase } from '@slickgrid-universal/utils';
+import { createDomElement, isObject, isPrimitiveValue } from '@slickgrid-universal/utils';
 import autocompleter from 'autocompleter';
 import type { AutocompleteItem, AutocompleteResult, AutocompleteSettings } from 'autocompleter';
-import { addAutocompleteLoadingByOverridingFetch } from '../commonEditorFilter/commonEditorFilterUtils.js';
-import { applyHtmlToElement } from '../core/utils.js';
+import {
+  addAutocompleteLoadingByOverridingFetch,
+  applyAutocompleteRenderer,
+  mapAutocompleteLabelValuePairs,
+  renderAutocompleteCollectionItem,
+  renderAutocompleteCustomItem,
+  renderAutocompleteRegularItem,
+} from '../commonEditorFilter/commonEditorFilterUtils.js';
 import { textValidator } from '../editorValidators/textValidator.js';
 import type {
   AutocompleterOption,
   AutocompleteSearchItem,
   CollectionCustomStructure,
   CollectionOverrideArgs,
-  CompositeEditorOption,
   Editor,
   EditorArguments,
   EditorValidationResult,
@@ -35,7 +40,6 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
   protected _originalValue: any;
   protected _elementCollection!: T[] | null;
   protected _instance?: AutocompleteResult;
-  protected _isValueTouched = false;
   protected _lastInputKeyEvent?: KeyboardEvent;
   protected _lastTriggeredByClearInput = false;
   protected _locales: Locale;
@@ -189,13 +193,6 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
     }
   }
 
-  show(): void {
-    if (this.args.isCompositeEditor) {
-      // when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor
-      this.applyInputUsabilityState();
-    }
-  }
-
   getValue(): string {
     return this._inputElm.value;
   }
@@ -207,13 +204,7 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
     if (isApplyingValue) {
       this._currentValue = inputValue;
       this._defaultTextValue = typeof inputValue === 'string' ? inputValue : (inputValue?.[this.labelName] ?? '');
-      this.applyValue(this.args.item, this.serializeValue());
-
-      // if it's set by a Composite Editor, then also trigger a change for it
-      const compositeEditorOptions = this.args.compositeEditorOptions;
-      if (compositeEditorOptions && triggerOnCompositeEditorChange) {
-        this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'system');
-      }
+      this.applyValueToItem(triggerOnCompositeEditorChange);
     }
   }
 
@@ -241,22 +232,9 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
         );
       }
 
-      // is the field a complex object, "address.streetNumber"
-      const isComplexObject = fieldName?.indexOf('.') > 0;
-
       // validate the value before applying it (if not valid we'll set an empty string)
       const validation = this.validate(null, newValue);
-      newValue = validation?.valid ? newValue : '';
-
-      // set the new value to the item datacontext
-      if (isComplexObject) {
-        // when it's a complex object, user could override the object path (where the editable object is located)
-        // else we use the path provided in the Field Column Definition
-        const objectPath = this.columnEditor?.complexObjectPath ?? fieldName ?? '';
-        setDeepValue(item, objectPath, newValue);
-      } else {
-        item[fieldName] = newValue;
-      }
+      this.setItemFieldValue(item, fieldName, validation?.valid ? newValue : '');
     }
   }
 
@@ -270,10 +248,6 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
       !(elmValue === '' && (this._defaultTextValue === null || this._defaultTextValue === undefined)) &&
       elmValue !== this._defaultTextValue;
     return this._lastTriggeredByClearInput || isValueChanged;
-  }
-
-  isValueTouched(): boolean {
-    return this._isValueTouched;
   }
 
   loadValue(item: any): void {
@@ -321,13 +295,7 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
       this._defaultTextValue = typeof inputValue === 'string' ? inputValue : (inputValue?.[this.labelName] ?? '');
       this._inputElm.value = this._defaultTextValue;
     }
-    this._isValueTouched = false;
-
-    const compositeEditorOptions = this.args.compositeEditorOptions;
-    if (compositeEditorOptions && triggerCompositeEventWhenExist) {
-      const shouldDeleteFormValue = !clearByDisableCommand;
-      this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'user', shouldDeleteFormValue);
-    }
+    this.resetTouchedAndNotify(triggerCompositeEventWhenExist, clearByDisableCommand);
   }
 
   save(): void {
@@ -402,29 +370,6 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
   // protected functions
   // ------------------
 
-  /** when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor */
-  protected applyInputUsabilityState(): void {
-    const isCellEditable = super.checkInputUsabilityState();
-    this.disable(isCellEditable === false);
-  }
-
-  protected handleChangeOnCompositeEditor(
-    event: Event | null,
-    compositeEditorOptions: CompositeEditorOption,
-    triggeredBy: 'user' | 'system' = 'user',
-    isCalledByClearValue = false
-  ): void {
-    const newValue = this.serializeValue();
-
-    // when valid, we'll also apply the new value to the dataContext item object
-    if (this.validate().valid) {
-      this.applyValue(this.dataContext, newValue);
-    }
-    this.applyValue(compositeEditorOptions.formValues, newValue);
-
-    super.handleChangeOnCompositeEditor(event, compositeEditorOptions, triggeredBy, isCalledByClearValue);
-  }
-
   // this function should be protected but for unit tests purposes we'll make it public until a better solution is found
   // a better solution would be to get the autocomplete DOM element to work with selection but I couldn't find how to do that in Vitest
   handleSelect(item: AutocompleteSearchItem): boolean {
@@ -462,33 +407,15 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
   }
 
   protected renderRegularItem(item: T): HTMLDivElement {
-    const itemLabel = (typeof item === 'string' ? item : (item?.label ?? '')) as string;
-    return createDomElement('div', { textContent: itemLabel || '' });
+    return renderAutocompleteRegularItem(item);
   }
 
   protected renderCustomItem(item: T): HTMLDivElement {
-    const templateString = this._autocompleterOptions?.renderItem?.templateCallback(item) ?? '';
-
-    // sanitize any unauthorized html tags like script and others
-    const tmpElm = document.createElement('div');
-    applyHtmlToElement(tmpElm, templateString, this.gridOptions);
-    return tmpElm;
+    return renderAutocompleteCustomItem(this._autocompleterOptions?.renderItem?.templateCallback(item) ?? '', this.gridOptions);
   }
 
   protected renderCollectionItem(item: any): HTMLDivElement {
-    const isRenderHtmlEnabled = this.columnEditor?.enableRenderHtml ?? false;
-    const prefixText = item.labelPrefix || '';
-    const labelText = item.label || '';
-    const suffixText = item.labelSuffix || '';
-    const finalText = prefixText + labelText + suffixText;
-
-    // sanitize any unauthorized html tags like script and others
-    // for the remaining allowed tags we'll permit all attributes
-    const sanitizedText = this.grid.sanitizeHtmlString<string>(finalText) || '';
-
-    const div = document.createElement('div');
-    div[isRenderHtmlEnabled ? 'innerHTML' : 'textContent'] = sanitizedText;
-    return div;
+    return renderAutocompleteCollectionItem(item, this.grid, this.columnEditor?.enableRenderHtml);
   }
 
   renderDomElement(collection?: any[]): void {
@@ -566,18 +493,8 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
 
     // the kradeen autocomplete lib only works with label/value pair, make sure that our array is in accordance
     if (Array.isArray(finalCollection)) {
-      if (this.collection.every((x) => isPrimitiveValue(x))) {
-        // when detecting an array of primitives, we have to remap it to an array of value/pair objects
-        finalCollection = finalCollection.map((c) => ({ label: c, value: c }));
-      } else {
-        // user might provide its own custom structures, if so remap them as the new label/value pair
-        finalCollection = finalCollection.map((item) => ({
-          label: item?.[this.labelName],
-          value: item?.[this.valueName],
-          labelPrefix: item?.[this.labelPrefixName] ?? '',
-          labelSuffix: item?.[this.labelSuffixName] ?? '',
-        }));
-      }
+      // prettier-ignore
+      finalCollection = mapAutocompleteLabelValuePairs(finalCollection, this.collection.every((x) => isPrimitiveValue(x)), this.labelName, this.valueName, this.labelPrefixName, this.labelSuffixName);
 
       // keep the final source collection used in the AutoComplete as reference
       this._elementCollection = finalCollection;
@@ -599,25 +516,9 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
       ...this.editorOptions,
     } as Partial<AutocompleteSettings<any>>;
 
-    // add dark mode CSS class when enabled
-    if (this.gridOptions?.darkMode) {
-      this._autocompleterOptions.className += ' slick-dark-mode';
-    }
-    this.autocompleterOptions.className = classNameToList(this.autocompleterOptions.className).join(' ');
-
-    // "render" callback overriding
-    if (this._autocompleterOptions.renderItem?.layout) {
-      // when "renderItem" is defined, we need to add our custom style CSS classes & custom item renderer
-      this._autocompleterOptions.className += ` autocomplete-custom-${toKebabCase(this._autocompleterOptions.renderItem.layout)}`;
-      this._autocompleterOptions.render = this.renderCustomItem.bind(this);
-    } else if (Array.isArray(collection)) {
-      // we'll use our own renderer so that it works with label prefix/suffix and also with html rendering when enabled
-      this._autocompleterOptions.render = this._autocompleterOptions.render?.bind(this) ?? this.renderCollectionItem.bind(this);
-    } else if (!this._autocompleterOptions.render) {
-      // when no render callback is defined, we still need to define our own renderer for regular item
-      // because we accept string array but the Kraaden autocomplete doesn't by default and we can change that
-      this._autocompleterOptions.render = this.renderRegularItem.bind(this);
-    }
+    // add dark mode CSS class and "render" callback overriding
+    // prettier-ignore
+    applyAutocompleteRenderer(this._autocompleterOptions, Array.isArray(collection), this.gridOptions?.darkMode, this, this.renderCustomItem, this.renderCollectionItem, this.renderRegularItem);
 
     // when user passes it's own autocomplete options
     // we still need to provide our own "select" callback implementation

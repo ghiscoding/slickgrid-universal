@@ -164,6 +164,20 @@ export class MenuBaseClass<M extends MenuPlugin | HeaderButton | ColumnPicker | 
     document.querySelectorAll(`.${this.menuCssClass}.slick-submenu${this.gridUidSelector}`).forEach((subElm) => subElm.remove());
   }
 
+  /** return menu/sub-menu if it's already opened unless we are on a different sub-menu tree, if so close them all */
+  protected findOpenedMenu(level: number, subMenuId: string): HTMLDivElement | undefined {
+    const bodyMenuElm = document.body.querySelector<HTMLDivElement>(
+      `.${this.menuCssClass}.slick-menu-level-${level}${this.gridUidSelector}`
+    );
+    if (bodyMenuElm) {
+      if (bodyMenuElm.dataset.subMenuParent === subMenuId) {
+        return bodyMenuElm;
+      }
+      this.disposeSubMenus();
+    }
+    return undefined;
+  }
+
   setOptions(newOptions: M): void {
     this._addonOptions = { ...this._addonOptions, ...newOptions };
   }

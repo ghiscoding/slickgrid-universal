@@ -1,7 +1,9 @@
 import { format } from '@formkit/tempo';
-import { isObject } from '@slickgrid-universal/utils';
+import { classNameToList, createDomElement, isObject, toKebabCase } from '@slickgrid-universal/utils';
 import type { AutocompleteItem } from 'autocompleter';
 import { Calendar, type FormatDateString, type Options, type Range } from 'vanilla-calendar-pro';
+import type { SlickGrid } from '../core/slickGrid.js';
+import { applyHtmlToElement } from '../core/utils.js';
 import type {
   AutocompleterOption,
   CollectionFilterBy,
@@ -10,10 +12,114 @@ import type {
   Column,
   ColumnEditor,
   ColumnFilter,
+  GridOption,
 } from '../interfaces/index.js';
 import type { CollectionService } from '../services/collection.service.js';
 import { formatDateByFieldType, mapTempoDateFormatWithFieldType, tryParseDate } from '../services/dateUtils.js';
 import { getDescendantProperty } from '../services/utilities.js';
+
+type AutocompleteRenderer = (item: any) => HTMLDivElement;
+
+/**
+ * Apply dark mode CSS class and the item renderer to the Autocomplete options,
+ * the renderer is the custom template renderer (when "renderItem" layout is defined), the collection renderer (label prefix/suffix & html rendering)
+ * or the regular renderer (when no render callback is defined because the Kraaden autocomplete doesn't accept string array by default)
+ */
+export function applyAutocompleteRenderer(
+  autocompleterOptions: Partial<AutocompleterOption>,
+  hasCollection: boolean,
+  isDarkMode: boolean | undefined,
+  thisArg: any,
+  customRenderer: AutocompleteRenderer,
+  collectionRenderer: AutocompleteRenderer,
+  regularRenderer: AutocompleteRenderer
+): void {
+  if (isDarkMode) {
+    autocompleterOptions.className += ' slick-dark-mode';
+  }
+  autocompleterOptions.className = classNameToList(autocompleterOptions.className).join(' ');
+
+  if (autocompleterOptions.renderItem?.layout) {
+    autocompleterOptions.className += ` autocomplete-custom-${toKebabCase(autocompleterOptions.renderItem.layout)}`;
+    autocompleterOptions.render = customRenderer.bind(thisArg);
+  } else if (hasCollection) {
+    autocompleterOptions.render = autocompleterOptions.render?.bind(thisArg) ?? collectionRenderer.bind(thisArg);
+  } else if (!autocompleterOptions.render) {
+    autocompleterOptions.render = regularRenderer.bind(thisArg);
+  }
+}
+
+/** Remap a collection to label/value pairs since the Kraaden Autocomplete lib only works with label/value pairs */
+export function mapAutocompleteLabelValuePairs(
+  collection: any[],
+  isPrimitiveCollection: boolean,
+  labelName: string,
+  valueName: string,
+  labelPrefixName: string,
+  labelSuffixName: string
+): any[] {
+  if (isPrimitiveCollection) {
+    return collection.map((c) => ({ label: c, value: c }));
+  }
+  // user might provide its own custom structures, if so remap them as the new label/value pair
+  return collection.map((item) => ({
+    label: item?.[labelName],
+    value: item?.[valueName],
+    labelPrefix: item?.[labelPrefixName] ?? '',
+    labelSuffix: item?.[labelSuffixName] ?? '',
+  }));
+}
+
+/** Render a regular Autocomplete item, which could be a string or an object with a label */
+export function renderAutocompleteRegularItem(item: any): HTMLDivElement {
+  const itemLabel = (typeof item === 'string' ? item : (item?.label ?? '')) as string;
+  return createDomElement('div', { textContent: itemLabel || '' });
+}
+
+/** Render an Autocomplete item from a custom template string, any unauthorized html tags (like script) will be sanitized */
+export function renderAutocompleteCustomItem(templateString: string, gridOptions: GridOption): HTMLDivElement {
+  const tmpElm = document.createElement('div');
+  applyHtmlToElement(tmpElm, templateString, gridOptions);
+  return tmpElm;
+}
+
+/** Render an Autocomplete collection item with its label prefix/suffix, the text is sanitized and rendered as html only when enabled */
+export function renderAutocompleteCollectionItem(item: any, grid: SlickGrid, isRenderHtmlEnabled = false): HTMLDivElement {
+  const finalText = (item.labelPrefix || '') + (item.label || '') + (item.labelSuffix || '');
+  const div = document.createElement('div');
+  div[isRenderHtmlEnabled ? 'innerHTML' : 'textContent'] = grid.sanitizeHtmlString<string>(finalText) || '';
+  return div;
+}
+
+/**
+ * Add optional blank entry & custom first/last entries to the Select collection (as long as they weren't already added),
+ * the first entries can optionally be added to the original collection as well
+ */
+export function addSelectCollectionEntries(
+  collection: any[],
+  collectionOptions: CollectionOption | undefined,
+  labelName: string,
+  valueName: string,
+  labelPrefixName: string,
+  labelSuffixName: string,
+  originalCollection?: any[]
+): void {
+  if (collection.length > 0) {
+    if (collectionOptions?.addBlankEntry && collection[0][valueName] !== '') {
+      collection.unshift(createBlankSelectEntry(labelName, valueName, labelPrefixName, labelSuffixName));
+      originalCollection?.unshift(createBlankSelectEntry(labelName, valueName, labelPrefixName, labelSuffixName));
+    }
+    const firstEntry = collectionOptions?.addCustomFirstEntry;
+    if (firstEntry && collection[0][valueName] !== firstEntry[valueName]) {
+      collection.unshift(firstEntry);
+      originalCollection?.unshift(firstEntry);
+    }
+    const lastEntry = collectionOptions?.addCustomLastEntry;
+    if (lastEntry && collection[collection.length - 1][valueName] !== lastEntry[valueName]) {
+      collection.push(lastEntry);
+    }
+  }
+}
 
 /**
  * add loading class ".slick-autocomplete-loading" to the Kraaden Autocomplete input element

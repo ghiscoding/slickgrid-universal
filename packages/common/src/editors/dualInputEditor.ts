@@ -197,13 +197,6 @@ export class DualInputEditor extends BaseEditorClass implements Editor {
     this._isInternalFocusInProgress = false;
   }
 
-  show(): void {
-    if (this.args.isCompositeEditor) {
-      // when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor
-      this.applyInputUsabilityState();
-    }
-  }
-
   getValues(): { [fieldName: string]: string | number } {
     const obj = {};
     const leftInputValue = this._leftInput.value;
@@ -336,12 +329,7 @@ export class DualInputEditor extends BaseEditorClass implements Editor {
     }
     this._isLeftValueTouched = false;
     this._isRightValueTouched = false;
-
-    const compositeEditorOptions = this.args.compositeEditorOptions;
-    if (compositeEditorOptions && triggerCompositeEventWhenExist) {
-      const shouldDeleteFormValue = !clearByDisableCommand;
-      this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'user', shouldDeleteFormValue);
-    }
+    this.resetTouchedAndNotify(triggerCompositeEventWhenExist, clearByDisableCommand);
   }
 
   save(): void {
@@ -487,12 +475,6 @@ export class DualInputEditor extends BaseEditorClass implements Editor {
       default:
         return textValidator(currentVal, baseValidatorOptions);
     }
-  }
-
-  /** when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor */
-  protected applyInputUsabilityState(): void {
-    const isCellEditable = super.checkInputUsabilityState();
-    this.disable(isCellEditable === false);
   }
 
   protected handleChangeOnCompositeEditor(

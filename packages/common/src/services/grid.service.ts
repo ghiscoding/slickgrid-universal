@@ -440,19 +440,9 @@ export class GridService {
       }
     }
 
-    // if highlight is enabled, we'll highlight the row we just added
-    if (insertOptions.highlightRow && rowNumber !== undefined) {
-      this.highlightRow(rowNumber);
-    }
-
-    // if row selection (checkbox selector) is enabled, we'll select the row in the grid
-    if (
-      rowNumber !== undefined &&
-      insertOptions.selectRow &&
-      this._gridOptions &&
-      (this._gridOptions.enableCheckboxSelector || this._gridOptions.enableSelection)
-    ) {
-      this.setSelectedRow(rowNumber);
+    // if highlight is enabled, we'll highlight the row we just added and if row selection (checkbox selector) is enabled, we'll select the row in the grid
+    if (rowNumber !== undefined) {
+      this.highlightAndSelectRows(rowNumber, insertOptions);
     }
 
     // do we want to trigger an event after adding the item
@@ -522,15 +512,8 @@ export class GridService {
     // we need to do it after resort and get each row number because it possibly changed after the sort
     items.forEach((item: T) => rowNumbers.push(this._dataView.getRowById(item[idPropName as keyof T] as string | number) as number));
 
-    // if user wanted to see highlighted row
-    if (insertOptions.highlightRow) {
-      this.highlightRow(rowNumbers);
-    }
-
-    // select the row in the grid
-    if (insertOptions.selectRow && this._gridOptions && (this._gridOptions.enableCheckboxSelector || this._gridOptions.enableSelection)) {
-      this.setSelectedRows(rowNumbers);
-    }
+    // if user wanted to see highlighted row and/or selected rows
+    this.highlightAndSelectRows(rowNumbers, insertOptions);
 
     // do we want to trigger an event after adding the item
     if (insertOptions.triggerEvent) {
@@ -740,14 +723,7 @@ export class GridService {
 
     // only highlight at the end, all at once
     // we have to do this because doing highlight 1 by 1 would only re-select the last highlighted row which is wrong behavior
-    if (options.highlightRow) {
-      this.highlightRow(rowNumbers);
-    }
-
-    // select the row in the grid
-    if (options.selectRow && this._gridOptions && (this._gridOptions.enableCheckboxSelector || this._gridOptions.enableSelection)) {
-      this.setSelectedRows(rowNumbers);
-    }
+    this.highlightAndSelectRows(rowNumbers, options);
 
     // do we want to trigger an event after updating the item
     if (options.triggerEvent) {
@@ -789,23 +765,12 @@ export class GridService {
       }
 
       // do we want to scroll to the row so that it shows in the Viewport (UI)
-      if (options.scrollRowIntoView && rowNumber !== undefined) {
-        this._grid.scrollRowIntoView(rowNumber);
-      }
-
-      // highlight the row we just updated, if defined
-      if (options.highlightRow && rowNumber !== undefined) {
-        this.highlightRow(rowNumber);
-      }
-
-      // select the row in the grid
-      if (
-        rowNumber !== undefined &&
-        options.selectRow &&
-        this._gridOptions &&
-        (this._gridOptions.enableCheckboxSelector || this._gridOptions.enableSelection)
-      ) {
-        this.setSelectedRow(rowNumber);
+      if (rowNumber !== undefined) {
+        if (options.scrollRowIntoView) {
+          this._grid.scrollRowIntoView(rowNumber);
+        }
+        // highlight and/or select the row we just updated, if defined
+        this.highlightAndSelectRows(rowNumber, options);
       }
 
       // do we want to trigger an event after updating the item
@@ -863,14 +828,7 @@ export class GridService {
 
     // only highlight at the end, all at once
     // we have to do this because doing highlight 1 by 1 would only re-select the last highlighted row which is wrong behavior
-    if (options.highlightRow) {
-      this.highlightRow(rowNumbers);
-    }
-
-    // select the row in the grid
-    if (options.selectRow && this._gridOptions && (this._gridOptions.enableCheckboxSelector || this._gridOptions.enableSelection)) {
-      this.setSelectedRows(rowNumbers);
-    }
+    this.highlightAndSelectRows(rowNumbers, options);
 
     // do we want to trigger an event after updating the item
     if (options.triggerEvent) {
@@ -954,6 +912,16 @@ export class GridService {
   // --
   // protected functions
   // -------------------
+
+  /** highlight and/or select the row(s) in the grid when enabled by the options (selection requires the checkbox selector or selection to be enabled) */
+  protected highlightAndSelectRows(rowNumbers: number | number[], options: { highlightRow?: boolean; selectRow?: boolean }): void {
+    if (options.highlightRow) {
+      this.highlightRow(rowNumbers);
+    }
+    if (options.selectRow && (this._gridOptions?.enableCheckboxSelector || this._gridOptions?.enableSelection)) {
+      Array.isArray(rowNumbers) ? this.setSelectedRows(rowNumbers) : this.setSelectedRow(rowNumbers);
+    }
+  }
 
   /** Check wether the grid has the Row Selection enabled */
   protected hasRowSelectionEnabled(): boolean {

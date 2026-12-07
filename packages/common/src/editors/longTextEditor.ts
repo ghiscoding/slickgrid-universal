@@ -1,9 +1,8 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
-import { createDomElement, getOffset, setDeepValue, toSentenceCase, type HtmlElementPosition } from '@slickgrid-universal/utils';
+import { createDomElement, getOffset, toSentenceCase, type HtmlElementPosition } from '@slickgrid-universal/utils';
 import { SlickEventHandler } from '../core/slickCore.js';
 import { textValidator } from '../editorValidators/textValidator.js';
 import type {
-  CompositeEditorOption,
   Editor,
   EditorArguments,
   EditorValidationResult,
@@ -25,7 +24,6 @@ import { BaseEditorClass } from './baseEditorClass.js';
 export class LongTextEditor extends BaseEditorClass implements Editor {
   protected _eventHandler: SlickEventHandler;
   protected _defaultTextValue: any;
-  protected _isValueTouched = false;
   protected _locales: Locale;
   protected _timer?: any;
   protected _currentLengthElm!: HTMLSpanElement;
@@ -162,10 +160,7 @@ export class LongTextEditor extends BaseEditorClass implements Editor {
 
   show(): void {
     this._wrapperElm.style.display = 'block';
-    if (this.args.isCompositeEditor) {
-      // when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor
-      this.applyInputUsabilityState();
-    }
+    super.show();
   }
 
   destroy(): void {
@@ -215,34 +210,16 @@ export class LongTextEditor extends BaseEditorClass implements Editor {
     this._currentLengthElm.textContent = `${val.length}`;
 
     if (isApplyingValue) {
-      this.applyValue(this.args.item, this.serializeValue());
-
-      // if it's set by a Composite Editor, then also trigger a change for it
-      const compositeEditorOptions = this.args.compositeEditorOptions;
-      if (compositeEditorOptions && triggerOnCompositeEditorChange) {
-        this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'system');
-      }
+      this.applyValueToItem(triggerOnCompositeEditorChange);
     }
   }
 
   applyValue(item: any, state: any): void {
     const fieldName = this.columnDef?.field;
     if (fieldName !== undefined) {
-      const isComplexObject = fieldName?.indexOf('.') > 0; // is the field a complex object, "address.streetNumber"
-
       // validate the value before applying it (if not valid we'll set an empty string)
       const validation = this.validate(undefined, state);
-      const newValue = validation?.valid ? state : '';
-
-      // set the new value to the item datacontext
-      if (isComplexObject) {
-        // when it's a complex object, user could override the object path (where the editable object is located)
-        // else we use the path provided in the Field Column Definition
-        const objectPath = this.columnEditor?.complexObjectPath ?? fieldName ?? '';
-        setDeepValue(item, objectPath, newValue);
-      } else {
-        item[fieldName] = newValue;
-      }
+      this.setItemFieldValue(item, fieldName, validation?.valid ? state : '');
     }
   }
 
@@ -251,10 +228,6 @@ export class LongTextEditor extends BaseEditorClass implements Editor {
     return (
       !(elmValue === '' && (this._defaultTextValue === null || this._defaultTextValue === undefined)) && elmValue !== this._defaultTextValue
     );
-  }
-
-  isValueTouched(): boolean {
-    return this._isValueTouched;
   }
 
   loadValue(item: any): void {
@@ -325,26 +298,7 @@ export class LongTextEditor extends BaseEditorClass implements Editor {
       this._textareaElm.value = inputValue;
       this._currentLengthElm.textContent = inputValue.length;
     }
-    this._isValueTouched = false;
-
-    const compositeEditorOptions = this.args.compositeEditorOptions;
-    if (compositeEditorOptions && triggerCompositeEventWhenExist) {
-      const shouldDeleteFormValue = !clearByDisableCommand;
-      this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'user', shouldDeleteFormValue);
-    }
-  }
-
-  save(): void {
-    const validation = this.validate();
-    const isValid = validation?.valid ?? false;
-
-    if (this.hasAutoCommitEdit && isValid) {
-      // do not use args.commitChanges() as this sets the focus to the next row.
-      // also the select list will stay shown when clicking off the grid
-      this.grid.getEditorLock().commitCurrentEdit();
-    } else {
-      this.args.commitChanges();
-    }
+    this.resetTouchedAndNotify(triggerCompositeEventWhenExist, clearByDisableCommand);
   }
 
   serializeValue(): string {
@@ -377,12 +331,6 @@ export class LongTextEditor extends BaseEditorClass implements Editor {
   // --
   // protected functions
   // ------------------
-
-  /** when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor */
-  protected applyInputUsabilityState(): void {
-    const isCellEditable = super.checkInputUsabilityState();
-    this.disable(isCellEditable === false);
-  }
 
   protected handleColumnsResized(): void {
     if (this._textareaElm) {
@@ -446,23 +394,6 @@ export class LongTextEditor extends BaseEditorClass implements Editor {
       clearTimeout(this._timer);
       this._timer = setTimeout(() => this.handleChangeOnCompositeEditor(event, compositeEditorOptions), typingDelay);
     }
-  }
-
-  protected handleChangeOnCompositeEditor(
-    event: Event | null,
-    compositeEditorOptions: CompositeEditorOption,
-    triggeredBy: 'user' | 'system' = 'user',
-    isCalledByClearValue = false
-  ): void {
-    const newValue = this.serializeValue();
-
-    // when valid, we'll also apply the new value to the dataContext item object
-    if (this.validate().valid) {
-      this.applyValue(this.dataContext, newValue);
-    }
-    this.applyValue(compositeEditorOptions.formValues, newValue);
-
-    super.handleChangeOnCompositeEditor(event, compositeEditorOptions, triggeredBy, isCalledByClearValue);
   }
 
   /**

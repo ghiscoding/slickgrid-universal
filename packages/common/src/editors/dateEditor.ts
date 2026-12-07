@@ -1,12 +1,11 @@
 import { parse } from '@formkit/tempo';
-import { createDomElement, emptyElement, extend, setDeepValue } from '@slickgrid-universal/utils';
+import { createDomElement, emptyElement, extend } from '@slickgrid-universal/utils';
 import { Calendar, time, type FormatDateString, type Options } from 'vanilla-calendar-pro';
 import { isPickerIsoTimestamp, resetDatePicker, setPickerDates, setPickerFocus } from '../commonEditorFilter/commonEditorFilterUtils.js';
 import { formatDateByFieldType, mapTempoDateFormatWithFieldType } from '../services/dateUtils.js';
 import type { TranslaterService } from '../services/translater.service.js';
 import { Constants } from './../constants.js';
 import type {
-  CompositeEditorOption,
   Editor,
   EditorArguments,
   EditorValidationResult,
@@ -24,7 +23,6 @@ export class DateEditor extends BaseEditorClass implements Editor {
   protected _clearButtonElm!: HTMLButtonElement;
   protected _editorInputGroupElm!: HTMLDivElement;
   protected _inputElm!: HTMLInputElement;
-  protected _isValueTouched = false;
   protected _lastClickIsDate = false;
   protected _lastTriggeredByClearDate = false;
   protected _originalDate?: string;
@@ -261,12 +259,10 @@ export class DateEditor extends BaseEditorClass implements Editor {
   }
 
   show(): void {
-    if (!this.args.isCompositeEditor && this.calendarInstance) {
-      this.calendarInstance.show();
-    } else if (this.args.isCompositeEditor) {
-      // when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor
-      this.applyInputUsabilityState();
+    if (!this.args.isCompositeEditor) {
+      this.calendarInstance?.show();
     }
+    super.show();
   }
 
   getValue(): string {
@@ -282,13 +278,7 @@ export class DateEditor extends BaseEditorClass implements Editor {
     }
 
     if (isApplyingValue) {
-      this.applyValue(this.args.item, this.serializeValue());
-
-      // if it's set by a Composite Editor, then also trigger a change for it
-      const compositeEditorOptions = this.args.compositeEditorOptions;
-      if (compositeEditorOptions && triggerOnCompositeEditorChange) {
-        this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'system');
-      }
+      this.applyValueToItem(triggerOnCompositeEditorChange);
     }
   }
 
@@ -298,21 +288,11 @@ export class DateEditor extends BaseEditorClass implements Editor {
       const saveFieldType =
         this.columnDef.saveOutputType || this.columnDef.outputType || this.columnEditor.type || this.columnDef.type || 'dateUtc';
       const outputFieldType = this.columnDef.outputType || this.columnEditor.type || this.columnDef.type || 'dateUtc';
-      const isComplexObject = fieldName.indexOf('.') > 0; // is the field a complex object, "address.streetNumber"
 
       // validate the value before applying it (if not valid we'll set an empty string)
       const validation = this.validate(null, state);
       const newValue = state && validation?.valid ? formatDateByFieldType(state, outputFieldType, saveFieldType) : '';
-
-      // set the new value to the item datacontext
-      if (isComplexObject) {
-        // when it's a complex object, user could override the object path (where the editable object is located)
-        // else we use the path provided in the Field Column Definition
-        const objectPath = this.columnEditor?.complexObjectPath ?? fieldName;
-        setDeepValue(item, objectPath, newValue);
-      } else {
-        item[fieldName] = newValue;
-      }
+      this.setItemFieldValue(item, fieldName, newValue);
     }
   }
 
@@ -331,10 +311,6 @@ export class DateEditor extends BaseEditorClass implements Editor {
     }
 
     return isChanged;
-  }
-
-  isValueTouched(): boolean {
-    return this._isValueTouched;
   }
 
   loadValue(item: any): void {
@@ -371,23 +347,7 @@ export class DateEditor extends BaseEditorClass implements Editor {
         resetDatePicker(this.calendarInstance);
       }
     }
-    this._isValueTouched = false;
-
-    const compositeEditorOptions = this.args.compositeEditorOptions;
-    if (compositeEditorOptions && triggerCompositeEventWhenExist) {
-      const shouldDeleteFormValue = !clearByDisableCommand;
-      this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'user', shouldDeleteFormValue);
-    }
-  }
-
-  save(): void {
-    if (this.hasAutoCommitEdit && this.validate()?.valid) {
-      // do not use args.commitChanges() as this sets the focus to the next row.
-      // also the select list will stay shown when clicking off the grid
-      this.grid.getEditorLock().commitCurrentEdit();
-    } else {
-      this.args.commitChanges();
-    }
+    this.resetTouchedAndNotify(triggerCompositeEventWhenExist, clearByDisableCommand);
   }
 
   serializeValue(): string {
@@ -430,12 +390,6 @@ export class DateEditor extends BaseEditorClass implements Editor {
   // protected functions
   // ------------------
 
-  /** when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor */
-  protected applyInputUsabilityState(): void {
-    const isCellEditable = super.checkInputUsabilityState();
-    this.disable(isCellEditable === false);
-  }
-
   protected handleOnDateChange(): void {
     this._isValueTouched = true;
 
@@ -449,22 +403,5 @@ export class DateEditor extends BaseEditorClass implements Editor {
     }
     clearTimeout(this._timer);
     this._timer = setTimeout(() => (this._lastTriggeredByClearDate = false)); // reset flag after a cycle
-  }
-
-  protected handleChangeOnCompositeEditor(
-    event: Event | null,
-    compositeEditorOptions: CompositeEditorOption,
-    triggeredBy: 'user' | 'system' = 'user',
-    isCalledByClearValue = false
-  ): void {
-    const newValue = this.serializeValue();
-
-    // when valid, we'll also apply the new value to the dataContext item object
-    if (this.validate().valid) {
-      this.applyValue(this.dataContext, newValue);
-    }
-    this.applyValue(compositeEditorOptions.formValues, newValue);
-
-    super.handleChangeOnCompositeEditor(event, compositeEditorOptions, triggeredBy, isCalledByClearValue);
   }
 }

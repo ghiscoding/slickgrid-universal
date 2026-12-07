@@ -1,7 +1,7 @@
 import { emptyElement, isPrimitiveValue } from '@slickgrid-universal/utils';
 import { multipleSelect, type MultipleSelectInstance, type MultipleSelectOption, type OptionRowData } from 'multiple-select-vanilla';
 import {
-  createBlankSelectEntry,
+  addSelectCollectionEntries,
   filterCollectionWithOptions,
   getCollectionFromObjectWhenEnabled,
   sortCollectionWithOptions,
@@ -323,39 +323,17 @@ export class SelectFilter implements Filter {
     }
 
     // make a copy of the collection so that we don't impact SelectEditor, this could happen when calling "addBlankEntry" or "addCustomFirstEntry"
-    let collection: any[] = [];
-    if (inputCollection.length > 0) {
-      collection = [...inputCollection];
-    }
+    const collection: any[] = [...inputCollection];
 
-    // user can optionally add a blank entry at the beginning of the collection
-    // make sure however that it wasn't added more than once
-    if (
-      this.collectionOptions?.addBlankEntry &&
-      Array.isArray(collection) &&
-      collection.length > 0 &&
-      collection[0][this.valueName] !== ''
-    ) {
-      collection.unshift(createBlankSelectEntry(this.labelName, this.valueName, this.labelPrefixName, this.labelSuffixName));
-    }
-
-    // user can optionally add his own custom entry at the beginning of the collection
-    if (
-      this.collectionOptions?.addCustomFirstEntry &&
-      Array.isArray(collection) &&
-      collection.length > 0 &&
-      collection[0][this.valueName] !== this.collectionOptions.addCustomFirstEntry[this.valueName]
-    ) {
-      collection.unshift(this.collectionOptions.addCustomFirstEntry);
-    }
-
-    // user can optionally add his own custom entry at the end of the collection
-    if (this.collectionOptions?.addCustomLastEntry && Array.isArray(collection) && collection.length > 0) {
-      const lastCollectionIndex = collection.length - 1;
-      if (collection[lastCollectionIndex][this.valueName] !== this.collectionOptions.addCustomLastEntry[this.valueName]) {
-        collection.push(this.collectionOptions.addCustomLastEntry);
-      }
-    }
+    // user can optionally add a blank entry and/or custom first/last entries to the collection
+    addSelectCollectionEntries(
+      collection,
+      this.collectionOptions,
+      this.labelName,
+      this.valueName,
+      this.labelPrefixName,
+      this.labelSuffixName
+    );
 
     // assign the collection to a temp variable before filtering/sorting the collection
     // user might want to filter and/or sort certain items of the collection
