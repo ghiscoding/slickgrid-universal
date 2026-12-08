@@ -208,16 +208,16 @@ export function SlickCompositeEditor(
       let validationResults: EditorValidationResult;
       firstInvalidEditor = null;
       const errors: CompositeEditorError[] = [];
+      const compositeModalElm = document.querySelector(`.slick-editor-modal`);
+      const validationMsgPrefix = options?.validationMsgPrefix ?? '';
 
       let idx = 0;
       while (idx < editors.length) {
         const columnDef = editors[idx].args?.column;
         if (columnDef?.id !== undefined) {
-          const compositeModalElm = document.querySelector(`.slick-editor-modal`);
           let validationElm = compositeModalElm?.querySelector(`.item-details-validation.editor-${columnDef.id}`);
           let labelElm = compositeModalElm?.querySelector(`.item-details-label.editor-${columnDef.id}`);
           let editorElm = compositeModalElm?.querySelector(`[data-editorid='${columnDef.id}']`);
-          const validationMsgPrefix = options?.validationMsgPrefix ?? '';
 
           if (!targetElm || editorElm?.contains(targetElm)) {
             validationResults = editors[idx].validate();
