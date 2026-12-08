@@ -447,4 +447,35 @@ describe('Composite Editor Factory', () => {
     });
     expect(document.body.querySelectorAll('.invalid').length).toBeGreaterThanOrEqual(1);
   });
+
+  it('should show validation errors in the modal of the current grid when another modal also exists in the DOM', () => {
+    const createModal = (className: string) => {
+      const modalElm = document.createElement('div');
+      modalElm.className = className;
+      for (const column of columnsMock.filter((col) => col.editorClass)) {
+        const validationElm = document.createElement('div');
+        validationElm.className = `item-details-validation editor-${column.id}`;
+        const editorElm = document.createElement('div');
+        editorElm.dataset.editorid = `${column.id}`;
+        modalElm.append(validationElm, editorElm);
+      }
+      return document.body.appendChild(modalElm);
+    };
+    const otherModalElm = createModal('slick-editor-modal slickgrid_other');
+    const gridModalElm = createModal('slick-editor-modal slickgrid_123456');
+
+    const output = new factory(textEditorArgs);
+    output.getEditors().forEach((editor: Editor, idx: number) => {
+      vi.spyOn(editor, 'validate').mockReturnValue(idx === 0 ? { valid: false, msg: 'invalid product' } : { valid: true, msg: '' });
+    });
+    output.validate(null);
+
+    const columnId = columnsMock.find((col) => col.editorClass)!.id;
+    expect(gridModalElm.querySelector(`.item-details-validation.editor-${columnId}`)!.textContent).toBe('* invalid product');
+    expect(otherModalElm.querySelector(`.item-details-validation.editor-${columnId}`)!.textContent).toBe('');
+    expect(otherModalElm.querySelectorAll('.invalid').length).toBe(0);
+
+    otherModalElm.remove();
+    gridModalElm.remove();
+  });
 });
