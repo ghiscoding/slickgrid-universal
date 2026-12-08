@@ -892,14 +892,10 @@ export class SlickCompositeEditorComponent implements ExternalResource {
    * If the input is a string, we'll assume it's a columnId and we'll simply search for the column in the column definitions list
    */
   protected getColumnByObjectOrId(columnIdOrDef: string | Column): Column | undefined {
-    let column: Column | undefined;
-
     if (typeof columnIdOrDef === 'object') {
-      column = columnIdOrDef;
-    } else if (typeof columnIdOrDef === 'string') {
-      column = this._columns.find((col) => col.id === (columnIdOrDef as string));
+      return columnIdOrDef;
     }
-    return column;
+    return typeof columnIdOrDef === 'string' ? this._columns.find((col) => col.id === columnIdOrDef) : undefined;
   }
 
   protected getActiveCellEditor(row: number, cell: number): Editor | null {
@@ -973,10 +969,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
 
   protected handleResetInputValue(event: DOMEvent<HTMLButtonElement>): void {
     const columnId = event.target.name;
-    const editor = this._editors?.[columnId];
-    if (typeof editor?.reset === 'function') {
-      editor.reset();
-    }
+    this._editors?.[columnId]?.reset?.();
     delete this._formValues?.[columnId];
   }
 
@@ -1018,13 +1011,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
 
   /** Reset Form button handler */
   protected handleResetFormClicked(): void {
-    for (const columnId of Object.keys(this._editors)) {
-      const editor = this._editors[columnId];
-      if (editor?.reset) {
-        editor.reset();
-      }
-    }
-
+    Object.values(this._editors).forEach((editor) => editor?.reset?.());
     this._formValues = emptyObject(this._formValues);
   }
 
@@ -1033,18 +1020,14 @@ export class SlickCompositeEditorComponent implements ExternalResource {
     const modalType = this._options?.modalType;
     switch (modalType) {
       case 'mass-update':
-        this.handleMassSaving(modalType, () => {
-          this.grid.getEditController()?.cancelCurrentEdit();
-          this.grid.setActiveCell(0, 0, false);
-          if (this._options.shouldClearRowSelectionAfterMassAction) {
-            this.grid.setSelectedRows([]);
-          }
-        });
-        break;
       case 'mass-selection':
         this.handleMassSaving(modalType, () => {
           this.grid.getEditController()?.cancelCurrentEdit();
-          this.grid.setActiveRow(this._lastActiveRowNumber);
+          if (modalType === 'mass-update') {
+            this.grid.setActiveCell(0, 0, false);
+          } else {
+            this.grid.setActiveRow(this._lastActiveRowNumber);
+          }
           if (this._options.shouldClearRowSelectionAfterMassAction) {
             this.grid.setSelectedRows([]);
           }
@@ -1124,20 +1107,12 @@ export class SlickCompositeEditorComponent implements ExternalResource {
 
   /** Validate all the Composite Editors that are defined in the form */
   protected validateCompositeEditors(targetElm?: HTMLElement): EditorValidationResult {
-    let validationResults: EditorValidationResult = { valid: true, msg: '' };
     const currentEditor = this.grid.getCellEditor();
-
-    if (currentEditor) {
-      validationResults = currentEditor.validate(targetElm);
-    }
-    return validationResults;
+    return currentEditor ? currentEditor.validate(targetElm) : { valid: true, msg: '' };
   }
 
   /** Validate the current cell editor */
   protected validateCurrentEditor(): void {
-    const currentEditor = this.grid.getCellEditor();
-    if (currentEditor?.validate) {
-      currentEditor.validate();
-    }
+    this.grid.getCellEditor()?.validate?.();
   }
 }

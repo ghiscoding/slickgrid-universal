@@ -152,17 +152,12 @@ export function SlickCompositeEditor(
 
     context.destroy = () => {
       clearTimeout(_timer);
-      let editorToDestroy = editors.pop();
-      while (editorToDestroy) {
-        editorToDestroy.destroy();
-        editorToDestroy = editors.pop();
+      for (let ed = editors.pop(); ed; ed = editors.pop()) {
+        ed.destroy();
       }
-
-      let containerToRemove = containers.pop();
-      while (containerToRemove) {
-        emptyElement(containerToRemove);
-        containerToRemove.remove();
-        containerToRemove = containers.pop();
+      for (let container = containers.pop(); container; container = containers.pop()) {
+        emptyElement(container);
+        container.remove();
       }
 
       options?.destroy?.();
@@ -175,6 +170,7 @@ export function SlickCompositeEditor(
       (firstInvalidEditor || editors[0]).focus();
     };
 
+    // Editor callbacks can append to the live list, so check its length on each iteration.
     context.isValueChanged = () => {
       for (let idx = 0; idx < editors.length; idx++) {
         if (editors[idx].isValueChanged()) {

@@ -87,30 +87,20 @@ export class EventPubSubService implements BasePubSubService {
    * @returns {String} - output event name
    */
   getEventNameByNamingConvention(inputEventName: string, eventNamePrefix: string): string {
-    let outputEventName = inputEventName;
-
     switch (this.eventNamingStyle) {
       case 'camelCase':
+        return eventNamePrefix !== '' ? `${eventNamePrefix}${titleCase(inputEventName)}` : inputEventName;
       case 'camelCaseWithExtraOnPrefix':
-        if (this.eventNamingStyle === 'camelCaseWithExtraOnPrefix') {
-          outputEventName = `${eventNamePrefix}${inputEventName.replace(/^on/, 'onOn')}`;
-        } else {
-          outputEventName = eventNamePrefix !== '' ? `${eventNamePrefix}${titleCase(outputEventName)}` : outputEventName;
-        }
-        break;
+        return `${eventNamePrefix}${inputEventName.replace(/^on/, 'onOn')}`;
       case 'kebabCase':
-        outputEventName = eventNamePrefix !== '' ? `${eventNamePrefix}-${toKebabCase(outputEventName)}` : toKebabCase(outputEventName);
-        break;
+        return eventNamePrefix !== '' ? `${eventNamePrefix}-${toKebabCase(inputEventName)}` : toKebabCase(inputEventName);
       case 'lowerCase':
+        return `${eventNamePrefix}${inputEventName}`.toLowerCase();
       case 'lowerCaseWithoutOnPrefix':
-        if (this.eventNamingStyle === 'lowerCaseWithoutOnPrefix') {
-          outputEventName = `${eventNamePrefix}${inputEventName.replace(/^on/, '')}`.toLowerCase();
-        } else {
-          outputEventName = `${eventNamePrefix}${outputEventName}`.toLowerCase();
-        }
-        break;
+        return `${eventNamePrefix}${inputEventName.replace(/^on/, '')}`.toLowerCase();
+      default:
+        return inputEventName; // unknown style (e.g. from plain JS), keep the name as is
     }
-    return outputEventName;
   }
 
   /**
@@ -214,20 +204,16 @@ export class EventPubSubService implements BasePubSubService {
   /** Unsubscribes all subscriptions/events that currently exists */
   unsubscribeAll(subscriptions?: EventSubscription[]): void {
     if (Array.isArray(subscriptions)) {
-      let subscription;
-      do {
-        subscription = subscriptions.pop();
-        if (subscription?.dispose) {
+      for (let subscription = subscriptions.pop(); subscription; subscription = subscriptions.pop()) {
+        if (subscription.dispose) {
           subscription.dispose();
-        } else if (subscription?.unsubscribe) {
+        } else if (subscription.unsubscribe) {
           subscription.unsubscribe();
         }
-      } while (subscription);
+      }
     } else {
-      let pubSubEvent = this._subscribedEvents.pop();
-      while (pubSubEvent) {
+      for (let pubSubEvent = this._subscribedEvents.pop(); pubSubEvent; pubSubEvent = this._subscribedEvents.pop()) {
         this.unsubscribeResolved(pubSubEvent.name, pubSubEvent.listener as EventListener, false);
-        pubSubEvent = this._subscribedEvents.pop();
       }
     }
   }
