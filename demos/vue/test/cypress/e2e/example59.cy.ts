@@ -7,7 +7,7 @@ describe(`Example 59 - Formula Editor`, () => {
 
   it('should display Example title', () => {
     cy.visit(`${Cypress.config('baseUrl')}/example59`);
-    cy.get('h2').should('contain', `Example 59 - Formula Editor`);
+    cy.get('h2').should('contain', `Example 59: Formula Editor`);
   });
 
   it('should have exact column titles on grid', () => {
