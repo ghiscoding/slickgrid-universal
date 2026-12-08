@@ -1569,12 +1569,15 @@ describe('SlickCustomTooltip plugin', () => {
       const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
       expect(tooltipElm).toBeTruthy();
 
-      const mouseoutEvent = new MouseEvent('mouseout', { bubbles: true, relatedTarget: tooltipElm });
-      Object.defineProperty(mouseoutEvent, 'target', { value: button, enumerable: true });
-      button.dispatchEvent(mouseoutEvent);
+      const tooltipBody = tooltipElm.firstElementChild!;
+      button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: tooltipBody }));
+      tooltipBody.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: button }));
+      tooltipElm.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: button }));
 
-      const tooltipStillVisible = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
-      expect(tooltipStillVisible).toBeTruthy();
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBe(tooltipElm);
+
+      tooltipElm.dispatchEvent(new MouseEvent('mouseleave'));
+      expect(tooltipElm.isConnected).toBe(false);
 
       button.remove();
     });

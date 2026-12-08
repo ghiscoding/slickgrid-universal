@@ -187,8 +187,8 @@ export class SlickCustomTooltip {
   protected handleGlobalMouseOver(event: MouseEvent): void {
     const target = event.target as HTMLElement;
 
-    // skip if target is within a SlickGrid cell (to avoid duplicate tooltips)
-    if (target?.closest('.slick-cell, .slick-header-column, .slick-headerrow-column')) {
+    // Keep the current tooltip open on entry and let the grid handle its own cells and headers.
+    if (this._tooltipElm?.contains(target) || target?.closest('.slick-cell, .slick-header-column, .slick-headerrow-column')) {
       return;
     }
 
