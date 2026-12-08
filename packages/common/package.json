@@ -61,7 +61,7 @@
     "baseline widely available"
   ],
   "dependencies": {
-    "@excel-builder-vanilla/types": "^5.3.1",
+    "@excel-builder-vanilla/types": "^5.4.0",
     "@formkit/tempo": "catalog:",
     "@slickgrid-universal/binding": "workspace:*",
     "@slickgrid-universal/event-pub-sub": "workspace:*",
