@@ -1467,6 +1467,22 @@ describe('SlickCustomTooltip plugin', () => {
       button2.remove();
     });
 
+    it('should fallback to the grid container when observeTooltipContainer selector does not match any element', () => {
+      gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: '.non-existing-container' };
+      plugin.init(gridStub, container);
+
+      const button = document.createElement('button');
+      button.title = 'Button in grid container';
+      mockGridContainer.appendChild(button);
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+
+      const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
+      expect(tooltipElm).toBeTruthy();
+      expect(tooltipElm.textContent).toBe('Button in grid container');
+
+      button.remove();
+    });
+
     it('should show tooltip for element with data-slick-tooltip attribute', () => {
       gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: 'body' };
       plugin.init(gridStub, container);

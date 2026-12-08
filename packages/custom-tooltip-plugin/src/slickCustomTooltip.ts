@@ -165,7 +165,11 @@ export class SlickCustomTooltip {
     // optionally observe all title elements outside the grid
     if (this._addonOptions?.observeAllTooltips) {
       const containerSelector = this._addonOptions.observeTooltipContainer || 'body';
-      const scope = containerSelector === 'body' ? document.body : document.querySelectorAll(containerSelector) || grid.getContainerNode();
+      let scope: HTMLElement | NodeListOf<HTMLElement> = document.body;
+      if (containerSelector !== 'body') {
+        const containerElms = document.querySelectorAll<HTMLElement>(containerSelector);
+        scope = containerElms.length ? containerElms : grid.getContainerNode();
+      }
       this._bindEventService.bind(scope, 'mouseover', this.handleGlobalMouseOver.bind(this) as EventListener);
       this._bindEventService.bind(scope, 'mouseout', this.handleGlobalMouseOut.bind(this) as EventListener);
     }
