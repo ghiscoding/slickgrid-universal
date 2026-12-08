@@ -557,7 +557,10 @@ export class SlickCustomTooltip {
         !this._cellAddonOptions?.useRegularTooltipFromFormatterOnly
       ) {
         tooltipText = cellElm.textContent?.trim() ?? '';
-        tooltipText = this.truncateText(tooltipText, this._cellAddonOptions?.tooltipTextMaxLength);
+        const maxLength = this._cellAddonOptions?.tooltipTextMaxLength;
+        if (maxLength && tooltipText.length > maxLength) {
+          tooltipText = this.truncateText(tooltipText, maxLength);
+        }
         tmpTitleElm = cellElm;
       } else {
         if (this._cellAddonOptions?.useRegularTooltipFromFormatterOnly) {
