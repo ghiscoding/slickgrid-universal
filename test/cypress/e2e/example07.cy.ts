@@ -1306,12 +1306,14 @@ describe('Example 07 - Row Move & Checkbox Selector Selector Plugins', () => {
       cy.press(Cypress.Keyboard.Keys.ENTER);
       pressKeyTimes('DOWN', 5);
       cy.press(Cypress.Keyboard.Keys.ENTER);
+      cy.get('.slick-grid-menu .slick-column-picker-list input[data-columnid="title"]').closest('li').should('have.focus');
 
       cy.get('.slick-header-columns')
         .children()
         .each(($child, index) => expect($child.text()).to.eq(colsWithoutTitle[index]));
 
       cy.press(Cypress.Keyboard.Keys.ENTER);
+      cy.get('.slick-grid-menu .slick-column-picker-list input[data-columnid="title"]').closest('li').should('have.focus');
 
       cy.get('.slick-header-columns')
         .children()
