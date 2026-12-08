@@ -154,6 +154,7 @@ describe('Composite Editor Factory', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    document.querySelectorAll('.slick-editor-modal').forEach((modal) => modal.remove());
   });
 
   it('should focus on first Editor input after initialization', () => {
@@ -393,10 +394,10 @@ describe('Composite Editor Factory', () => {
     expect(output.getEditors().length).toBe(3);
     expect(editorValidateSpy).toHaveBeenCalled();
     expect(validationOut.errors).toBeUndefined();
-    expect(document.body.querySelectorAll('.invalid').length).toBe(0);
+    expect(modalElm.querySelectorAll('.invalid').length).toBe(0);
   });
 
-  it('should instantiate the factory and expect "validate" to be called and return True when at least 1 editor is invalid', () => {
+  it('should instantiate the factory and expect "validate" to be called and return False when at least 1 editor is invalid', () => {
     const modalElm = document.createElement('div');
     modalElm.className = 'slick-editor-modal';
 
@@ -445,7 +446,9 @@ describe('Composite Editor Factory', () => {
         },
       ],
     });
-    expect(document.body.querySelectorAll('.invalid').length).toBeGreaterThanOrEqual(1);
+    const columnId = columnsMock.find((col) => col.editorClass)!.id;
+    expect(modalElm.querySelector(`.item-details-validation.editor-${columnId}`)?.textContent).toBe('* invalid product');
+    expect(modalElm.querySelectorAll('.invalid')).toHaveLength(2);
   });
 
   it('should show validation errors in the modal of the current grid when another modal also exists in the DOM', () => {
@@ -474,8 +477,36 @@ describe('Composite Editor Factory', () => {
     expect(gridModalElm.querySelector(`.item-details-validation.editor-${columnId}`)!.textContent).toBe('* invalid product');
     expect(otherModalElm.querySelector(`.item-details-validation.editor-${columnId}`)!.textContent).toBe('');
     expect(otherModalElm.querySelectorAll('.invalid').length).toBe(0);
+  });
 
-    otherModalElm.remove();
-    gridModalElm.remove();
+  it.each(['slick-editor-modal slickgrid_123456', 'slick-editor-modal'])('should validate only the target field in its owning modal (%s)', (className) => {
+    const column = columnsMock[0];
+    const earlierModal = document.createElement('div');
+    earlierModal.className = 'slick-editor-modal slickgrid_123456';
+    const activeModal = document.createElement('div');
+    activeModal.className = className;
+    const validationElm = document.createElement('div');
+    validationElm.className = `item-details-validation editor-${column.id}`;
+    const earlierValidationElm = validationElm.cloneNode() as HTMLElement;
+    earlierModal.appendChild(earlierValidationElm);
+
+    const editorContainer = containers![0];
+    editorContainer.dataset.editorid = String(column.id);
+    activeModal.append(validationElm, editorContainer);
+    document.body.append(earlierModal, activeModal);
+
+    const output = new factory(textEditorArgs);
+    const [targetEditor, otherEditor] = output.getEditors();
+    const targetValidate = vi.spyOn(targetEditor, 'validate').mockReturnValue({ valid: false, msg: 'invalid product' });
+    const otherValidate = vi.spyOn(otherEditor, 'validate');
+    const target = document.createElement('input');
+    editorContainer.appendChild(target);
+
+    expect(output.validate(target).valid).toBe(false);
+    expect(targetValidate).toHaveBeenCalledOnce();
+    expect(otherValidate).not.toHaveBeenCalled();
+    expect(validationElm.textContent).toBe('* invalid product');
+    expect(editorContainer.classList.contains('invalid')).toBe(true);
+    expect(earlierValidationElm.textContent).toBe('');
   });
 });

@@ -203,10 +203,11 @@ export function SlickCompositeEditor(
     context.validate = (targetElm?: HTMLElement | null): EditorValidationResult => {
       firstInvalidEditor = null;
       const errors: CompositeEditorError[] = [];
-      // prefer the modal of this grid (by its uid), fallback to any modal (e.g. custom forms without the grid uid class)
       const gridUid = args.grid?.getUID();
       const compositeModalElm =
-        (gridUid && document.querySelector(`.slick-editor-modal.${gridUid}`)) || document.querySelector('.slick-editor-modal');
+        containers?.find(Boolean)?.closest('.slick-editor-modal') ||
+        (gridUid && document.querySelector(`.slick-editor-modal.${gridUid}`)) ||
+        document.querySelector('.slick-editor-modal');
       const validationMsgPrefix = options?.validationMsgPrefix ?? '';
 
       // index loop reading the live length, so editors added during validation are also validated
