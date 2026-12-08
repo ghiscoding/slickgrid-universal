@@ -155,6 +155,11 @@ describe('Composite Editor Factory', () => {
   afterEach(() => {
     vi.clearAllMocks();
     document.querySelectorAll('.slick-editor-modal').forEach((modal) => modal.remove());
+    // containers are shared across tests, reset the state that validation tests can leave on them
+    for (const containerElm of [container1, container2, container3, container4]) {
+      containerElm.classList.remove('invalid');
+      delete containerElm.dataset.editorid;
+    }
   });
 
   it('should focus on first Editor input after initialization', () => {
