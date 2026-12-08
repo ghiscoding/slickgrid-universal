@@ -128,6 +128,19 @@ describe('Slick-Footer Component', () => {
       );
     });
 
+    it('should render metrics provided before the footer is created', () => {
+      component = new SlickFooterComponent(gridStub, mockGridOptions.customFooterOptions as CustomFooterOption, eventPubSubService, translateService);
+      component.metrics = { startTime: mockTimestamp, endTime: mockTimestamp, itemCount: 7, totalItemCount: 99 };
+      component.renderFooter(div);
+
+      const rightFooterElm = document.querySelector('div.slick-custom-footer.slickgrid_123456 > div.right-footer.metrics') as HTMLSpanElement;
+
+      expect(component.metrics).toEqual({ startTime: mockTimestamp, endTime: mockTimestamp, itemCount: 7, totalItemCount: 99 });
+      expect(rightFooterElm.querySelector('.last-update-timestamp')?.textContent).toBe('2019-05-03, 12:00:01am');
+      expect(rightFooterElm.querySelector('.item-count')?.textContent).toBe('7');
+      expect(rightFooterElm.querySelector('.total-count')?.textContent).toBe('99');
+    });
+
     it('should create a the Slick-Footer component in the DOM with metrics but without timestamp when hidding it', () => {
       (mockGridOptions.customFooterOptions as CustomFooterOption).hideMetrics = false;
       (mockGridOptions.customFooterOptions as CustomFooterOption).hideLastUpdateTimestamp = true;
