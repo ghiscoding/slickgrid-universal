@@ -1579,6 +1579,28 @@ describe('SlickCustomTooltip plugin', () => {
       button.remove();
     });
 
+    it('should keep global listeners bound after hiding a tooltip when persistOnHover is disabled', () => {
+      gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: 'body', persistOnHover: false };
+      plugin.init(gridStub, container);
+
+      const button = document.createElement('button');
+      button.title = 'Button tooltip';
+      document.body.appendChild(button);
+
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBeTruthy();
+
+      plugin.hideTooltip();
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBeFalsy();
+
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
+      expect(tooltipElm).toBeTruthy();
+      expect(tooltipElm.textContent).toBe('Button tooltip');
+
+      button.remove();
+    });
+
     it('should properly clean up global listeners on dispose', () => {
       gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: 'body' };
       plugin.init(gridStub, container);

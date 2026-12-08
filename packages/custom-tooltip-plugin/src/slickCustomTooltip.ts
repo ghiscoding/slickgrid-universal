@@ -32,6 +32,7 @@ type CellType = 'slick-cell' | 'slick-header-column' | 'slick-headerrow-column';
 
 const CLOSEST_TOOLTIP_FILLED_ATTR = ['title', 'data-slick-tooltip'];
 const SELECTOR_CLOSEST_TOOLTIP_ATTR = '[title], [data-slick-tooltip]';
+const PERSIST_ON_HOVER_GROUP = 'persistOnHover';
 
 /**
  * A plugin to add Custom Tooltip when hovering a cell, it subscribes to the cell "onMouseEnter" and "onMouseLeave" events.
@@ -271,7 +272,7 @@ export class SlickCustomTooltip {
       this.clearHideTooltipTimeout();
       this.clearAutoHideTimeout();
       this._isMouseOverTooltip = false;
-      this._bindEventService.unbindAll();
+      this._bindEventService.unbindAll(PERSIST_ON_HOVER_GROUP);
     }
 
     const cssClasses = classNameToList(this.className).join('.');
@@ -675,15 +676,27 @@ export class SlickCustomTooltip {
   /** Bind mouseenter/mouseleave events to tooltip when persistOnHover is disabled */
   protected bindPersistOnHoverEvents(): void {
     if (this.addonOptions?.persistOnHover === false && this._tooltipElm) {
-      this._bindEventService.bind(this._tooltipElm, 'mouseenter', () => {
-        this._isMouseOverTooltip = true;
-        this.clearHideTooltipTimeout();
-      });
+      this._bindEventService.bind(
+        this._tooltipElm,
+        'mouseenter',
+        () => {
+          this._isMouseOverTooltip = true;
+          this.clearHideTooltipTimeout();
+        },
+        undefined,
+        PERSIST_ON_HOVER_GROUP
+      );
 
-      this._bindEventService.bind(this._tooltipElm, 'mouseleave', () => {
-        this._isMouseOverTooltip = false;
-        this.hideTooltip();
-      });
+      this._bindEventService.bind(
+        this._tooltipElm,
+        'mouseleave',
+        () => {
+          this._isMouseOverTooltip = false;
+          this.hideTooltip();
+        },
+        undefined,
+        PERSIST_ON_HOVER_GROUP
+      );
 
       // Auto-hide tooltip after 3 seconds regardless of mouse position
       this.clearAutoHideTimeout();
