@@ -98,8 +98,9 @@ export class EventPubSubService implements BasePubSubService {
         return `${eventNamePrefix}${inputEventName}`.toLowerCase();
       case 'lowerCaseWithoutOnPrefix':
         return `${eventNamePrefix}${inputEventName.replace(/^on/, '')}`.toLowerCase();
+      default:
+        return inputEventName; // unknown style (e.g. from plain JS), keep the name as is
     }
-    return inputEventName;
   }
 
   /**
