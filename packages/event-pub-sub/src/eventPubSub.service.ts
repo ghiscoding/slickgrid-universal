@@ -70,7 +70,7 @@ export class EventPubSubService implements BasePubSubService {
     externalizeEventCallback?: (e: Event) => void
   ): boolean {
     const eventInit: CustomEventInit<T> = { bubbles: isBubbling, cancelable: isCancelable };
-    if (data) {
+    if (data !== undefined) {
       eventInit.detail = data;
     }
     const custEvent = new CustomEvent<T>(eventName, eventInit);
