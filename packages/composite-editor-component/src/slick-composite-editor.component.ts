@@ -207,7 +207,8 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       // when it's a complex object, user could override the object path (where the editable object is located)
       // else we use the path provided in the Field Column Definition
       const objectPath = columnDef.editor?.complexObjectPath ?? fieldName ?? '';
-      setDeepValue(this._formValues ?? {}, objectPath, newValue);
+      this._formValues ??= {};
+      setDeepValue(this._formValues, objectPath, newValue);
     } else {
       this._formValues = { ...this._formValues, [columnId]: outputValue };
     }
@@ -230,6 +231,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       // when it's a complex object, user could override the object path (where the editable object is located)
       // else we use the path provided in the Field Column Definition
       const objectPath = columnDef?.editor?.complexObjectPath ?? fieldName ?? '';
+      this._formValues ??= {};
       setDeepValue(this._formValues, objectPath, newValue);
     } else {
       this._formValues = { ...this._formValues, [columnId]: newValue };

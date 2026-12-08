@@ -1557,6 +1557,34 @@ describe('CompositeEditorService', () => {
         expect(setValueSpy).toHaveBeenCalledWith(123456, true, false);
       });
 
+      it('should keep a complex object value when "changeFormInputValue" is the first form change', () => {
+        const mockEditor = { setValue: vi.fn(), disable: vi.fn() } as unknown as Editor;
+        vi.spyOn(gridStub, 'getDataItem').mockReturnValue({ id: 222, productName: 'Product ABC' });
+
+        component = new SlickCompositeEditorComponent();
+        component.init(gridStub, container);
+        component.openDetails({ headerTitle: 'Details' });
+
+        component.editors = { zip: mockEditor };
+        const zipCol = columnsMock.find((col) => col.id === 'zip') as Column;
+        component.changeFormInputValue(zipCol, 123456);
+
+        expect(component.formValues).toEqual({ adress: { zip: 123456 } });
+      });
+
+      it('should keep a complex object value when "changeFormValue" is the first form change', () => {
+        vi.spyOn(gridStub, 'getDataItem').mockReturnValue({ id: 222, productName: 'Product ABC' });
+
+        component = new SlickCompositeEditorComponent();
+        component.init(gridStub, container);
+        component.openDetails({ headerTitle: 'Details' });
+
+        const zipCol = columnsMock.find((col) => col.id === 'zip') as Column;
+        component.changeFormValue(zipCol, 123456);
+
+        expect(component.formValues).toEqual(expect.objectContaining({ adress: { zip: 123456 } }));
+      });
+
       it('should make sure Slick-Composite-Editor is being created and then call "changeFormInputValue" on a disabled field and expect the field to be modified but empty', () => {
         const mockEditor = { setValue: vi.fn(), disable: vi.fn() } as unknown as Editor;
         mockEditor.disabled = true;
