@@ -235,7 +235,7 @@ export class SlickCustomTooltip {
   protected handleOnMouseLeave(): void {
     this._isGridTooltip = false; // reset tooltip type flag
     if (this.addonOptions?.persistOnHover === false) {
-      this._hideTooltipTimeout && clearTimeout(this._hideTooltipTimeout);
+      this.clearHideTooltipTimeout();
       this._hideTooltipTimeout = setTimeout(() => {
         if (!this._isMouseOverTooltip) {
           this.hideTooltip();
@@ -416,7 +416,7 @@ export class SlickCustomTooltip {
     if (event && this._grid) {
       // get cell only when it's possible (ie, Composite Editor will not be able to get cell and so it will never show any tooltip)
       const targetClassName = event?.target?.closest('.slick-cell')?.className;
-      const cell = targetClassName && /l\d+/.exec(targetClassName || '') ? this._grid.getCellFromEvent(event) : null;
+      const cell = targetClassName && /l\d+/.exec(targetClassName) ? this._grid.getCellFromEvent(event) : null;
 
       if (cell) {
         const item = this.dataView ? this.dataView.getItem(cell.row) : this._grid.getDataItem(cell.row);
@@ -557,8 +557,9 @@ export class SlickCustomTooltip {
         !this._cellAddonOptions?.useRegularTooltipFromFormatterOnly
       ) {
         tooltipText = cellElm.textContent?.trim() ?? '';
-        if (this._cellAddonOptions?.tooltipTextMaxLength && tooltipText.length > this._cellAddonOptions?.tooltipTextMaxLength) {
-          tooltipText = this.truncateText(tooltipText, this._cellAddonOptions.tooltipTextMaxLength);
+        const maxLength = this._cellAddonOptions?.tooltipTextMaxLength;
+        if (maxLength && tooltipText.length > maxLength) {
+          tooltipText = this.truncateText(tooltipText, maxLength);
         }
         tmpTitleElm = cellElm;
       } else {
@@ -685,7 +686,7 @@ export class SlickCustomTooltip {
       });
 
       // Auto-hide tooltip after 3 seconds regardless of mouse position
-      this._autoHideTimeout && clearTimeout(this._autoHideTimeout);
+      this.clearAutoHideTimeout();
       this._autoHideTimeout = setTimeout(() => this.hideTooltip(), this.addonOptions?.autoHideDelay);
     }
   }
@@ -705,27 +706,29 @@ export class SlickCustomTooltip {
       }
       const cellPosition = getOffset(this._cellNodeElm);
       const cellContainerWidth = this._cellNodeElm.offsetWidth;
-      const calculatedTooltipHeight = this._tooltipElm.getBoundingClientRect().height;
-      const calculatedTooltipWidth = this._tooltipElm.getBoundingClientRect().width;
+      const { height: calculatedTooltipHeight, width: calculatedTooltipWidth } = this._tooltipElm.getBoundingClientRect();
       const calculatedBodyWidth = document.body.offsetWidth || window.innerWidth;
+      const offsetTopBottom = this._cellAddonOptions?.offsetTopBottom ?? 0;
+      const offsetLeft = this._cellAddonOptions?.offsetLeft ?? 0;
+      const offsetRight = this._cellAddonOptions?.offsetRight ?? 0;
 
       // first calculate the default (top/left) position
-      let newPositionTop = (cellPosition.top || 0) - this._tooltipElm.offsetHeight - (this._cellAddonOptions?.offsetTopBottom ?? 0);
-      let newPositionLeft = (cellPosition.left || 0) - (this._cellAddonOptions?.offsetRight ?? 0);
+      let newPositionTop = (cellPosition.top || 0) - this._tooltipElm.offsetHeight - offsetTopBottom;
+      let newPositionLeft = (cellPosition.left || 0) - offsetRight;
 
       // user could explicitely use a "left-align" position, (when user knows his column is completely on the right in the grid)
       // or when using "auto" and we detect not enough available space then we'll position to the "left" of the cell
       const position = this._cellAddonOptions?.position ?? 'auto';
       let finalTooltipPosition = '';
       if (position === 'center') {
-        newPositionLeft += cellContainerWidth / 2 - calculatedTooltipWidth / 2 + (this._cellAddonOptions?.offsetRight ?? 0);
+        newPositionLeft += cellContainerWidth / 2 - calculatedTooltipWidth / 2 + offsetRight;
         finalTooltipPosition = 'top-center';
       } else if (
         position === 'right-align' ||
         ((position === 'auto' || position !== 'left-align') && newPositionLeft + calculatedTooltipWidth > calculatedBodyWidth)
       ) {
         finalTooltipPosition = 'right';
-        newPositionLeft -= calculatedTooltipWidth - cellContainerWidth - (this._cellAddonOptions?.offsetLeft ?? 0);
+        newPositionLeft -= calculatedTooltipWidth - cellContainerWidth - offsetLeft;
       } else {
         finalTooltipPosition = 'left';
       }
@@ -735,7 +738,7 @@ export class SlickCustomTooltip {
         position === 'bottom' ||
         ((position === 'auto' || position !== 'top') && calculatedTooltipHeight > calculateAvailableSpace(this._cellNodeElm).top)
       ) {
-        newPositionTop = (cellPosition.top || 0) + (this.gridOptions.rowHeight ?? 0) + (this._cellAddonOptions?.offsetTopBottom ?? 0);
+        newPositionTop = (cellPosition.top || 0) + (this.gridOptions.rowHeight ?? 0) + offsetTopBottom;
         finalTooltipPosition = `bottom-${finalTooltipPosition}`;
       } else {
         finalTooltipPosition = `top-${finalTooltipPosition}`;

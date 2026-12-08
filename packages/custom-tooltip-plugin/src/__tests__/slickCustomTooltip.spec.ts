@@ -578,6 +578,32 @@ describe('SlickCustomTooltip plugin', () => {
     expect(tooltipElm.textContent).toBe('some very extra long...');
   });
 
+  it.each([undefined, 5])('calls a truncateText override once for clipped text with a maximum length of %s', (tooltipTextMaxLength) => {
+    class CustomTooltip extends SlickCustomTooltip {
+      protected override truncateText(text: string): string {
+        return `${text}…`;
+      }
+    }
+
+    const cellNode = document.createElement('div');
+    cellNode.className = 'slick-cell l2 r2';
+    cellNode.textContent = 'hello';
+    Object.defineProperty(cellNode, 'scrollWidth', { configurable: true, value: 400 });
+    const column: Column = { id: 'firstName', field: 'firstName' };
+    vi.spyOn(gridStub, 'getCellFromEvent').mockReturnValue({ cell: 0, row: 1 });
+    vi.spyOn(gridStub, 'getCellNode').mockReturnValue(cellNode);
+    vi.spyOn(gridStub, 'getColumns').mockReturnValue([column]);
+    vi.spyOn(gridStub, 'getColumnByIdx').mockReturnValue(column);
+    vi.spyOn(dataviewStub, 'getItem').mockReturnValue({ firstName: 'John' });
+
+    plugin = new CustomTooltip();
+    plugin.init(gridStub, container);
+    plugin.setOptions({ useRegularTooltip: true, tooltipTextMaxLength });
+    gridStub.onMouseEnter.notify({ grid: gridStub } as any, { ...new SlickEventData(), target: cellNode } as any);
+
+    expect(plugin.tooltipElm?.textContent).toBe('hello…');
+  });
+
   it('should create a tooltip with only the tooltip pulled from the cell text when enabling option "useRegularTooltip" & "useRegularTooltipFromCellTextOnly" and column definition has a regular formatter with a "title" attribute filled', () => {
     const cellNode = document.createElement('div');
     cellNode.className = 'slick-cell l2 r2';
