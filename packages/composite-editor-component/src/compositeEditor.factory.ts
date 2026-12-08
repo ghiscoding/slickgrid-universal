@@ -201,22 +201,25 @@ export function SlickCompositeEditor(
     };
 
     context.validate = (targetElm?: HTMLElement | null): EditorValidationResult => {
-      let validationResults: EditorValidationResult;
       firstInvalidEditor = null;
       const errors: CompositeEditorError[] = [];
-      const compositeModalElm = document.querySelector(`.slick-editor-modal`);
+      const gridUid = args.grid?.getUID();
+      const compositeModalElm =
+        containers?.find(Boolean)?.closest('.slick-editor-modal') ||
+        (gridUid && document.querySelector(`.slick-editor-modal.${gridUid}`)) ||
+        document.querySelector('.slick-editor-modal');
       const validationMsgPrefix = options?.validationMsgPrefix ?? '';
 
-      let idx = 0;
-      while (idx < editors.length) {
+      // index loop reading the live length, so editors added during validation are also validated
+      for (let idx = 0; idx < editors.length; idx++) {
         const columnDef = editors[idx].args?.column;
         if (columnDef?.id !== undefined) {
-          let validationElm = compositeModalElm?.querySelector(`.item-details-validation.editor-${columnDef.id}`);
-          let labelElm = compositeModalElm?.querySelector(`.item-details-label.editor-${columnDef.id}`);
-          let editorElm = compositeModalElm?.querySelector(`[data-editorid='${columnDef.id}']`);
+          const validationElm = compositeModalElm?.querySelector(`.item-details-validation.editor-${columnDef.id}`);
+          const labelElm = compositeModalElm?.querySelector(`.item-details-label.editor-${columnDef.id}`);
+          const editorElm = compositeModalElm?.querySelector(`[data-editorid='${columnDef.id}']`);
 
           if (!targetElm || editorElm?.contains(targetElm)) {
-            validationResults = editors[idx].validate();
+            const validationResults = editors[idx].validate();
 
             if (!validationResults.valid) {
               firstInvalidEditor = editors[idx];
@@ -238,25 +241,13 @@ export function SlickCompositeEditor(
               labelElm?.classList.remove('invalid');
             }
           }
-          validationElm = null;
-          labelElm = null;
-          editorElm = null;
         }
-        idx++;
       }
-      targetElm = null;
 
       if (errors.length) {
-        return {
-          valid: false,
-          msg: options.validationFailedMsg,
-          errors,
-        };
+        return { valid: false, msg: options.validationFailedMsg, errors };
       }
-      return {
-        valid: true,
-        msg: '',
-      };
+      return { valid: true, msg: '' };
     };
 
     context.hide = () => {
