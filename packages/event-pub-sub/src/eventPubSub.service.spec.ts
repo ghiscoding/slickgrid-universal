@@ -284,6 +284,12 @@ describe('EventPubSub Service', () => {
 
       expect(service.getEventNameByNamingConvention('onDblClick', 'vue')).toBe('vueonOnDblClick');
     });
+
+    it('returns the input event name as is when the naming style is unknown', () => {
+      service.eventNamingStyle = 'unknown' as any;
+
+      expect(service.getEventNameByNamingConvention('onDblClick', 'vue')).toBe('onDblClick');
+    });
   });
 
   describe('unsubscribe & unsubscribeAll method', () => {

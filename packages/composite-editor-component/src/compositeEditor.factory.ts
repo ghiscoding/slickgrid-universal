@@ -152,17 +152,12 @@ export function SlickCompositeEditor(
 
     context.destroy = () => {
       clearTimeout(_timer);
-      let editorToDestroy = editors.pop();
-      while (editorToDestroy) {
-        editorToDestroy.destroy();
-        editorToDestroy = editors.pop();
+      for (let ed = editors.pop(); ed; ed = editors.pop()) {
+        ed.destroy();
       }
-
-      let containerToRemove = containers.pop();
-      while (containerToRemove) {
-        emptyElement(containerToRemove);
-        containerToRemove.remove();
-        containerToRemove = containers.pop();
+      for (let container = containers.pop(); container; container = containers.pop()) {
+        emptyElement(container);
+        container.remove();
       }
 
       options?.destroy?.();
@@ -175,22 +170,9 @@ export function SlickCompositeEditor(
       (firstInvalidEditor || editors[0]).focus();
     };
 
-    context.isValueChanged = () => {
-      for (let idx = 0; idx < editors.length; idx++) {
-        if (editors[idx].isValueChanged()) {
-          return true;
-        }
-      }
-      return false;
-    };
+    context.isValueChanged = () => editors.some((ed) => ed.isValueChanged());
 
-    context.serializeValue = () => {
-      const values = [];
-      for (let idx = 0; idx < editors.length; idx++) {
-        values[idx] = editors[idx].serializeValue();
-      }
-      return values;
-    };
+    context.serializeValue = () => editors.map((ed) => ed.serializeValue());
 
     context.applyValue = (item: any, state: any) => {
       for (let idx = 0; idx < editors.length; idx++) {
@@ -198,6 +180,7 @@ export function SlickCompositeEditor(
       }
     };
 
+    // index loop (not forEach) so that editors added while loading are also processed
     context.loadValue = (item: any) => {
       for (let idx = 0; idx < editors.length; idx++) {
         editors[idx].loadValue(item);
@@ -264,16 +247,12 @@ export function SlickCompositeEditor(
     };
 
     context.hide = () => {
-      for (let idx = 0; idx < editors.length; idx++) {
-        editors[idx]?.hide?.();
-      }
+      editors.forEach((ed) => ed?.hide?.());
       options?.hide?.();
     };
 
     context.show = () => {
-      for (let idx = 0; idx < editors.length; idx++) {
-        editors[idx]?.show?.();
-      }
+      editors.forEach((ed) => ed?.show?.());
       options?.show?.();
     };
 

@@ -119,13 +119,8 @@ export class SlickCustomTooltip {
     return this._cellAddonOptions?.bodyClassName ?? 'tooltip-body';
   }
   get className(): string {
-    // we'll always add our default class name for the CSS style to display as intended
-    // and then append any custom CSS class to default when provided
-    let className = DEFAULT_CLASS_NAME;
-    if (this._addonOptions?.className) {
-      className += ` ${this._addonOptions.className}`;
-    }
-    return className;
+    // always include our default class name (required for CSS) and append any custom CSS class when provided
+    return this._addonOptions?.className ? `${DEFAULT_CLASS_NAME} ${this._addonOptions.className}` : DEFAULT_CLASS_NAME;
   }
   get dataView(): CustomDataView {
     return this._grid.getData<CustomDataView>() || {};
