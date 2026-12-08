@@ -1569,12 +1569,37 @@ describe('SlickCustomTooltip plugin', () => {
       const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
       expect(tooltipElm).toBeTruthy();
 
-      const mouseoutEvent = new MouseEvent('mouseout', { bubbles: true, relatedTarget: tooltipElm });
-      Object.defineProperty(mouseoutEvent, 'target', { value: button, enumerable: true });
-      button.dispatchEvent(mouseoutEvent);
+      const tooltipBody = tooltipElm.firstElementChild!;
+      button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: tooltipBody }));
+      tooltipBody.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: button }));
+      tooltipElm.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: button }));
 
-      const tooltipStillVisible = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
-      expect(tooltipStillVisible).toBeTruthy();
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBe(tooltipElm);
+
+      tooltipElm.dispatchEvent(new MouseEvent('mouseleave'));
+      expect(tooltipElm.isConnected).toBe(false);
+
+      button.remove();
+    });
+
+    it('should keep global listeners bound after hiding a tooltip when persistOnHover is disabled', () => {
+      gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: 'body', persistOnHover: false };
+      plugin.init(gridStub, container);
+
+      const button = document.createElement('button');
+      button.title = 'Button tooltip';
+      document.body.appendChild(button);
+
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBeTruthy();
+
+      plugin.hideTooltip();
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBeFalsy();
+
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
+      expect(tooltipElm).toBeTruthy();
+      expect(tooltipElm.textContent).toBe('Button tooltip');
 
       button.remove();
     });
