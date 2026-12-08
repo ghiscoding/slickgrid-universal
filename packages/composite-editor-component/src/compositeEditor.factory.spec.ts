@@ -268,6 +268,26 @@ describe('Composite Editor Factory', () => {
     expect(editorSerializeValueSpy).toHaveBeenCalled();
   });
 
+  it('should serialize and apply the value of an editor added during serializeValue', () => {
+    const output = new factory(textEditorArgs);
+    const addedEditorIndex = output.getEditors().length;
+    const addedEditor = {
+      serializeValue: vi.fn(() => 'added value'),
+      applyValue: vi.fn(),
+    } as unknown as Editor & { args: EditorArguments };
+    vi.spyOn(output.getEditors()[0], 'serializeValue').mockImplementation(() => {
+      output.getEditors().push(addedEditor);
+      return 'first value';
+    });
+
+    const values = output.serializeValue();
+    const item = { firstName: 'John' };
+    output.applyValue(item, values);
+
+    expect(values[addedEditorIndex]).toBe('added value');
+    expect(addedEditor.applyValue).toHaveBeenCalledWith(item, 'added value');
+  });
+
   it('should instantiate the factory and expect "applyValue" to be called when asked for', () => {
     const output = new factory(textEditorArgs);
     const editorApplyValueSpy = vi.spyOn(output, 'applyValue');
