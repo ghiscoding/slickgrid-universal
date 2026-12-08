@@ -208,7 +208,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       // else we use the path provided in the Field Column Definition
       const objectPath = columnDef.editor?.complexObjectPath ?? fieldName ?? '';
       this._formValues ??= {};
-      setDeepValue(this._formValues, objectPath, newValue);
+      setDeepValue(this._formValues, objectPath, outputValue);
     } else {
       this._formValues = { ...this._formValues, [columnId]: outputValue };
     }

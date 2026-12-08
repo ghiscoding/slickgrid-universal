@@ -1572,6 +1572,20 @@ describe('CompositeEditorService', () => {
         expect(component.formValues).toEqual({ adress: { zip: 123456 } });
       });
 
+      it('should keep a disabled nested field blank when "changeFormInputValue" is the first form change', () => {
+        const mockEditor = { setValue: vi.fn(), disable: vi.fn(), disabled: true } as unknown as Editor;
+        vi.spyOn(gridStub, 'getDataItem').mockReturnValue({ id: 222, productName: 'Product ABC' });
+
+        component = new SlickCompositeEditorComponent();
+        component.init(gridStub, container);
+        component.openDetails({ headerTitle: 'Details' });
+
+        component.editors = { zip: mockEditor };
+        component.changeFormInputValue('zip', 123456);
+
+        expect(component.formValues).toEqual({ adress: { zip: '' } });
+      });
+
       it('should keep a complex object value when "changeFormValue" is the first form change', () => {
         vi.spyOn(gridStub, 'getDataItem').mockReturnValue({ id: 222, productName: 'Product ABC' });
 
