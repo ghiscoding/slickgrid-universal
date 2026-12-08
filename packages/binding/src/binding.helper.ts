@@ -68,7 +68,6 @@ export class BindingHelper {
     const elements = document.querySelectorAll<T>(`${this.querySelectorPrefix}${selector}`);
 
     elements.forEach((elm) => {
-      elm.textContent = '';
       if (elm && attribute in elm) {
         elm[attribute as keyof T] = value;
       }
