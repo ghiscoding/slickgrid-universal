@@ -4,7 +4,7 @@ import { ExcelExportService } from '@slickgrid-universal/pivot-plugin/excel';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import '@slickgrid-universal/pivot-plugin/dist/styles/css/slick.pivot-salesforce.css';
 import { ExampleGridOptions } from './example-grid-options.js';
-import './example48.scss';
+import './example50.scss';
 
 interface Sale {
   orderId: number;
@@ -79,7 +79,7 @@ function createSales(count: number): Sale[] {
   });
 }
 
-export default class Example48 {
+export default class Example50 {
   columns: Column[] = [];
   private salesColumns: Column[] = [];
   dataset: Sale[] | Array<{ myCol1: number; myCol2: string; myCol3: number; myCol4: string }> = [];
@@ -92,12 +92,12 @@ export default class Example48 {
   rowCount = 5000;
 
   attached(): void {
-    const container = document.querySelector<HTMLElement>('.grid48');
+    const container = document.querySelector<HTMLElement>('.grid50');
     if (!container) {
       return;
     }
-    const gridElement = container.querySelector<HTMLElement>('.grid48-grid');
-    const gridSlot = container.querySelector<HTMLElement>('.grid48-slot');
+    const gridElement = container.querySelector<HTMLElement>('.grid50-grid');
+    const gridSlot = container.querySelector<HTMLElement>('.grid50-slot');
     if (!gridElement || !gridSlot) {
       return;
     }
@@ -167,7 +167,7 @@ export default class Example48 {
       editable: true,
       autoEdit: false,
       enableExcelExport: true,
-      excelExportOptions: { filename: 'example48-pivot' },
+      excelExportOptions: { filename: 'example50-pivot' },
       datasetIdPropertyName: 'orderId',
       externalResources: [this.pivot, this.fieldList, this.excelExportService],
       pivotOptions: {
@@ -281,9 +281,9 @@ export default class Example48 {
     this.dataset = [...pivot.getSourceRows()];
     const currentSpec = pivot.getSpec();
     this.gridBundle?.dispose();
-    const container = document.querySelector<HTMLElement>('.grid48');
-    const gridElement = container?.querySelector<HTMLElement>('.grid48-grid');
-    const gridSlot = container?.querySelector<HTMLElement>('.grid48-slot');
+    const container = document.querySelector<HTMLElement>('.grid50');
+    const gridElement = container?.querySelector<HTMLElement>('.grid50-grid');
+    const gridSlot = container?.querySelector<HTMLElement>('.grid50-slot');
     if (!container || !gridElement || !gridSlot) {
       return;
     }

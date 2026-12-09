@@ -47,7 +47,7 @@
     "@slickgrid-universal/binding": "workspace:*",
     "@slickgrid-universal/excel-export": "workspace:*",
     "@slickgrid-universal/utils": "workspace:*",
-    "excel-builder-vanilla": "^5.3.1"
+    "excel-builder-vanilla": "^5.4.0"
   },
   "devDependencies": {
     "autoprefixer": "^10.6.2",

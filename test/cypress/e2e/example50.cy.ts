@@ -1,6 +1,6 @@
-describe('Example 48 - Pivot Table', () => {
-  const pivotTable = '.grid48';
-  const grid = `${pivotTable} .grid48-grid`;
+describe('Example 50 - Pivot Table', () => {
+  const pivotTable = '.grid50';
+  const grid = `${pivotTable} .grid50-grid`;
   const panel = `${pivotTable} .slick-pivot-layout-fields`;
   const status = `${pivotTable} .slick-pivot-layout-status`;
   const toolbarItem = (item: string) => `${pivotTable} .slick-pivot-toolbar [data-item="${item}"]`;
@@ -105,13 +105,13 @@ describe('Example 48 - Pivot Table', () => {
   });
 
   it('should display Example title', () => {
-    cy.visit(`${Cypress.config('baseUrl')}/example48`);
-    cy.get('h3').should('contain', 'Example 48 - Pivot Table');
+    cy.visit(`${Cypress.config('baseUrl')}/example50`);
+    cy.get('h3').should('contain', 'Example 50 - Pivot Table');
     cy.get(`${panel} .slick-pivot-panel-title`).should('have.text', 'PivotTable Fields');
   });
 
   it('should build the pivot table from its parts: a toolbar, the grid, the field list and a status bar', () => {
-    cy.get(`${pivotTable} > .grid48-slot .grid48-grid`).should('exist');
+    cy.get(`${pivotTable} > .grid50-slot .grid50-grid`).should('exist');
     cy.get(`${pivotTable} > .slick-pivot-layout-toolbar`).should('exist');
     cy.get(`${pivotTable} > .slick-pivot-layout-fields`).should('exist');
     cy.get(`${pivotTable} > .slick-pivot-layout-status`).should('exist');
@@ -142,7 +142,7 @@ describe('Example 48 - Pivot Table', () => {
     cy.get(panel).should('be.visible');
     cy.window().should((win: any) => {
       const gridRect = win.grid.getContainerNode().getBoundingClientRect();
-      const slotRect = win.document.querySelector('.grid48-slot').getBoundingClientRect();
+      const slotRect = win.document.querySelector('.grid50-slot').getBoundingClientRect();
       const paneRect = win.document.querySelector(panel).getBoundingClientRect();
       expect(gridRect.right).to.be.at.most(slotRect.right + 1);
       expect(slotRect.right).to.be.at.most(paneRect.left + 1);
@@ -816,7 +816,7 @@ describe('Example 48 - Pivot Table', () => {
   });
 
   it('downloads the Pivot view and preserves reordered source columns', () => {
-    cy.visit(`${Cypress.config('baseUrl')}/example48`);
+    cy.visit(`${Cypress.config('baseUrl')}/example50`);
     expectAreaFields('rows', ['region', 'country']);
     expectAreaFields('columns', ['orderDate.year']);
     const defaultSourceHeaders = [
@@ -850,7 +850,7 @@ describe('Example 48 - Pivot Table', () => {
     cy.contains('button', 'Excel Export').click();
 
     cy.task('readLatestXlsxExport', { downloadsFolder: Cypress.config('downloadsFolder'), timeoutMs: 15000 }).then((xlsx: any) => {
-      expect(xlsx.fileName).to.match(/^example48-pivot.*\.xlsx$/i);
+      expect(xlsx.fileName).to.match(/^example50-pivot.*\.xlsx$/i);
       expect(xlsx.sheetNames).to.deep.equal(['Pivot View', 'Source Data']);
       expect(xlsx.sheetName).to.equal('Pivot View');
       expect(xlsx.header).to.deep.equal(['Row Labels', '2023', '2024', '2025', 'Grand Total']);

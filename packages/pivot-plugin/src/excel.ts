@@ -81,10 +81,16 @@ async function buildPivotWorkbook(options: PivotExcelExportOptions): Promise<Wor
   const sourceColumns = options.sourceColumns;
   const workbookOptions = sourceColumns?.length ? { ...options, sourceSheetName: 'Pivot Input' } : options;
   const workbook = createPivotWorkbook(workbookOptions);
+  const sourceIndex = workbook.worksheets.findIndex((sheet) => sheet.name === (workbookOptions.sourceSheetName ?? 'Source Data'));
   if (sourceColumns?.length) {
-    if (workbook.worksheets[0].name !== 'Pivot Input') {
+    if (sourceIndex < 0) {
       throw new Error('The installed Excel PivotTable writer must support sourceSheetName to export the grid column order.');
     }
+  }
+  if (sourceIndex > 0) {
+    workbook.worksheets.unshift(...workbook.worksheets.splice(sourceIndex, 1));
+  }
+  if (sourceColumns?.length) {
     addSourceSheet(workbook, options.rows.length, sourceColumns);
   }
   if (options.view) {

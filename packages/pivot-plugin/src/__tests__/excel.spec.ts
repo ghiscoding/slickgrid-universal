@@ -139,6 +139,16 @@ describe('downloadPivotExcelFile', () => {
     expect(files['/xl/worksheets/sheet2.xml']).toContain('<v>300</v>');
   });
 
+  it('preserves a custom source sheet name when ordering the workbook', async () => {
+    await downloadPivotExcelFile({ rowField: 'Region', valueField: 'Sales', rows: [['West', 120]], sourceSheetName: 'Sales Input' }, 'Sales.xlsx');
+
+    const [workbook] = downloadExcelFile.mock.calls[0];
+    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['Sales Input', 'Pivot Summary']);
+    const files = await workbook.generateFiles();
+    expect(files['/xl/pivotCache/pivotCacheDefinition1.xml']).toContain('sheet="Sales Input"');
+    expect(files['/xl/worksheets/_rels/sheet2.xml.rels']).toContain('../pivotTables/pivotTable1.xml');
+  });
+
   it('puts the current multi-field view before the source and refreshable summary', async () => {
     const pivot = new SlickPivot({
       fields: [...fields, { id: 'country' }, { id: 'year' }, { id: 'channel' }],

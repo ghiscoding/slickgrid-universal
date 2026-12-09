@@ -55,7 +55,7 @@ Source mode uses the ordinary grid Excel exporter. In Pivot mode the workbook op
 
 These two sheets are snapshots. To also include a refreshable Excel PivotTable, use `new ExcelExportService(pivot, { includeNativeSummary: true })`. The experimental writer supports one text field and one Sum. When the layout supplies both, this option adds **Pivot Summary** and a two-column **Pivot Input** sheet. Edit **Pivot Input** and refresh the summary in Excel.
 
-The main Pivot package entry point leaves the Excel exporter out of the application's bundle. The experimental native summary requires the upcoming release of `excel-builder-vanilla` with the `/pivot` entry point. The service loads the experimental PivotTable writer when it needs the native summary.
+The main Pivot package entry point leaves the Excel exporter out of the application's bundle. The service loads the experimental PivotTable writer from `excel-builder-vanilla/pivot` when it needs the native summary.
 
 For a custom export action, the same entry point also exposes `downloadPivotExcelFile`. It accepts a supported local `SlickPivot` instance with one text row field and one visible Sum, or explicit `{ rowField, valueField, rows }` options with optional `view` and `sourceColumns`.
 
