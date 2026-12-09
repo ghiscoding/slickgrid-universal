@@ -254,6 +254,7 @@ function getLatestXlsxFile(downloadsFolder: string, minModifiedTime = 0): string
 }
 
 export default defineConfig({
+  reporter: process.env.CI ? 'dot' : 'spec',
   video: false,
   projectId: 'p5zxx6',
   viewportWidth: 1200,

@@ -261,6 +261,35 @@ describe('Resizer Service', () => {
         }, 15);
       }));
 
+    it('should check visibility twice and keep the resize pending when the grid becomes hidden during the refresh', async () => {
+      vi.useFakeTimers();
+
+      try {
+        mockGridOptions.autoFixResizeWhenBrokenStyleDetected = true;
+        mockGridOptions.autoFixResizeTimeout = 10;
+        service.intervalRetryDelay = 1;
+
+        const resizeSpy = vi.spyOn(service, 'resizeGrid').mockResolvedValue({ height: 150, width: 350 });
+        const visibleSpy = vi.spyOn(service as any, 'isGridVisibleInUI').mockReturnValue(true);
+        service.init(gridStub, divContainer);
+        (service as any)._cResizeCheckRequired = true;
+        resizeSpy.mockClear();
+        gridStub.updateColumns.mockImplementationOnce(() => {
+          visibleSpy.mockReturnValue(false);
+        });
+
+        await vi.advanceTimersByTimeAsync(service.intervalRetryDelay);
+
+        expect(resizeSpy).toHaveBeenCalledTimes(1);
+        expect(visibleSpy).toHaveBeenCalledTimes(2);
+        expect((service as any)._cResizeCheckRequired).toBe(true);
+      } finally {
+        service.requestStopOfAutoFixResizeGrid(true);
+        service.dispose();
+        vi.useRealTimers();
+      }
+    });
+
     it('should set "_cResizeCheckRequired" when grid is hidden from UI while auto-fix loop is running', async () => {
       vi.useFakeTimers();
 

@@ -187,7 +187,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       const editorContainerElm = (this._editorContainers as HTMLElement[]).find((editorElm) => editorElm!.dataset!.editorid === columnId);
       const excludeDisabledFieldFormValues = this.gridOptions?.compositeEditorOptions?.excludeDisabledFieldFormValues ?? false;
 
-      if (!editor.disabled || (editor.disabled && !excludeDisabledFieldFormValues)) {
+      if (!editor.disabled || !excludeDisabledFieldFormValues) {
         editorContainerElm?.classList?.add('modified');
       } else {
         outputValue = '';
@@ -195,7 +195,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       }
 
       // when the field is disabled, we will only allow a blank value anything else will be disregarded
-      if (editor.disabled && (outputValue !== '' || outputValue !== null || outputValue !== undefined || outputValue !== 0)) {
+      if (editor.disabled) {
         outputValue = '';
       }
     }
@@ -207,7 +207,8 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       // when it's a complex object, user could override the object path (where the editable object is located)
       // else we use the path provided in the Field Column Definition
       const objectPath = columnDef.editor?.complexObjectPath ?? fieldName ?? '';
-      setDeepValue(this._formValues ?? {}, objectPath, newValue);
+      this._formValues ??= {};
+      setDeepValue(this._formValues, objectPath, outputValue);
     } else {
       this._formValues = { ...this._formValues, [columnId]: outputValue };
     }
@@ -230,6 +231,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       // when it's a complex object, user could override the object path (where the editable object is located)
       // else we use the path provided in the Field Column Definition
       const objectPath = columnDef?.editor?.complexObjectPath ?? fieldName ?? '';
+      this._formValues ??= {};
       setDeepValue(this._formValues, objectPath, newValue);
     } else {
       this._formValues = { ...this._formValues, [columnId]: newValue };
@@ -443,11 +445,12 @@ export class SlickCompositeEditorComponent implements ExternalResource {
           modalBodyElm
         );
         const modalFooterElm = createDomElement('div', { className: 'slick-editor-modal-footer' });
+        const cancelButtonText = this.getLabelText('cancelButton', 'TEXT_CANCEL', 'Cancel');
         const modalCancelButtonElm = createDomElement('button', {
           type: 'button',
-          ariaLabel: this.getLabelText('cancelButton', 'TEXT_CANCEL', 'Cancel'),
+          ariaLabel: cancelButtonText,
           className: 'btn btn-cancel btn-default btn-sm',
-          textContent: this.getLabelText('cancelButton', 'TEXT_CANCEL', 'Cancel'),
+          textContent: cancelButtonText,
           dataset: { action: 'cancel' },
         });
 
@@ -584,7 +587,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
       return this;
     } catch (error: any) {
       this.dispose();
-      const errorMsg = typeof error === 'string' ? error : (error?.message ?? error?.body?.message ?? '');
+      const errorMsg = this.getErrorMessage(error);
       const errorCode = typeof error === 'string' ? error : (error?.status ?? error?.body?.status ?? errorMsg);
       onError({ type: 'error', code: errorCode, message: errorMsg });
       return null;
@@ -717,10 +720,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
     });
 
     if (this._options?.resetEditorButtonCssClass) {
-      const resetBtnClasses = classNameToList(this._options?.resetEditorButtonCssClass);
-      for (const cssClass of resetBtnClasses) {
-        resetButtonElm.classList.add(cssClass);
-      }
+      resetButtonElm.classList.add(...classNameToList(this._options.resetEditorButtonCssClass));
     }
 
     return resetButtonElm;
@@ -809,8 +809,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
         this.dispose();
       }
     } catch (error: any) {
-      const errorMsg = typeof error === 'string' ? error : (error?.message ?? error?.body?.message ?? '');
-      this.showValidationSummaryText(true, errorMsg);
+      this.showValidationSummaryText(true, this.getErrorMessage(error));
     }
   }
 
@@ -885,19 +884,20 @@ export class SlickCompositeEditorComponent implements ExternalResource {
     return columnIndexWithEditor;
   }
 
+  /** Extract an error message from a thrown string or error object (including backend `body.message`) */
+  protected getErrorMessage(error: any): string {
+    return typeof error === 'string' ? error : (error?.message ?? error?.body?.message ?? '');
+  }
+
   /**
    * Get a column definition by providing a column id OR a column definition.
    * If the input is a string, we'll assume it's a columnId and we'll simply search for the column in the column definitions list
    */
   protected getColumnByObjectOrId(columnIdOrDef: string | Column): Column | undefined {
-    let column: Column | undefined;
-
     if (typeof columnIdOrDef === 'object') {
-      column = columnIdOrDef;
-    } else if (typeof columnIdOrDef === 'string') {
-      column = this._columns.find((col) => col.id === (columnIdOrDef as string));
+      return columnIdOrDef;
     }
-    return column;
+    return typeof columnIdOrDef === 'string' ? this._columns.find((col) => col.id === columnIdOrDef) : undefined;
   }
 
   protected getActiveCellEditor(row: number, cell: number): Editor | null {
@@ -971,10 +971,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
 
   protected handleResetInputValue(event: DOMEvent<HTMLButtonElement>): void {
     const columnId = event.target.name;
-    const editor = this._editors?.[columnId];
-    if (typeof editor?.reset === 'function') {
-      editor.reset();
-    }
+    this._editors?.[columnId]?.reset?.();
     delete this._formValues?.[columnId];
   }
 
@@ -1016,13 +1013,7 @@ export class SlickCompositeEditorComponent implements ExternalResource {
 
   /** Reset Form button handler */
   protected handleResetFormClicked(): void {
-    for (const columnId of Object.keys(this._editors)) {
-      const editor = this._editors[columnId];
-      if (editor?.reset) {
-        editor.reset();
-      }
-    }
-
+    Object.values(this._editors).forEach((editor) => editor?.reset?.());
     this._formValues = emptyObject(this._formValues);
   }
 
@@ -1031,18 +1022,14 @@ export class SlickCompositeEditorComponent implements ExternalResource {
     const modalType = this._options?.modalType;
     switch (modalType) {
       case 'mass-update':
-        this.handleMassSaving(modalType, () => {
-          this.grid.getEditController()?.cancelCurrentEdit();
-          this.grid.setActiveCell(0, 0, false);
-          if (this._options.shouldClearRowSelectionAfterMassAction) {
-            this.grid.setSelectedRows([]);
-          }
-        });
-        break;
       case 'mass-selection':
         this.handleMassSaving(modalType, () => {
           this.grid.getEditController()?.cancelCurrentEdit();
-          this.grid.setActiveRow(this._lastActiveRowNumber);
+          if (modalType === 'mass-update') {
+            this.grid.setActiveCell(0, 0, false);
+          } else {
+            this.grid.setActiveRow(this._lastActiveRowNumber);
+          }
           if (this._options.shouldClearRowSelectionAfterMassAction) {
             this.grid.setSelectedRows([]);
           }
@@ -1122,20 +1109,12 @@ export class SlickCompositeEditorComponent implements ExternalResource {
 
   /** Validate all the Composite Editors that are defined in the form */
   protected validateCompositeEditors(targetElm?: HTMLElement): EditorValidationResult {
-    let validationResults: EditorValidationResult = { valid: true, msg: '' };
     const currentEditor = this.grid.getCellEditor();
-
-    if (currentEditor) {
-      validationResults = currentEditor.validate(targetElm);
-    }
-    return validationResults;
+    return currentEditor ? currentEditor.validate(targetElm) : { valid: true, msg: '' };
   }
 
   /** Validate the current cell editor */
   protected validateCurrentEditor(): void {
-    const currentEditor = this.grid.getCellEditor();
-    if (currentEditor?.validate) {
-      currentEditor.validate();
-    }
+    this.grid.getCellEditor()?.validate?.();
   }
 }

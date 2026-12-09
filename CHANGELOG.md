@@ -4,6 +4,36 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
+
+### Features
+
+* create new Calculated Columns plugin ([#2963](https://github.com/ghiscoding/slickgrid-universal/issues/2963)) ([a014c84](https://github.com/ghiscoding/slickgrid-universal/commit/a014c84a145fe4caba7cf5545f43dda512ace55c)) - by @ghiscoding
+* **formulas:** create new Formula Editor plugin ([#2716](https://github.com/ghiscoding/slickgrid-universal/issues/2716)) ([54c37b8](https://github.com/ghiscoding/slickgrid-universal/commit/54c37b8cac0a83a5ef6b1726955273a8256da12e)) - by @ghiscoding
+
+### Bug Fixes
+
+* allow menus to mount inside custom dialogs ([#2975](https://github.com/ghiscoding/slickgrid-universal/issues/2975)) ([3f33bff](https://github.com/ghiscoding/slickgrid-universal/commit/3f33bff625baf32291d38a7515bfb315f5fe2459)) - by @ghiscoding
+* **binding:** keep text content when setting other element attributes ([#2990](https://github.com/ghiscoding/slickgrid-universal/issues/2990)) ([c4d6d65](https://github.com/ghiscoding/slickgrid-universal/commit/c4d6d655995c75b93c907b9fe19f231c0eb089a8)) - by @ghiscoding
+* **common:** ignore Ctrl/Cmd shortcuts for autoEditByKeypress ([#2971](https://github.com/ghiscoding/slickgrid-universal/issues/2971)) ([b32f097](https://github.com/ghiscoding/slickgrid-universal/commit/b32f0974916acd647bd98fe1c439567f3be3fb2a)), closes [#2970](https://github.com/ghiscoding/slickgrid-universal/issues/2970) - by @brendangooden
+* **common:** improve screen reader narration and keyboard a11y ([#2966](https://github.com/ghiscoding/slickgrid-universal/issues/2966)) ([a90b49d](https://github.com/ghiscoding/slickgrid-universal/commit/a90b49d7defa61e6ed1a50d625607e968fe7451a)) - by @ghiscoding
+* **common:** show menus inside a modal dialog ([#2948](https://github.com/ghiscoding/slickgrid-universal/issues/2948)) ([467ce93](https://github.com/ghiscoding/slickgrid-universal/commit/467ce93107c860cffebcb30d6ecfa95879c8e50e)) - by @Waguilar33
+* **composite-editor:** keep nested form values on first change ([#2988](https://github.com/ghiscoding/slickgrid-universal/issues/2988)) ([f857019](https://github.com/ghiscoding/slickgrid-universal/commit/f857019a6a7e208b4e627ea613dbc1daa4202aa2)) - by @ghiscoding
+* **composite-editor:** validate in the current grid's modal ([#2986](https://github.com/ghiscoding/slickgrid-universal/issues/2986)) ([460e935](https://github.com/ghiscoding/slickgrid-universal/commit/460e935da24aa39ffb3d1577918c31a5c08ae8d0)) - by @ghiscoding
+* **deps:** update all non-major dependencies ([#2973](https://github.com/ghiscoding/slickgrid-universal/issues/2973)) ([5d0f681](https://github.com/ghiscoding/slickgrid-universal/commit/5d0f68120a8549e6792448cd7c41d87f0ecbfda4)) - by @renovate-bot
+* **footer:** add missing metrics getter for initial footer render ([#2989](https://github.com/ghiscoding/slickgrid-universal/issues/2989)) ([a551686](https://github.com/ghiscoding/slickgrid-universal/commit/a55168655581fc88cb2d0be985c14d36f91d0a2d)) - by @ghiscoding
+* **menu:** restore column picker item focus without losing key presses ([#2993](https://github.com/ghiscoding/slickgrid-universal/issues/2993)) ([115dccd](https://github.com/ghiscoding/slickgrid-universal/commit/115dccd17fe5b5f5155c20b0380d95ef91ba2389)) - by @ghiscoding
+* **pubsub:** pass falsy published data to subscribers ([#2991](https://github.com/ghiscoding/slickgrid-universal/issues/2991)) ([89e4278](https://github.com/ghiscoding/slickgrid-universal/commit/89e42780e8012474ad9a99fef890a9291148a551)) - by @ghiscoding
+* **row-detail:** deflake Vanilla inner grid lifecycle ([#2972](https://github.com/ghiscoding/slickgrid-universal/issues/2972)) ([01dd94c](https://github.com/ghiscoding/slickgrid-universal/commit/01dd94c092235bb9de9fd015c0779af7aba9b411)) - by @ghiscoding
+* **svelte-row-detail-plugin:** add repository metadata for provenance ([8edce3c](https://github.com/ghiscoding/slickgrid-universal/commit/8edce3c68caa02e218c0884f610d65caeab946d5)) - by @ghiscoding
+* **tooltip:** fall back to grid container when observed selector is empty ([#2992](https://github.com/ghiscoding/slickgrid-universal/issues/2992)) ([1e96260](https://github.com/ghiscoding/slickgrid-universal/commit/1e962606692027e2630fa14771803c42a9766861)) - by @ghiscoding
+* **tooltip:** keep global listeners when hiding with persistOnHover off ([#2984](https://github.com/ghiscoding/slickgrid-universal/issues/2984)) ([5cba6dc](https://github.com/ghiscoding/slickgrid-universal/commit/5cba6dcb7109da4e91247168aa3f201dabad4106)) - by @ghiscoding
+
+### Performance Improvements
+
+* reduce redundant DOM work in composite editor & custom tooltip ([#2983](https://github.com/ghiscoding/slickgrid-universal/issues/2983)) ([40f03d6](https://github.com/ghiscoding/slickgrid-universal/commit/40f03d6f6202a5759fa72897de294fbbd237e1fb)) - by @ghiscoding
+* **salesforce:** cache grid visibility check & DRY auto-fix resize constants ([#2995](https://github.com/ghiscoding/slickgrid-universal/issues/2995)) ([57ca3eb](https://github.com/ghiscoding/slickgrid-universal/commit/57ca3eb7ff23debfeae1290d6b460e34afe01ede)) - by @ghiscoding
+
 ## [11.1.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.0.0...v11.1.0) (2026-11-28)
 
 ### Features

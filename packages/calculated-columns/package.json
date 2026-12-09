@@ -1,6 +1,6 @@
 {
   "name": "@slickgrid-universal/calculated-columns",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "description": "Optional calculated columns for SlickGrid Universal.",
   "type": "module",
   "main": "./dist/index.js",

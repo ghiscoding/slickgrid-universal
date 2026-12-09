@@ -4,6 +4,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
+
+### Bug Fixes
+
+* **tooltip:** fall back to grid container when observed selector is empty ([#2992](https://github.com/ghiscoding/slickgrid-universal/issues/2992)) ([1e96260](https://github.com/ghiscoding/slickgrid-universal/commit/1e962606692027e2630fa14771803c42a9766861)) - by @ghiscoding
+* **tooltip:** keep global listeners when hiding with persistOnHover off ([#2984](https://github.com/ghiscoding/slickgrid-universal/issues/2984)) ([5cba6dc](https://github.com/ghiscoding/slickgrid-universal/commit/5cba6dcb7109da4e91247168aa3f201dabad4106)) - by @ghiscoding
+
+### Performance Improvements
+
+* reduce redundant DOM work in composite editor & custom tooltip ([#2983](https://github.com/ghiscoding/slickgrid-universal/issues/2983)) ([40f03d6](https://github.com/ghiscoding/slickgrid-universal/commit/40f03d6f6202a5759fa72897de294fbbd237e1fb)) - by @ghiscoding
+
 ## [11.1.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.0.0...v11.1.0) (2026-11-28)
 
 ### Bug Fixes

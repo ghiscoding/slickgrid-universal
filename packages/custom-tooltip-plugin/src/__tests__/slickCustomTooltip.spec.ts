@@ -578,6 +578,32 @@ describe('SlickCustomTooltip plugin', () => {
     expect(tooltipElm.textContent).toBe('some very extra long...');
   });
 
+  it.each([undefined, 5])('calls a truncateText override once for clipped text with a maximum length of %s', (tooltipTextMaxLength) => {
+    class CustomTooltip extends SlickCustomTooltip {
+      protected override truncateText(text: string): string {
+        return `${text}…`;
+      }
+    }
+
+    const cellNode = document.createElement('div');
+    cellNode.className = 'slick-cell l2 r2';
+    cellNode.textContent = 'hello';
+    Object.defineProperty(cellNode, 'scrollWidth', { configurable: true, value: 400 });
+    const column: Column = { id: 'firstName', field: 'firstName' };
+    vi.spyOn(gridStub, 'getCellFromEvent').mockReturnValue({ cell: 0, row: 1 });
+    vi.spyOn(gridStub, 'getCellNode').mockReturnValue(cellNode);
+    vi.spyOn(gridStub, 'getColumns').mockReturnValue([column]);
+    vi.spyOn(gridStub, 'getColumnByIdx').mockReturnValue(column);
+    vi.spyOn(dataviewStub, 'getItem').mockReturnValue({ firstName: 'John' });
+
+    plugin = new CustomTooltip();
+    plugin.init(gridStub, container);
+    plugin.setOptions({ useRegularTooltip: true, tooltipTextMaxLength });
+    gridStub.onMouseEnter.notify({ grid: gridStub } as any, { ...new SlickEventData(), target: cellNode } as any);
+
+    expect(plugin.tooltipElm?.textContent).toBe('hello…');
+  });
+
   it('should create a tooltip with only the tooltip pulled from the cell text when enabling option "useRegularTooltip" & "useRegularTooltipFromCellTextOnly" and column definition has a regular formatter with a "title" attribute filled', () => {
     const cellNode = document.createElement('div');
     cellNode.className = 'slick-cell l2 r2';
@@ -1441,6 +1467,22 @@ describe('SlickCustomTooltip plugin', () => {
       button2.remove();
     });
 
+    it('should fallback to the grid container when observeTooltipContainer selector does not match any element', () => {
+      gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: '.non-existing-container' };
+      plugin.init(gridStub, container);
+
+      const button = document.createElement('button');
+      button.title = 'Button in grid container';
+      mockGridContainer.appendChild(button);
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+
+      const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
+      expect(tooltipElm).toBeTruthy();
+      expect(tooltipElm.textContent).toBe('Button in grid container');
+
+      button.remove();
+    });
+
     it('should show tooltip for element with data-slick-tooltip attribute', () => {
       gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: 'body' };
       plugin.init(gridStub, container);
@@ -1543,12 +1585,37 @@ describe('SlickCustomTooltip plugin', () => {
       const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
       expect(tooltipElm).toBeTruthy();
 
-      const mouseoutEvent = new MouseEvent('mouseout', { bubbles: true, relatedTarget: tooltipElm });
-      Object.defineProperty(mouseoutEvent, 'target', { value: button, enumerable: true });
-      button.dispatchEvent(mouseoutEvent);
+      const tooltipBody = tooltipElm.firstElementChild!;
+      button.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: tooltipBody }));
+      tooltipBody.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: button }));
+      tooltipElm.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: button }));
 
-      const tooltipStillVisible = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
-      expect(tooltipStillVisible).toBeTruthy();
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBe(tooltipElm);
+
+      tooltipElm.dispatchEvent(new MouseEvent('mouseleave'));
+      expect(tooltipElm.isConnected).toBe(false);
+
+      button.remove();
+    });
+
+    it('should keep global listeners bound after hiding a tooltip when persistOnHover is disabled', () => {
+      gridOptionsMock.customTooltip = { observeAllTooltips: true, observeTooltipContainer: 'body', persistOnHover: false };
+      plugin.init(gridStub, container);
+
+      const button = document.createElement('button');
+      button.title = 'Button tooltip';
+      document.body.appendChild(button);
+
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBeTruthy();
+
+      plugin.hideTooltip();
+      expect(document.body.querySelector('.slick-custom-tooltip')).toBeFalsy();
+
+      button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      const tooltipElm = document.body.querySelector('.slick-custom-tooltip') as HTMLDivElement;
+      expect(tooltipElm).toBeTruthy();
+      expect(tooltipElm.textContent).toBe('Button tooltip');
 
       button.remove();
     });

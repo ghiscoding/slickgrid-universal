@@ -4,6 +4,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
+
+### Bug Fixes
+
+* **composite-editor:** keep nested form values on first change ([#2988](https://github.com/ghiscoding/slickgrid-universal/issues/2988)) ([f857019](https://github.com/ghiscoding/slickgrid-universal/commit/f857019a6a7e208b4e627ea613dbc1daa4202aa2)) - by @ghiscoding
+* **composite-editor:** validate in the current grid's modal ([#2986](https://github.com/ghiscoding/slickgrid-universal/issues/2986)) ([460e935](https://github.com/ghiscoding/slickgrid-universal/commit/460e935da24aa39ffb3d1577918c31a5c08ae8d0)) - by @ghiscoding
+
+### Performance Improvements
+
+* reduce redundant DOM work in composite editor & custom tooltip ([#2983](https://github.com/ghiscoding/slickgrid-universal/issues/2983)) ([40f03d6](https://github.com/ghiscoding/slickgrid-universal/commit/40f03d6f6202a5759fa72897de294fbbd237e1fb)) - by @ghiscoding
+
 ## [11.1.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.0.0...v11.1.0) (2026-11-28)
 
 **Note:** Version bump only for package @slickgrid-universal/composite-editor-component

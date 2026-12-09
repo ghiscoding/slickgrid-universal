@@ -4,6 +4,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
+
+### Features
+
+* create new Calculated Columns plugin ([#2963](https://github.com/ghiscoding/slickgrid-universal/issues/2963)) ([a014c84](https://github.com/ghiscoding/slickgrid-universal/commit/a014c84a145fe4caba7cf5545f43dda512ace55c)) - by @ghiscoding
+* **formulas:** create new Formula Editor plugin ([#2716](https://github.com/ghiscoding/slickgrid-universal/issues/2716)) ([54c37b8](https://github.com/ghiscoding/slickgrid-universal/commit/54c37b8cac0a83a5ef6b1726955273a8256da12e)) - by @ghiscoding
+
+### Bug Fixes
+
+* **common:** show menus inside a modal dialog ([#2948](https://github.com/ghiscoding/slickgrid-universal/issues/2948)) ([467ce93](https://github.com/ghiscoding/slickgrid-universal/commit/467ce93107c860cffebcb30d6ecfa95879c8e50e)) - by @Waguilar33
+* **row-detail:** deflake Vanilla inner grid lifecycle ([#2972](https://github.com/ghiscoding/slickgrid-universal/issues/2972)) ([01dd94c](https://github.com/ghiscoding/slickgrid-universal/commit/01dd94c092235bb9de9fd015c0779af7aba9b411)) - by @ghiscoding
+
 ## [11.1.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.0.0...v11.1.0) (2026-11-28)
 
 ### Bug Fixes

@@ -21,6 +21,7 @@ export class SlickFooterComponent {
   protected _isLeftFooterOriginallyEmpty = true;
   protected _isLeftFooterDisplayingSelectionRowCount = false;
   protected _isRightFooterOriginallyEmpty = true;
+  protected _metrics?: Metrics;
   protected _selectedRowCount = 0;
   protected _subscriptions: Subscription[] = [];
 
@@ -42,6 +43,9 @@ export class SlickFooterComponent {
     return this.gridOptions?.locales ?? Constants.locales;
   }
 
+  get metrics(): Metrics | undefined {
+    return this._metrics;
+  }
   set metrics(metrics: Metrics) {
     this.renderMetrics(metrics);
   }
@@ -109,6 +113,8 @@ export class SlickFooterComponent {
 
   /** Render element attribute values */
   renderMetrics(metrics: Metrics): void {
+    this._metrics = metrics;
+
     // get translated text & last timestamp
     const lastUpdateTimestamp = metrics?.endTime ? format(metrics.endTime, this.customFooterOptions.dateFormat, 'en-US') : '';
     this._bindingHelper.setElementAttributeValue('span.last-update-timestamp', 'textContent', lastUpdateTimestamp);

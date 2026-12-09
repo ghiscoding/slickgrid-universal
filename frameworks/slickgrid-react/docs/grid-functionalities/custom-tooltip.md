@@ -331,7 +331,7 @@ setOptions({
 ```
 
 #### Observe Specific Container(s)
-If you want to limit tooltip observation to specific container(s), use the `observeTooltipContainer` option:
+If you want to limit tooltip observation to specific container(s), use the `observeTooltipContainer` option (when the selector doesn't match any element, it falls back to observing the grid container):
 
 ```ts
 setOptions({

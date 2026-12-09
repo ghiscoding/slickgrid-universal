@@ -1,10 +1,9 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
-import { createDomElement, setDeepValue, toSentenceCase } from '@slickgrid-universal/utils';
+import { createDomElement, toSentenceCase } from '@slickgrid-universal/utils';
 import { Constants } from '../constants.js';
 import { SlickEventData } from '../core/slickCore.js';
 import { sliderValidator } from '../editorValidators/sliderValidator.js';
 import type {
-  CompositeEditorOption,
   CurrentSliderOption,
   Editor,
   EditorArguments,
@@ -21,7 +20,6 @@ import { BaseEditorClass } from './baseEditorClass.js';
  */
 export class SliderEditor extends BaseEditorClass implements Editor {
   protected _defaultValue = 0;
-  protected _isValueTouched = false;
   protected _originalValue?: number | string;
   protected _cellContainerElm!: HTMLElement;
   protected _editorElm!: HTMLDivElement;
@@ -120,13 +118,6 @@ export class SliderEditor extends BaseEditorClass implements Editor {
     this._inputElm?.focus();
   }
 
-  show(): void {
-    if (this.args.isCompositeEditor) {
-      // when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor
-      this.applyInputUsabilityState();
-    }
-  }
-
   getValue(): string {
     return this._inputElm?.value ?? '';
   }
@@ -140,34 +131,13 @@ export class SliderEditor extends BaseEditorClass implements Editor {
     }
 
     if (isApplyingValue) {
-      this.applyValue(this.args.item, this.serializeValue());
-
-      // if it's set by a Composite Editor, then also trigger a change for it
-      const compositeEditorOptions = this.args.compositeEditorOptions;
-      if (compositeEditorOptions && triggerOnCompositeEditorChange) {
-        this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'system');
-      }
+      this.applyValueToItem(triggerOnCompositeEditorChange);
     }
   }
 
   applyValue(item: any, state: any): void {
-    const fieldName = this.columnDef?.field ?? '';
-    if (fieldName !== undefined) {
-      const isComplexObject = fieldName?.indexOf('.') > 0; // is the field a complex object, "address.streetNumber"
-
-      const validation = this.validate(undefined, state);
-      const newValue = validation && validation.valid ? state : '';
-
-      // set the new value to the item datacontext
-      if (isComplexObject) {
-        // when it's a complex object, user could override the object path (where the editable object is located)
-        // else we use the path provided in the Field Column Definition
-        const objectPath = this.columnEditor.complexObjectPath ?? fieldName ?? '';
-        setDeepValue(item, objectPath, newValue);
-      } else if (item) {
-        item[fieldName] = newValue;
-      }
-    }
+    const validation = this.validate(undefined, state);
+    this.setItemFieldValue(item, this.columnDef?.field ?? '', validation?.valid ? state : '');
   }
 
   /**
@@ -207,10 +177,6 @@ export class SliderEditor extends BaseEditorClass implements Editor {
     return !(elmValue === '' && this._originalValue === undefined) && +elmValue !== this._originalValue;
   }
 
-  isValueTouched(): boolean {
-    return this._isValueTouched;
-  }
-
   loadValue(item: any): void {
     const fieldName = this.columnDef?.field ?? '';
 
@@ -247,23 +213,7 @@ export class SliderEditor extends BaseEditorClass implements Editor {
     if (this._sliderNumberElm) {
       this._sliderNumberElm.textContent = `${inputValue}`;
     }
-    this._isValueTouched = false;
-
-    const compositeEditorOptions = this.args.compositeEditorOptions;
-    if (compositeEditorOptions && triggerCompositeEventWhenExist) {
-      const shouldDeleteFormValue = !clearByDisableCommand;
-      this.handleChangeOnCompositeEditor(null, compositeEditorOptions, 'user', shouldDeleteFormValue);
-    }
-  }
-
-  save(): void {
-    if (this.hasAutoCommitEdit && this.validate()?.valid) {
-      // do not use args.commitChanges() as this sets the focus to the next row.
-      // also the select list will stay shown when clicking off the grid
-      this.grid.getEditorLock().commitCurrentEdit();
-    } else {
-      this.args.commitChanges();
-    }
+    this.resetTouchedAndNotify(triggerCompositeEventWhenExist, clearByDisableCommand);
   }
 
   serializeValue(): string | number | undefined {
@@ -355,12 +305,6 @@ export class SliderEditor extends BaseEditorClass implements Editor {
     }
   }
 
-  /** when it's a Composite Editor, we'll check if the Editor is editable (by checking onBeforeEditCell) and if not Editable we'll disable the Editor */
-  protected applyInputUsabilityState(): void {
-    const isCellEditable = super.checkInputUsabilityState();
-    this.disable(isCellEditable === false);
-  }
-
   protected handleChangeEvent(event: MouseEvent): void {
     this._isValueTouched = true;
     const compositeEditorOptions = this.args.compositeEditorOptions;
@@ -385,23 +329,6 @@ export class SliderEditor extends BaseEditorClass implements Editor {
       }
     }
     this.updateTrackFilledColorWhenEnabled();
-  }
-
-  protected handleChangeOnCompositeEditor(
-    event: Event | null,
-    compositeEditorOptions: CompositeEditorOption,
-    triggeredBy: 'user' | 'system' = 'user',
-    isCalledByClearValue = false
-  ): void {
-    const newValue = this.serializeValue();
-
-    // when valid, we'll also apply the new value to the dataContext item object
-    if (this.validate().valid) {
-      this.applyValue(this.dataContext, newValue);
-    }
-    this.applyValue(compositeEditorOptions.formValues, newValue);
-
-    super.handleChangeOnCompositeEditor(event, compositeEditorOptions, triggeredBy, isCalledByClearValue);
   }
 
   /** use keydown event to increase/decrease slider value */

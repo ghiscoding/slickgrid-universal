@@ -1,6 +1,6 @@
 {
   "name": "@slickgrid-universal/svelte-row-detail-plugin",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "description": "Svelte row detail plugin for Slickgrid-Svelte",
   "repository": {
     "type": "git",

@@ -144,6 +144,18 @@ describe('Binding Helper', () => {
 
     expect(elm.textContent).toBe('Hello World');
   });
+
+  it('should keep the element text content when setting a different attribute', () => {
+    const elm = document.createElement('span');
+    elm.className = 'something';
+    elm.textContent = 'Hello World';
+    div.appendChild(elm);
+
+    helper.setElementAttributeValue('.something', 'title', 'some tooltip');
+
+    expect(elm.title).toBe('some tooltip');
+    expect(elm.textContent).toBe('Hello World');
+  });
   it('shares model updates across selectors and keeps different models separate', () => {
     div.innerHTML = '<input class="first"><input class="second"><input class="third">';
     const model = { value: 'a' };

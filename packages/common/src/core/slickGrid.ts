@@ -101,6 +101,7 @@ import type {
   SlickPlugin,
 } from '../interfaces/index.js';
 import { DockingController } from './dockingController.js';
+import { replaceMergedGridOptionArrays } from './gridOptionUtils.js';
 import { reconcileColumnOrder, setupColumnReorderDrag } from './slickColumnReorderDrag.js';
 import {
   preClickClassName,
@@ -755,11 +756,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       );
       this._topHeaderPanelScroller.appendChild(document.createElement('div'));
       this._topHeaderPanel = createDomElement('div', null, this._topHeaderPanelScroller);
-      this._topHeaderPanelSpacer = createDomElement(
-        'div',
-        { style: { display: 'block', height: '1px', position: 'absolute', top: '0px', left: '0px' } },
-        this._topHeaderPanelScroller
-      );
+      this._topHeaderPanelSpacer = this.createSpacerElement(this._topHeaderPanelScroller);
 
       if (!this._options.showTopHeaderPanel) {
         Utils.hide(this._topHeaderPanelScroller);
@@ -779,11 +776,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       );
       this._preHeaderPanelScroller.appendChild(document.createElement('div'));
       this._preHeaderPanel = createDomElement('div', null, this._preHeaderPanelScroller);
-      this._preHeaderPanelSpacer = createDomElement(
-        'div',
-        { style: { display: 'block', height: '1px', position: 'absolute', top: '0px', left: '0px' } },
-        this._preHeaderPanelScroller
-      );
+      this._preHeaderPanelSpacer = this.createSpacerElement(this._preHeaderPanelScroller);
 
       this._preHeaderPanelR = this._preHeaderPanel;
 
@@ -821,11 +814,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     this._headerRowScroller = [this._headerRowScrollerL];
 
-    this._headerRowSpacerL = createDomElement(
-      'div',
-      { style: { display: 'block', height: '1px', position: 'absolute', top: '0px', left: '0px' } },
-      this._headerRowScrollerL
-    );
+    this._headerRowSpacerL = this.createSpacerElement(this._headerRowScrollerL);
 
     this._headerRowL = createDomElement(
       'div',
@@ -1213,6 +1202,10 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     return this._activeViewportNode;
   }
 
+  protected createSpacerElement(parent: HTMLElement): HTMLDivElement {
+    return createDomElement('div', { style: { display: 'block', height: '1px', position: 'absolute', top: '0px', left: '0px' } }, parent);
+  }
+
   protected measureScrollbar(): { width: number; height: number } {
     let className = '';
     this._viewport.forEach((v) => (className += v.className));
@@ -1569,22 +1562,14 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           this.columns[idx].toolTip = toolTip;
         }
 
-        this.triggerEvent(this.onBeforeHeaderCellDestroy, {
-          node: header,
-          column: columnDef,
-          grid: this,
-        });
+        this.triggerEvent(this.onBeforeHeaderCellDestroy, { node: header, column: columnDef });
 
         header.setAttribute('title', toolTip || '');
         if (title !== undefined) {
           applyHtmlToElement(header.children[0] as HTMLElement, title, this._options);
         }
 
-        this.triggerEvent(this.onHeaderCellRendered, {
-          node: header,
-          column: columnDef,
-          grid: this,
-        });
+        this.triggerEvent(this.onHeaderCellRendered, { node: header, column: columnDef });
       }
 
       return header;
@@ -1712,11 +1697,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
         Utils.storage.put(footerRowCell, 'column', m);
 
-        this.triggerEvent(this.onFooterRowCellRendered, {
-          node: footerRowCell,
-          column: m,
-          grid: this,
-        });
+        this.triggerEvent(this.onFooterRowCellRendered, { node: footerRowCell, column: m });
       }
       this.applyDockingToColumnChrome();
     }
@@ -1732,11 +1713,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     this._footerRowScrollerL = createDomElement('div', { className: 'slick-footerrow slick-state-default' }, this._contentRoot);
     this._footerRowScroller = [this._footerRowScrollerL];
 
-    this._footerRowSpacerL = createDomElement(
-      'div',
-      { style: { display: 'block', height: '1px', position: 'absolute', top: '0px', left: '0px' } },
-      this._footerRowScrollerL
-    );
+    this._footerRowSpacerL = this.createSpacerElement(this._footerRowScrollerL);
     Utils.width(this._footerRowSpacerL, canvasWithScrollbarWidth);
 
     this._footerRowL = createDomElement(
@@ -1874,11 +1851,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         }
       }
 
-      this.triggerEvent(this.onHeaderCellRendered, {
-        node: header,
-        column: m,
-        grid: this,
-      });
+      this.triggerEvent(this.onHeaderCellRendered, { node: header, column: m });
 
       if (this._options.showHeaderRow) {
         const headerRowCell = createDomElement(
@@ -1911,11 +1884,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
         Utils.storage.put(headerRowCell, 'column', m);
 
-        this.triggerEvent(this.onHeaderRowCellRendered, {
-          node: headerRowCell,
-          column: m,
-          grid: this,
-        });
+        this.triggerEvent(this.onHeaderRowCellRendered, { node: headerRowCell, column: m });
       }
     }
 
@@ -2384,7 +2353,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           this.triggerEvent(this.onHeaderKeyDown, {
             event: e,
             column: Utils.storage.get(e.target.closest('.slick-header-column'), 'column'),
-            grid: this,
           });
           if (e.key === 'Enter' || e.key === ' ') {
             sortCallback(e);
@@ -3062,7 +3030,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     root.querySelectorAll<HTMLElement>(cellSelector).forEach((cell) => {
       const column = Utils.storage.get(cell, 'column');
       if (column) {
-        this.triggerEvent(destroyEvent, { node: cell, column, grid: this });
+        this.triggerEvent(destroyEvent, { node: cell, column });
       }
     });
   }
@@ -4547,12 +4515,12 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       }
     }
     this.applyColumnPinningOptions(newColumns);
-    this.triggerEvent(this.onBeforeSetColumns, { previousColumns: this.columns, newColumns, grid: this });
+    this.triggerEvent(this.onBeforeSetColumns, { previousColumns: this.columns, newColumns });
     this.dockingController.reset();
     this.columns = newColumns;
     const updateCols = () => {
       this.updateColumns();
-      this.triggerEvent(this.onAfterSetColumns, { newColumns, grid: this });
+      this.triggerEvent(this.onAfterSetColumns, { newColumns });
     };
     waitNextCycle ? queueMicrotask(() => updateCols()) : updateCols();
     return true;
@@ -4560,9 +4528,9 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
   /** Update columns for when a hidden property has changed but the column list itself has not changed. */
   updateColumns(): void {
-    this.triggerEvent(this.onBeforeUpdateColumns, { columns: this.columns, grid: this });
+    this.triggerEvent(this.onBeforeUpdateColumns, { columns: this.columns });
     this.updateColumnsInternal();
-    this.triggerEvent(this.onAfterUpdateColumns, { columns: this.columns, grid: this });
+    this.triggerEvent(this.onAfterUpdateColumns, { columns: this.columns });
   }
 
   protected updateColumnsInternal(): void {
@@ -4721,17 +4689,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     const originalOptions = extend(true, {}, this._options);
     this._options = extend(true, this._options, newOptions);
-    // Command visibility lists replace previous values, including when a list shrinks or is cleared.
-    for (const menu of ['gridMenu', 'contextMenu', 'headerMenu'] as const) {
-      const commands = newOptions[menu]?.hideCommands;
-      if (commands && this._options[menu]) {
-        Object.assign(this._options[menu], { hideCommands: [...commands] });
-      }
-    }
-    const menuFormats = newOptions.textExportOptions?.menuFormats;
-    if (menuFormats && this._options.textExportOptions) {
-      this._options.textExportOptions.menuFormats = [...menuFormats];
-    }
+    replaceMergedGridOptionArrays(this._options, newOptions);
     if (removePinning) {
       delete (this._options as Partial<O>).pinning;
     }
@@ -7360,7 +7318,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
       this.lastRenderedScrollTop = this.scrollTop;
       this.lastRenderedScrollLeft = this.scrollLeft;
-      this.triggerEvent(this.onRendered, { startRow: visible.top, endRow: visible.bottom, grid: this });
+      this.triggerEvent(this.onRendered, { startRow: visible.top, endRow: visible.bottom });
     }
   }
 
@@ -7586,7 +7544,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           }
         }
 
-        if (this.currentEditor.position) {
+        // the editor's show/hide can close the editor (and nullify it), so check again before positioning
+        if (this.currentEditor?.position) {
           this.currentEditor.position(cellBox);
         }
       }
@@ -7875,7 +7834,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     this.cellCssClasses[key] = hash;
     this.updateCellCssClassesByCell();
     this.updateCellCssStylesOnRenderedRows(hash, null);
-    this.triggerEvent(this.onCellCssStylesChanged, { key, hash, grid: this });
+    this.triggerEvent(this.onCellCssStylesChanged, { key, hash });
   }
 
   /**
@@ -7887,7 +7846,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       this.updateCellCssStylesOnRenderedRows(null, this.cellCssClasses[key]);
       delete this.cellCssClasses[key];
       this.updateCellCssClassesByCell();
-      this.triggerEvent(this.onCellCssStylesChanged, { key, hash: null, grid: this });
+      this.triggerEvent(this.onCellCssStylesChanged, { key, hash: null });
     }
   }
 
@@ -7915,7 +7874,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     this.cellCssClasses[key] = hash;
     this.updateCellCssClassesByCell();
     this.updateCellCssStylesOnRenderedRows(hash, prevHash);
-    this.triggerEvent(this.onCellCssStylesChanged, { key, hash, grid: this });
+    this.triggerEvent(this.onCellCssStylesChanged, { key, hash });
   }
 
   /**
@@ -8415,7 +8374,18 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     const cell = this.getActiveCell();
     const isChar = /^[\p{L}\p{N}\p{P}\p{S}\s]$/u.test(e.key); // make sure it's a character being typed
-    if (!handled && this._options.autoEditByKeypress && cell && isChar && this.isCellEditable(cell.row, cell.cell) && !this.currentEditor) {
+    // ignore shortcuts like Ctrl/Cmd+C, but still allow characters typed with AltGraph (reported as ctrl+alt on Windows) or Alt/Option alone (macOS)
+    // Cmd always suppresses auto-edit since Firefox on macOS reports AltGraph whenever Option is held
+    const isShortcut = e.metaKey || (e.ctrlKey && !e.getModifierState?.('AltGraph'));
+    if (
+      !handled &&
+      this._options.autoEditByKeypress &&
+      cell &&
+      isChar &&
+      !isShortcut &&
+      this.isCellEditable(cell.row, cell.cell) &&
+      !this.currentEditor
+    ) {
       this.makeActiveCellEditable(undefined, false, e);
     }
 
@@ -8502,60 +8472,44 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     }
   }
 
-  protected handleHeaderMouseEnter(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-header-column'), 'column');
+  /** trigger a column event when the event target is inside a column header (or header row) element found by its selector */
+  protected triggerColumnHeaderEvent(evt: SlickEvent, e: MouseEvent & { target: HTMLElement }, selector: string): void {
+    const column = Utils.storage.get(e.target.closest(selector), 'column');
     if (column) {
-      this.triggerEvent(this.onHeaderMouseEnter, { column, grid: this }, e);
+      this.triggerEvent(evt, { column }, e);
     }
+  }
+
+  protected handleHeaderMouseEnter(e: MouseEvent & { target: HTMLElement }): void {
+    this.triggerColumnHeaderEvent(this.onHeaderMouseEnter, e, '.slick-header-column');
   }
 
   protected handleHeaderMouseOver(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-header-column'), 'column');
-    if (column) {
-      this.triggerEvent(this.onHeaderMouseOver, { column, grid: this }, e);
-    }
+    this.triggerColumnHeaderEvent(this.onHeaderMouseOver, e, '.slick-header-column');
   }
 
   protected handleHeaderMouseLeave(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-header-column'), 'column');
-    if (column) {
-      this.triggerEvent(this.onHeaderMouseLeave, { column, grid: this }, e);
-    }
+    this.triggerColumnHeaderEvent(this.onHeaderMouseLeave, e, '.slick-header-column');
   }
 
   protected handleHeaderMouseOut(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-header-column'), 'column');
-    if (column) {
-      this.triggerEvent(this.onHeaderMouseOut, { column, grid: this }, e);
-    }
+    this.triggerColumnHeaderEvent(this.onHeaderMouseOut, e, '.slick-header-column');
   }
 
   protected handleHeaderRowMouseEnter(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-headerrow-column'), 'column');
-    if (column) {
-      this.triggerEvent(this.onHeaderRowMouseEnter, { column, grid: this }, e);
-    }
+    this.triggerColumnHeaderEvent(this.onHeaderRowMouseEnter, e, '.slick-headerrow-column');
   }
 
   protected handleHeaderRowMouseOver(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-headerrow-column'), 'column');
-    if (column) {
-      this.triggerEvent(this.onHeaderRowMouseOver, { column, grid: this }, e);
-    }
+    this.triggerColumnHeaderEvent(this.onHeaderRowMouseOver, e, '.slick-headerrow-column');
   }
 
   protected handleHeaderRowMouseLeave(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-headerrow-column'), 'column');
-    if (column) {
-      this.triggerEvent(this.onHeaderRowMouseLeave, { column, grid: this }, e);
-    }
+    this.triggerColumnHeaderEvent(this.onHeaderRowMouseLeave, e, '.slick-headerrow-column');
   }
 
   protected handleHeaderRowMouseOut(e: MouseEvent & { target: HTMLElement }): void {
-    const column = Utils.storage.get(e.target.closest('.slick-headerrow-column'), 'column');
-    if (column) {
-      this.triggerEvent(this.onHeaderRowMouseOut, { column, grid: this }, e);
-    }
+    this.triggerColumnHeaderEvent(this.onHeaderRowMouseOut, e, '.slick-headerrow-column');
   }
 
   protected handleHeaderContextMenu(e: MouseEvent & { target: HTMLElement }): void {

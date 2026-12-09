@@ -2,6 +2,12 @@ import { ResizerService, type GridSize } from '@slickgrid-universal/common';
 import { getOffset } from '@slickgrid-universal/utils';
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
 
+/** auto-fix resize interval runs every 200ms (5x per second), so this is the number of interval executions per minute */
+export const AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE: number = 5 * 60;
+
+/** header title row height is set by SASS/CSS so let's hard code it */
+const HEADER_TITLE_ROW_HEIGHT = 44;
+
 /** Salesforce tab visibility recovery, isolated from the shared grid resizer. */
 export class SalesforceResizerService extends ResizerService {
   protected _intervalId?: any;
@@ -57,7 +63,7 @@ export class SalesforceResizerService extends ResizerService {
   protected resizeGridWhenStylingIsBrokenUntilCorrected(): void {
     // how many time we want to check before really stopping the resize check?
     // We do this because user might be switching to another tab too quickly for the resize be really finished, so better recheck few times to make sure
-    const autoFixResizeTimeout = this.gridOptions?.autoFixResizeTimeout ?? 5 * 60 * 60; // interval is 200ms, so (5 * 60 * 60 = 60min)
+    const autoFixResizeTimeout = this.gridOptions?.autoFixResizeTimeout ?? AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE * 60; // 60min
     const autoFixResizeRequiredGoodCount = this.gridOptions?.autoFixResizeRequiredGoodCount ?? 5;
 
     const headerElm = this._gridContainerElm.querySelector<HTMLDivElement>(`${this.gridUidSelector} .slick-header`);
@@ -70,16 +76,17 @@ export class SalesforceResizerService extends ResizerService {
       const columns = this._grid.getColumns() || [];
 
       this._intervalId = setInterval(async () => {
-        if (!this.isGridVisibleInUI()) {
+        // visibility check reads layout (offsetParent), so only re-check it after a resize could have changed it
+        let isGridVisible = this.isGridVisibleInUI();
+        if (!isGridVisible) {
           this._cResizeCheckRequired = true; // needs to be resized when it becomes visible again
         }
-        const headerTitleRowHeight = 44; // this one is set by SASS/CSS so let's hard code it
         const headerPos = getOffset(headerElm);
         let headerOffsetTop = headerPos.top;
 
         // make sure that there's actual window sizes difference before executing a recalc, otherwise there's no need to go further
         if (
-          this.isGridVisibleInUI() &&
+          isGridVisible &&
           (this._cResizeCheckRequired ||
             !this._lastWindowSize ||
             this._lastWindowSize.height !== window.innerHeight ||
@@ -91,7 +98,7 @@ export class SalesforceResizerService extends ResizerService {
           if (this.gridOptions?.createPreHeaderPanel && this.gridOptions.showPreHeaderPanel && this.gridOptions.preHeaderPanelHeight) {
             headerOffsetTop += this.gridOptions.preHeaderPanelHeight; // header grouping titles row height
           }
-          headerOffsetTop += headerTitleRowHeight; // header title row height
+          headerOffsetTop += HEADER_TITLE_ROW_HEIGHT; // header title row height
 
           const viewportPos = getOffset(viewportElm);
           const viewportOffsetTop = viewportPos.top;
@@ -121,14 +128,15 @@ export class SalesforceResizerService extends ResizerService {
           }
 
           // visible grid (shown to the user and not hidden in another Tab will have an offsetParent defined)
-          if (this.isGridVisibleInUI() && (isResizeRequired || containerElmOffset.left === 0 || containerElmOffset.top === 0)) {
+          if (isResizeRequired || containerElmOffset.left === 0 || containerElmOffset.top === 0) {
             await this.resizeGrid();
             if (resizeGoodCount < 5) {
               this._grid.updateColumns(); // also refresh header titles after grid becomes visible in new tab, this fixes an issue observed in Salesforce
             }
 
-            // make sure the grid is still visible after doing the resize
-            if (this.isGridVisibleInUI()) {
+            // make sure the grid is still visible after doing the resize (user might have quickly switched to another Tab)
+            isGridVisible = this.isGridVisibleInUI();
+            if (isGridVisible) {
               isResizeRequired = false;
               this._cResizeCheckRequired = false;
             }
@@ -136,12 +144,12 @@ export class SalesforceResizerService extends ResizerService {
 
           // make sure the grid is still visible after optionally doing a resize
           // if it visible then we can consider it a good resize (it might not be visible if user quickly switch to another Tab)
-          if (this.isGridVisibleInUI()) {
+          if (isGridVisible) {
             resizeGoodCount++;
           }
 
           if (
-            this.isGridVisibleInUI() &&
+            isGridVisible &&
             !isResizeRequired &&
             (resizeGoodCount >= autoFixResizeRequiredGoodCount || intervalExecutionCounter++ >= autoFixResizeTimeout)
           ) {

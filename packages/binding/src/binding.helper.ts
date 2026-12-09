@@ -65,11 +65,8 @@ export class BindingHelper {
    * For example ('div.hello', 'textContent', 'world') => would set the textContent equal to 'world' on a div element having the class 'hello'
    */
   setElementAttributeValue<T extends Element = Element>(selector: string, attribute: string, value: any): void {
-    const elements = document.querySelectorAll<T>(`${this.querySelectorPrefix}${selector}`);
-
-    elements.forEach((elm) => {
-      elm.textContent = '';
-      if (elm && attribute in elm) {
+    document.querySelectorAll<T>(`${this.querySelectorPrefix}${selector}`).forEach((elm) => {
+      if (attribute in elm) {
         elm[attribute as keyof T] = value;
       }
     });

@@ -4,6 +4,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
+
+### Bug Fixes
+
+* **binding:** keep text content when setting other element attributes ([#2990](https://github.com/ghiscoding/slickgrid-universal/issues/2990)) ([c4d6d65](https://github.com/ghiscoding/slickgrid-universal/commit/c4d6d655995c75b93c907b9fe19f231c0eb089a8)) - by @ghiscoding
+* **tooltip:** fall back to grid container when observed selector is empty ([#2992](https://github.com/ghiscoding/slickgrid-universal/issues/2992)) ([1e96260](https://github.com/ghiscoding/slickgrid-universal/commit/1e962606692027e2630fa14771803c42a9766861)) - by @ghiscoding
+
 ## [11.0.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.0.0-beta.0...v11.0.0) (2026-11-10)
 
 ### Bug Fixes

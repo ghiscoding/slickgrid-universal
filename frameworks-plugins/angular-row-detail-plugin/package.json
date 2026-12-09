@@ -1,6 +1,6 @@
 {
   "name": "@slickgrid-universal/angular-row-detail-plugin",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "description": "Angular Row Detail Plugin for Angular-SlickGrid",
   "type": "module",
   "main": "./dist/index.js",
@@ -49,7 +49,7 @@
   },
   "devDependencies": {
     "@angular-eslint/eslint-plugin": "catalog:",
-    "@angular/core": "^22.3.0",
+    "@angular/core": "^22.3.2",
     "oxlint": "catalog:",
     "tslib": "catalog:",
     "vitest": "catalog:"

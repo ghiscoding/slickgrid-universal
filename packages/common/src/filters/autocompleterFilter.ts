@@ -1,24 +1,20 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
-import {
-  classNameToList,
-  createDomElement,
-  emptyElement,
-  isObjectEmpty,
-  isPrimitiveValue,
-  toKebabCase,
-  toSentenceCase,
-} from '@slickgrid-universal/utils';
+import { createDomElement, emptyElement, isObjectEmpty, isPrimitiveValue, toSentenceCase } from '@slickgrid-universal/utils';
 import autocompleter from 'autocompleter';
 import type { AutocompleteItem, AutocompleteSettings } from 'autocompleter';
 import {
   addAutocompleteLoadingByOverridingFetch,
+  applyAutocompleteRenderer,
   filterCollectionWithOptions,
   getCollectionFromObjectWhenEnabled,
+  mapAutocompleteLabelValuePairs,
+  renderAutocompleteCollectionItem,
+  renderAutocompleteCustomItem,
+  renderAutocompleteRegularItem,
   sortCollectionWithOptions,
 } from '../commonEditorFilter/commonEditorFilterUtils.js';
 import { Constants } from '../constants.js';
 import { type SlickGrid } from '../core/slickGrid.js';
-import { applyHtmlToElement } from '../core/utils.js';
 import { type OperatorType, type SearchTerm } from '../enums/index.js';
 import type {
   AutocompleterOption,
@@ -403,18 +399,8 @@ export class AutocompleterFilter<T extends AutocompleteItem = any> implements Fi
 
     // the kradeen autocomplete lib only works with label/value pair, make sure that our array is in accordance
     if (Array.isArray(collection)) {
-      if (collection.every((x) => isPrimitiveValue(x))) {
-        // when detecting an array of primitives, we have to remap it to an array of value/pair objects
-        collection = collection.map((c) => ({ label: c, value: c }));
-      } else {
-        // user might provide its own custom structures, if so remap them as the new label/value pair
-        collection = collection.map((item) => ({
-          label: item?.[this.labelName],
-          value: item?.[this.valueName],
-          labelPrefix: item?.[this.labelPrefixName] ?? '',
-          labelSuffix: item?.[this.labelSuffixName] ?? '',
-        }));
-      }
+      // prettier-ignore
+      collection = mapAutocompleteLabelValuePairs(collection, collection.every((x) => isPrimitiveValue(x)), this.labelName, this.valueName, this.labelPrefixName, this.labelSuffixName);
     }
 
     // user might pass his own autocomplete options
@@ -434,25 +420,9 @@ export class AutocompleterFilter<T extends AutocompleteItem = any> implements Fi
       ...this.filterOptions,
     } as Partial<AutocompleteSettings<any>>;
 
-    // add dark mode CSS class when enabled
-    if (this.gridOptions?.darkMode) {
-      this._autocompleterOptions.className += ' slick-dark-mode';
-    }
-    this.autocompleterOptions.className = classNameToList(this.autocompleterOptions.className).join(' ');
-
-    // "render" callback overriding
-    if (this._autocompleterOptions.renderItem?.layout) {
-      // when "renderItem" is defined, we need to add our custom style CSS classes & custom item renderer
-      this._autocompleterOptions.className += ` autocomplete-custom-${toKebabCase(this._autocompleterOptions.renderItem.layout)}`;
-      this._autocompleterOptions.render = this.renderCustomItem.bind(this);
-    } else if (Array.isArray(collection)) {
-      // we'll use our own renderer so that it works with label prefix/suffix and also with html rendering when enabled
-      this._autocompleterOptions.render = this._autocompleterOptions.render?.bind(this) ?? this.renderCollectionItem.bind(this);
-    } else if (!this._autocompleterOptions.render) {
-      // when no render callback is defined, we still need to define our own renderer for regular item
-      // because we accept string array but the Kraaden autocomplete doesn't by default and we can change that
-      this._autocompleterOptions.render = this.renderRegularItem.bind(this);
-    }
+    // add dark mode CSS class and "render" callback overriding
+    // prettier-ignore
+    applyAutocompleteRenderer(this._autocompleterOptions, Array.isArray(collection), this.gridOptions?.darkMode, this, this.renderCustomItem, this.renderCollectionItem, this.renderRegularItem);
 
     // when user passes it's own autocomplete "fetch" method
     // we still need to provide our own "onSelect" callback implementation
@@ -564,35 +534,15 @@ export class AutocompleterFilter<T extends AutocompleteItem = any> implements Fi
   }
 
   protected renderRegularItem(item: T): HTMLDivElement {
-    const itemLabel = (typeof item === 'string' ? item : (item?.label ?? '')) as string;
-    return createDomElement('div', {
-      textContent: itemLabel || '',
-    });
+    return renderAutocompleteRegularItem(item);
   }
 
   protected renderCustomItem(item: T): HTMLDivElement {
-    const templateString = this._autocompleterOptions?.renderItem?.templateCallback(item) ?? '';
-
-    // sanitize any unauthorized html tags like script and others
-    const tmpElm = document.createElement('div');
-    applyHtmlToElement(tmpElm, templateString, this.gridOptions);
-    return tmpElm;
+    return renderAutocompleteCustomItem(this._autocompleterOptions?.renderItem?.templateCallback(item) ?? '', this.gridOptions);
   }
 
   protected renderCollectionItem(item: any): HTMLDivElement {
-    const isRenderHtmlEnabled = this.columnFilter?.enableRenderHtml ?? false;
-    const prefixText = item.labelPrefix || '';
-    const labelText = item.label || '';
-    const suffixText = item.labelSuffix || '';
-    const finalText = prefixText + labelText + suffixText;
-
-    // sanitize any unauthorized html tags like script and others
-    // for the remaining allowed tags we'll permit all attributes
-    const sanitizedText = this.grid.sanitizeHtmlString<string>(finalText) || '';
-
-    const div = document.createElement('div');
-    div[isRenderHtmlEnabled ? 'innerHTML' : 'textContent'] = sanitizedText;
-    return div;
+    return renderAutocompleteCollectionItem(item, this.grid, this.columnFilter?.enableRenderHtml);
   }
 
   /**

@@ -1,24 +1,5 @@
-import type {
-  // services
-  BackendUtilityService,
-  CollectionService,
-  Column,
-  ExtensionService,
-  ExtensionUtility,
-  FilterService,
-  GridEventService,
-  GridService,
-  GridStateService,
-  HeaderGroupingService,
-  PaginationService,
-  ResizerService,
-  RxJsFacade,
-  SharedService,
-  SortService,
-  TranslaterService,
-  TreeDataService,
-} from '@slickgrid-universal/common';
-import { getIconSetOptions, GlobalGridOptions } from '@slickgrid-universal/common';
+import type { Column } from '@slickgrid-universal/common';
+import { getIconSetOptions, GlobalGridOptions, replaceMergedGridOptionArrays } from '@slickgrid-universal/common';
 import { SlickCompositeEditorComponent } from '@slickgrid-universal/composite-editor-component';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
 import { SlickEmptyWarningComponent } from '@slickgrid-universal/empty-warning-component';
@@ -26,10 +7,10 @@ import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import { deepCopy, extend } from '@slickgrid-universal/utils';
-import { SlickVanillaGridBundle, type UniversalContainerService } from '@slickgrid-universal/vanilla-bundle';
+import { SlickVanillaGridBundle, type VanillaGridBundleServices } from '@slickgrid-universal/vanilla-bundle';
 import { SalesforceGlobalGridOptions } from './salesforce-global-grid-options.js';
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
-import { SalesforceResizerService } from './salesforce-resizer.service.js';
+import { AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE, SalesforceResizerService } from './salesforce-resizer.service.js';
 
 export class VanillaForceGridBundle extends SlickVanillaGridBundle {
   slickCompositeEditor: SlickCompositeEditorComponent | undefined;
@@ -49,26 +30,7 @@ export class VanillaForceGridBundle extends SlickVanillaGridBundle {
     options?: SalesforceGridOption,
     dataset?: any[],
     hierarchicalDataset?: any[],
-    services?: {
-      backendUtilityService?: BackendUtilityService;
-      collectionService?: CollectionService;
-      eventPubSubService?: EventPubSubService;
-      extensionService?: ExtensionService;
-      extensionUtility?: ExtensionUtility;
-      filterService?: FilterService;
-      gridEventService?: GridEventService;
-      gridService?: GridService;
-      gridStateService?: GridStateService;
-      headerGroupingService?: HeaderGroupingService;
-      paginationService?: PaginationService;
-      resizerService?: ResizerService;
-      rxjs?: RxJsFacade;
-      sharedService?: SharedService;
-      sortService?: SortService;
-      treeDataService?: TreeDataService;
-      translaterService?: TranslaterService;
-      universalContainerService?: UniversalContainerService;
-    }
+    services?: VanillaGridBundleServices
   ) {
     const eventPubSubService = services?.eventPubSubService ?? new EventPubSubService(gridParentContainerElm);
     super(gridParentContainerElm, columnDefs, options, dataset, hierarchicalDataset, {
@@ -94,22 +56,16 @@ export class VanillaForceGridBundle extends SlickVanillaGridBundle {
       {},
       getIconSetOptions(gridOptions.iconSet ?? GlobalGridOptions.iconSet),
       GlobalGridOptions,
-      { autoFixResizeTimeout: 5 * 60 * 5, autoFixResizeRequiredGoodCount: 2, autoFixResizeWhenBrokenStyleDetected: false },
+      {
+        autoFixResizeTimeout: AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE * 5, // 5min
+        autoFixResizeRequiredGoodCount: 2,
+        autoFixResizeWhenBrokenStyleDetected: false,
+      },
       extraOptions,
       gridOptions
     );
 
-    // Command visibility and export menu format lists replace defaults instead of merging array entries by index.
-    for (const menu of ['gridMenu', 'contextMenu', 'headerMenu'] as const) {
-      const commands = gridOptions[menu]?.hideCommands;
-      if (commands && options[menu]) {
-        Object.assign(options[menu], { hideCommands: [...commands] });
-      }
-    }
-    const menuFormats = gridOptions.textExportOptions?.menuFormats;
-    if (menuFormats && options.textExportOptions) {
-      options.textExportOptions.menuFormats = [...menuFormats];
-    }
+    replaceMergedGridOptionArrays(options, gridOptions);
 
     // also make sure to show the header row if user have enabled filtering
     if (options.enableFiltering && !options.showHeaderRow) {
@@ -169,10 +125,7 @@ export class VanillaForceGridBundle extends SlickVanillaGridBundle {
     this._registeredResources.push(this.gridService, this.gridStateService);
 
     // when using Grouping/DraggableGrouping/Colspan register its Service
-    if (
-      (this.options.createPreHeaderPanel && this.options.createTopHeaderPanel) ||
-      (this.options.createPreHeaderPanel && !this.options.enableDraggableGrouping)
-    ) {
+    if (this.isHeaderGroupingEnabled(this.options)) {
       this._registeredResources.push(this.headerGroupingService);
     }
 

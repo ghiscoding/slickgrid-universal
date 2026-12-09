@@ -34,6 +34,27 @@ const getPointerPos = (e: DragEvent | MouseEvent | TouchEvent) => {
 
 const isRtl = (el: HTMLElement): boolean => getComputedStyle(el).direction === 'rtl';
 
+const DRAG_THRESHOLD = 5; // pixels before we consider it a drag, not a click
+
+const addPointerListeners = (e: Event, onMove: EventListener | ((e: any) => void), onUp: EventListener | ((e: any) => void)) => {
+  if ('touches' in e) {
+    document.addEventListener('touchmove', onMove as EventListener, { passive: false });
+    document.addEventListener('touchend', onUp as EventListener);
+    document.addEventListener('touchcancel', onUp as EventListener);
+  } else {
+    document.addEventListener('mousemove', onMove as EventListener);
+    document.addEventListener('mouseup', onUp as EventListener);
+  }
+};
+
+const removePointerListeners = (onMove: EventListener | ((e: any) => void), onUp: EventListener | ((e: any) => void)) => {
+  document.removeEventListener('mousemove', onMove as EventListener);
+  document.removeEventListener('mouseup', onUp as EventListener);
+  document.removeEventListener('touchmove', onMove as EventListener);
+  document.removeEventListener('touchend', onUp as EventListener);
+  document.removeEventListener('touchcancel', onUp as EventListener);
+};
+
 /** Apply a header reorder to its original column slots, preserving hidden, fixed, and other-band columns. */
 export function reconcileColumnOrder<T extends { id?: string | number; hidden?: boolean; reorderable?: boolean }>(
   columns: T[],
@@ -82,7 +103,6 @@ export function setupColumnReorderDrag(options: ColumnReorderDragOption): { dest
   const draggableSelector = options.draggableSelector ?? '.slick-header-column';
   const dropzoneSelector = options.dropzoneSelector ?? '.slick-dropzone';
   const dropzoneHoverClass = options.dropzoneHoverClass ?? 'slick-dropzone-hover';
-  const DRAG_THRESHOLD = 5; // pixels before we consider it a drag, not a click
   const AUTO_SCROLL_DISTANCE = 10;
   const AUTO_SCROLL_INTERVAL = 30;
 
@@ -423,14 +443,7 @@ export function setupColumnReorderDrag(options: ColumnReorderDragOption): { dest
       dragStartX = clientX;
       dragStartY = clientY;
       pointerDragCommitted = false;
-      if ('touches' in e) {
-        document.addEventListener('touchmove', onPointerMove as EventListener, { passive: false });
-        document.addEventListener('touchend', onPointerUp as EventListener);
-        document.addEventListener('touchcancel', onPointerUp as EventListener);
-      } else {
-        document.addEventListener('mousemove', onPointerMove as EventListener);
-        document.addEventListener('mouseup', onPointerUp as EventListener);
-      }
+      addPointerListeners(e, onPointerMove, onPointerUp);
     }
   };
 
@@ -440,9 +453,7 @@ export function setupColumnReorderDrag(options: ColumnReorderDragOption): { dest
 
       // Check if we've exceeded the drag threshold
       if (!pointerDragCommitted) {
-        const deltaX = Math.abs(clientX - dragStartX);
-        const deltaY = Math.abs(clientY - dragStartY);
-        if (deltaX < DRAG_THRESHOLD && deltaY < DRAG_THRESHOLD) {
+        if (Math.abs(clientX - dragStartX) < DRAG_THRESHOLD && Math.abs(clientY - dragStartY) < DRAG_THRESHOLD) {
           // Haven't moved far enough yet - don't commit to drag
           return;
         }
@@ -494,13 +505,7 @@ export function setupColumnReorderDrag(options: ColumnReorderDragOption): { dest
     }
   };
 
-  const cleanupPointerListeners = () => {
-    document.removeEventListener('mousemove', onPointerMove as EventListener);
-    document.removeEventListener('mouseup', onPointerUp as EventListener);
-    document.removeEventListener('touchmove', onPointerMove as EventListener);
-    document.removeEventListener('touchend', onPointerUp as EventListener);
-    document.removeEventListener('touchcancel', onPointerUp as EventListener);
-  };
+  const cleanupPointerListeners = () => removePointerListeners(onPointerMove, onPointerUp);
 
   const onPointerUp = (e: MouseEvent | TouchEvent) => {
     cleanupPointerListeners();
@@ -600,7 +605,6 @@ export function setupDropzonePillDrag(options: DropzonePillDragOption): { destro
   const { dropzoneElm } = options;
   const itemSelector = options.itemSelector ?? '.slick-dropped-grouping';
   const draggingCssClass = options.draggingCssClass ?? '';
-  const DRAG_THRESHOLD = 5; // pixels before we consider it a drag, not a click
 
   const userAgent = (typeof window !== 'undefined' ? window.navigator : navigator)?.userAgent ?? '';
   const isFfLinux = /firefox/i.test(userAgent) && /linux/i.test(userAgent);
@@ -697,14 +701,7 @@ export function setupDropzonePillDrag(options: DropzonePillDragOption): { destro
       }
       // Disable text selection during drag
       releaseBodyTextSelection ??= lockBodyTextSelection();
-      if ('touches' in e) {
-        document.addEventListener('touchmove', onPointerMove as EventListener, { passive: false });
-        document.addEventListener('touchend', onPointerUp as EventListener);
-        document.addEventListener('touchcancel', onPointerUp as EventListener);
-      } else {
-        document.addEventListener('mousemove', onPointerMove as EventListener);
-        document.addEventListener('mouseup', onPointerUp as EventListener);
-      }
+      addPointerListeners(e, onPointerMove, onPointerUp);
     }
   };
 
@@ -714,9 +711,7 @@ export function setupDropzonePillDrag(options: DropzonePillDragOption): { destro
 
       // Check if we've exceeded the drag threshold
       if (!fallbackActive) {
-        const deltaX = Math.abs(clientX - dragStartX);
-        const deltaY = Math.abs(clientY - dragStartY);
-        if (deltaX < DRAG_THRESHOLD && deltaY < DRAG_THRESHOLD) {
+        if (Math.abs(clientX - dragStartX) < DRAG_THRESHOLD && Math.abs(clientY - dragStartY) < DRAG_THRESHOLD) {
           // Haven't moved far enough yet - don't commit to drag
           return;
         }
@@ -741,13 +736,7 @@ export function setupDropzonePillDrag(options: DropzonePillDragOption): { destro
     }
   };
 
-  const cleanupPointerListeners = () => {
-    document.removeEventListener('mousemove', onPointerMove as EventListener);
-    document.removeEventListener('mouseup', onPointerUp as EventListener);
-    document.removeEventListener('touchmove', onPointerMove as EventListener);
-    document.removeEventListener('touchend', onPointerUp as EventListener);
-    document.removeEventListener('touchcancel', onPointerUp as EventListener);
-  };
+  const cleanupPointerListeners = () => removePointerListeners(onPointerMove, onPointerUp);
 
   const onPointerUp = () => {
     cleanupPointerListeners();

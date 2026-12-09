@@ -92,6 +92,24 @@ describe('EventPubSub Service', () => {
       expect(getEventNameSpy).toHaveBeenCalledWith('onClick', '');
       expect(dispatchSpy).toHaveBeenCalledWith('onClick', { name: 'John' }, false, true, expect.any(Function));
     });
+
+    it.each([0, false, ''])('should publish falsy data "%s" and expect subscribers to receive it as is', (data) => {
+      const mockCallback = vi.fn();
+
+      service.subscribe('onClick', mockCallback);
+      service.publish('onClick', data);
+
+      expect(mockCallback).toHaveBeenCalledWith(data);
+    });
+
+    it('should publish without data and expect subscribers to receive null', () => {
+      const mockCallback = vi.fn();
+
+      service.subscribe('onClick', mockCallback);
+      service.publish('onClick');
+
+      expect(mockCallback).toHaveBeenCalledWith(null);
+    });
   });
 
   describe('subscribe method', () => {
@@ -283,6 +301,12 @@ describe('EventPubSub Service', () => {
       service.eventNamingStyle = 'camelCaseWithExtraOnPrefix';
 
       expect(service.getEventNameByNamingConvention('onDblClick', 'vue')).toBe('vueonOnDblClick');
+    });
+
+    it('returns the input event name as is when the naming style is unknown', () => {
+      service.eventNamingStyle = 'unknown' as any;
+
+      expect(service.getEventNameByNamingConvention('onDblClick', 'vue')).toBe('onDblClick');
     });
   });
 

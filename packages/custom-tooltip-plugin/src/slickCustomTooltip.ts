@@ -32,6 +32,7 @@ type CellType = 'slick-cell' | 'slick-header-column' | 'slick-headerrow-column';
 
 const CLOSEST_TOOLTIP_FILLED_ATTR = ['title', 'data-slick-tooltip'];
 const SELECTOR_CLOSEST_TOOLTIP_ATTR = '[title], [data-slick-tooltip]';
+const PERSIST_ON_HOVER_GROUP = 'persistOnHover';
 
 /**
  * A plugin to add Custom Tooltip when hovering a cell, it subscribes to the cell "onMouseEnter" and "onMouseLeave" events.
@@ -118,13 +119,8 @@ export class SlickCustomTooltip {
     return this._cellAddonOptions?.bodyClassName ?? 'tooltip-body';
   }
   get className(): string {
-    // we'll always add our default class name for the CSS style to display as intended
-    // and then append any custom CSS class to default when provided
-    let className = DEFAULT_CLASS_NAME;
-    if (this._addonOptions?.className) {
-      className += ` ${this._addonOptions.className}`;
-    }
-    return className;
+    // always include our default class name (required for CSS) and append any custom CSS class when provided
+    return this._addonOptions?.className ? `${DEFAULT_CLASS_NAME} ${this._addonOptions.className}` : DEFAULT_CLASS_NAME;
   }
   get dataView(): CustomDataView {
     return this._grid.getData<CustomDataView>() || {};
@@ -169,7 +165,11 @@ export class SlickCustomTooltip {
     // optionally observe all title elements outside the grid
     if (this._addonOptions?.observeAllTooltips) {
       const containerSelector = this._addonOptions.observeTooltipContainer || 'body';
-      const scope = containerSelector === 'body' ? document.body : document.querySelectorAll(containerSelector) || grid.getContainerNode();
+      let scope: HTMLElement | NodeListOf<HTMLElement> = document.body;
+      if (containerSelector !== 'body') {
+        const containerElms = document.querySelectorAll<HTMLElement>(containerSelector);
+        scope = containerElms.length ? containerElms : grid.getContainerNode();
+      }
       this._bindEventService.bind(scope, 'mouseover', this.handleGlobalMouseOver.bind(this) as EventListener);
       this._bindEventService.bind(scope, 'mouseout', this.handleGlobalMouseOut.bind(this) as EventListener);
     }
@@ -186,8 +186,8 @@ export class SlickCustomTooltip {
   protected handleGlobalMouseOver(event: MouseEvent): void {
     const target = event.target as HTMLElement;
 
-    // skip if target is within a SlickGrid cell (to avoid duplicate tooltips)
-    if (target?.closest('.slick-cell, .slick-header-column, .slick-headerrow-column')) {
+    // Keep the current tooltip open on entry and let the grid handle its own cells and headers.
+    if (this._tooltipElm?.contains(target) || target?.closest('.slick-cell, .slick-header-column, .slick-headerrow-column')) {
       return;
     }
 
@@ -235,7 +235,7 @@ export class SlickCustomTooltip {
   protected handleOnMouseLeave(): void {
     this._isGridTooltip = false; // reset tooltip type flag
     if (this.addonOptions?.persistOnHover === false) {
-      this._hideTooltipTimeout && clearTimeout(this._hideTooltipTimeout);
+      this.clearHideTooltipTimeout();
       this._hideTooltipTimeout = setTimeout(() => {
         if (!this._isMouseOverTooltip) {
           this.hideTooltip();
@@ -271,7 +271,7 @@ export class SlickCustomTooltip {
       this.clearHideTooltipTimeout();
       this.clearAutoHideTimeout();
       this._isMouseOverTooltip = false;
-      this._bindEventService.unbindAll();
+      this._bindEventService.unbindAll(PERSIST_ON_HOVER_GROUP);
     }
 
     const cssClasses = classNameToList(this.className).join('.');
@@ -416,7 +416,7 @@ export class SlickCustomTooltip {
     if (event && this._grid) {
       // get cell only when it's possible (ie, Composite Editor will not be able to get cell and so it will never show any tooltip)
       const targetClassName = event?.target?.closest('.slick-cell')?.className;
-      const cell = targetClassName && /l\d+/.exec(targetClassName || '') ? this._grid.getCellFromEvent(event) : null;
+      const cell = targetClassName && /l\d+/.exec(targetClassName) ? this._grid.getCellFromEvent(event) : null;
 
       if (cell) {
         const item = this.dataView ? this.dataView.getItem(cell.row) : this._grid.getDataItem(cell.row);
@@ -557,8 +557,9 @@ export class SlickCustomTooltip {
         !this._cellAddonOptions?.useRegularTooltipFromFormatterOnly
       ) {
         tooltipText = cellElm.textContent?.trim() ?? '';
-        if (this._cellAddonOptions?.tooltipTextMaxLength && tooltipText.length > this._cellAddonOptions?.tooltipTextMaxLength) {
-          tooltipText = this.truncateText(tooltipText, this._cellAddonOptions.tooltipTextMaxLength);
+        const maxLength = this._cellAddonOptions?.tooltipTextMaxLength;
+        if (maxLength && tooltipText.length > maxLength) {
+          tooltipText = this.truncateText(tooltipText, maxLength);
         }
         tmpTitleElm = cellElm;
       } else {
@@ -674,18 +675,30 @@ export class SlickCustomTooltip {
   /** Bind mouseenter/mouseleave events to tooltip when persistOnHover is disabled */
   protected bindPersistOnHoverEvents(): void {
     if (this.addonOptions?.persistOnHover === false && this._tooltipElm) {
-      this._bindEventService.bind(this._tooltipElm, 'mouseenter', () => {
-        this._isMouseOverTooltip = true;
-        this.clearHideTooltipTimeout();
-      });
+      this._bindEventService.bind(
+        this._tooltipElm,
+        'mouseenter',
+        () => {
+          this._isMouseOverTooltip = true;
+          this.clearHideTooltipTimeout();
+        },
+        undefined,
+        PERSIST_ON_HOVER_GROUP
+      );
 
-      this._bindEventService.bind(this._tooltipElm, 'mouseleave', () => {
-        this._isMouseOverTooltip = false;
-        this.hideTooltip();
-      });
+      this._bindEventService.bind(
+        this._tooltipElm,
+        'mouseleave',
+        () => {
+          this._isMouseOverTooltip = false;
+          this.hideTooltip();
+        },
+        undefined,
+        PERSIST_ON_HOVER_GROUP
+      );
 
       // Auto-hide tooltip after 3 seconds regardless of mouse position
-      this._autoHideTimeout && clearTimeout(this._autoHideTimeout);
+      this.clearAutoHideTimeout();
       this._autoHideTimeout = setTimeout(() => this.hideTooltip(), this.addonOptions?.autoHideDelay);
     }
   }
@@ -705,27 +718,29 @@ export class SlickCustomTooltip {
       }
       const cellPosition = getOffset(this._cellNodeElm);
       const cellContainerWidth = this._cellNodeElm.offsetWidth;
-      const calculatedTooltipHeight = this._tooltipElm.getBoundingClientRect().height;
-      const calculatedTooltipWidth = this._tooltipElm.getBoundingClientRect().width;
+      const { height: calculatedTooltipHeight, width: calculatedTooltipWidth } = this._tooltipElm.getBoundingClientRect();
       const calculatedBodyWidth = document.body.offsetWidth || window.innerWidth;
+      const offsetTopBottom = this._cellAddonOptions?.offsetTopBottom ?? 0;
+      const offsetLeft = this._cellAddonOptions?.offsetLeft ?? 0;
+      const offsetRight = this._cellAddonOptions?.offsetRight ?? 0;
 
       // first calculate the default (top/left) position
-      let newPositionTop = (cellPosition.top || 0) - this._tooltipElm.offsetHeight - (this._cellAddonOptions?.offsetTopBottom ?? 0);
-      let newPositionLeft = (cellPosition.left || 0) - (this._cellAddonOptions?.offsetRight ?? 0);
+      let newPositionTop = (cellPosition.top || 0) - this._tooltipElm.offsetHeight - offsetTopBottom;
+      let newPositionLeft = (cellPosition.left || 0) - offsetRight;
 
       // user could explicitely use a "left-align" position, (when user knows his column is completely on the right in the grid)
       // or when using "auto" and we detect not enough available space then we'll position to the "left" of the cell
       const position = this._cellAddonOptions?.position ?? 'auto';
       let finalTooltipPosition = '';
       if (position === 'center') {
-        newPositionLeft += cellContainerWidth / 2 - calculatedTooltipWidth / 2 + (this._cellAddonOptions?.offsetRight ?? 0);
+        newPositionLeft += cellContainerWidth / 2 - calculatedTooltipWidth / 2 + offsetRight;
         finalTooltipPosition = 'top-center';
       } else if (
         position === 'right-align' ||
         ((position === 'auto' || position !== 'left-align') && newPositionLeft + calculatedTooltipWidth > calculatedBodyWidth)
       ) {
         finalTooltipPosition = 'right';
-        newPositionLeft -= calculatedTooltipWidth - cellContainerWidth - (this._cellAddonOptions?.offsetLeft ?? 0);
+        newPositionLeft -= calculatedTooltipWidth - cellContainerWidth - offsetLeft;
       } else {
         finalTooltipPosition = 'left';
       }
@@ -735,7 +750,7 @@ export class SlickCustomTooltip {
         position === 'bottom' ||
         ((position === 'auto' || position !== 'top') && calculatedTooltipHeight > calculateAvailableSpace(this._cellNodeElm).top)
       ) {
-        newPositionTop = (cellPosition.top || 0) + (this.gridOptions.rowHeight ?? 0) + (this._cellAddonOptions?.offsetTopBottom ?? 0);
+        newPositionTop = (cellPosition.top || 0) + (this.gridOptions.rowHeight ?? 0) + offsetTopBottom;
         finalTooltipPosition = `bottom-${finalTooltipPosition}`;
       } else {
         finalTooltipPosition = `top-${finalTooltipPosition}`;
