@@ -60,7 +60,7 @@ const gridStateStorageKey = 'slickgrid-universal-calculated-columns-grid-state';
   encapsulation: ViewEncapsulation.None,
   imports: [AngularSlickgridComponent],
 })
-export default class Example60Component implements OnDestroy {
+export class Example60Component implements OnDestroy {
   private calculatedColumnsPlugin = new CalculatedColumnsPlugin();
   excelExportService = new ExcelExportService();
   taxRate = 15;
