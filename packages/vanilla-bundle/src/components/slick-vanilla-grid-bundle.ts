@@ -53,6 +53,7 @@ import { SlickPaginationComponent } from '@slickgrid-universal/pagination-compon
 import { extend } from '@slickgrid-universal/utils';
 import { dequal } from 'dequal/lite';
 import { type SlickerGridInstance } from '../interfaces/slickerGridInstance.interface.js';
+import type { VanillaGridBundleServices } from '../interfaces/vanillaGridBundleServices.interface.js';
 import { UniversalContainerService } from '../services/universalContainer.service.js';
 
 const WARN_NO_PREPARSE_DATE_SIZE = 10000; // data size to warn user when pre-parse isn't enabled
@@ -288,28 +289,7 @@ export class SlickVanillaGridBundle<TData = any> {
     options?: Partial<GridOption> | undefined,
     dataset?: TData[] | undefined,
     hierarchicalDataset?: any[] | undefined,
-    services?:
-      | {
-          backendUtilityService?: BackendUtilityService;
-          collectionService?: CollectionService;
-          eventPubSubService?: EventPubSubService;
-          extensionService?: ExtensionService;
-          extensionUtility?: ExtensionUtility;
-          filterService?: FilterService;
-          gridEventService?: GridEventService;
-          gridService?: GridService;
-          gridStateService?: GridStateService;
-          headerGroupingService?: HeaderGroupingService;
-          paginationService?: PaginationService;
-          resizerService?: ResizerService;
-          rxjs?: RxJsFacade;
-          sharedService?: SharedService;
-          sortService?: SortService;
-          treeDataService?: TreeDataService;
-          translaterService?: TranslaterService;
-          universalContainerService?: UniversalContainerService;
-        }
-      | undefined
+    services?: VanillaGridBundleServices | undefined
   ) {
     // make sure that the grid container doesn't already have the "slickgrid-container" css class
     // if it does then we won't create yet another grid, just stop there
@@ -815,7 +795,7 @@ export class SlickVanillaGridBundle<TData = any> {
       this._eventPubSubService.subscribe('onLanguageChange', (args: { language: string }) => {
         if (gridOptions.enableTranslate) {
           this.extensionService.translateAllExtensions(args.language);
-          if (gridOptions.createPreHeaderPanel && (gridOptions.createTopHeaderPanel || !gridOptions.enableDraggableGrouping)) {
+          if (this.isHeaderGroupingEnabled(gridOptions)) {
             this.headerGroupingService.translateHeaderGrouping();
           }
         }
@@ -926,9 +906,7 @@ export class SlickVanillaGridBundle<TData = any> {
         }
         // Sorters "presets"
         if (backendApiService.updateSorters && Array.isArray(gridOptions.presets.sorters) && gridOptions.presets.sorters.length > 0) {
-          // when using multi-column sort, we can have multiple but on single sort then only grab the first sort provided
-          const sortColumns = this._gridOptions?.multiColumnSort ? gridOptions.presets.sorters : gridOptions.presets.sorters.slice(0, 1);
-          backendApiService.updateSorters(undefined, sortColumns);
+          backendApiService.updateSorters(undefined, this.getPresetSorters(gridOptions.presets.sorters));
         }
         // Pagination "presets"
         if (backendApiService.updatePagination && gridOptions.presets.pagination && !this.hasBackendInfiniteScroll()) {
@@ -1068,9 +1046,7 @@ export class SlickVanillaGridBundle<TData = any> {
     // if user entered some Sort "presets", we need to reflect them all in the DOM
     if (gridOptions.enableSorting) {
       if (gridOptions.presets && Array.isArray(gridOptions.presets.sorters)) {
-        // when using multi-column sort, we can have multiple but on single sort then only grab the first sort provided
-        const sortColumns = this._gridOptions?.multiColumnSort ? gridOptions.presets.sorters : gridOptions.presets.sorters.slice(0, 1);
-        this.sortService.loadGridSorters(sortColumns);
+        this.sortService.loadGridSorters(this.getPresetSorters(gridOptions.presets.sorters));
       }
     }
   }
@@ -1248,6 +1224,16 @@ export class SlickVanillaGridBundle<TData = any> {
     if (this.options.enableEmptyDataWarningMessage) {
       this.slickEmptyWarning?.showEmptyDataMessage(showWarning);
     }
+  }
+
+  /** When using multi-column sort, we can have multiple presets but on single sort then only grab the first sort provided */
+  protected getPresetSorters<T>(sorters: T[]): T[] {
+    return this._gridOptions?.multiColumnSort ? sorters : sorters.slice(0, 1);
+  }
+
+  /** Header Grouping Service is required when using Grouping/Colspan pre-header (unless it's handled by Draggable Grouping) */
+  protected isHeaderGroupingEnabled(options: GridOption): boolean {
+    return !!options.createPreHeaderPanel && (!!options.createTopHeaderPanel || !options.enableDraggableGrouping);
   }
 
   /** When data changes in the DataView, we'll refresh the metrics and/or display a warning if the dataset is empty */
@@ -1498,7 +1484,7 @@ export class SlickVanillaGridBundle<TData = any> {
     this._registeredResources.push(this.gridService, this.gridStateService);
 
     // when using Grouping/DraggableGrouping/Colspan register its Service
-    if (this.options.createPreHeaderPanel && (this.options.createTopHeaderPanel || !this.options.enableDraggableGrouping)) {
+    if (this.isHeaderGroupingEnabled(this.options)) {
       this._registeredResources.push(this.headerGroupingService);
     }
 
