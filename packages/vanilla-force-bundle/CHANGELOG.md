@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
+
+### Performance Improvements
+
+* **salesforce:** cache grid visibility check & DRY auto-fix resize constants ([#2995](https://github.com/ghiscoding/slickgrid-universal/issues/2995)) ([57ca3eb](https://github.com/ghiscoding/slickgrid-universal/commit/57ca3eb7ff23debfeae1290d6b460e34afe01ede)) - by @ghiscoding
+
 ## [11.1.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.0.0...v11.1.0) (2026-11-28)
 
 **Note:** Version bump only for package @slickgrid-universal/vanilla-force-bundle

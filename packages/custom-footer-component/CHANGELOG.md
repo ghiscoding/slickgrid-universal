@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
+
+### Bug Fixes
+
+* **footer:** add missing metrics getter for initial footer render ([#2989](https://github.com/ghiscoding/slickgrid-universal/issues/2989)) ([a551686](https://github.com/ghiscoding/slickgrid-universal/commit/a55168655581fc88cb2d0be985c14d36f91d0a2d)) - by @ghiscoding
+
 ## [11.1.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.0.0...v11.1.0) (2026-11-28)
 
 **Note:** Version bump only for package @slickgrid-universal/custom-footer-component

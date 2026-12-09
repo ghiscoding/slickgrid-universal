@@ -1,6 +1,6 @@
 {
   "name": "@slickgrid-universal/formula-engine",
-  "version": "11.1.0",
+  "version": "11.2.0",
   "description": "Shared formula expression evaluator for SlickGrid Universal.",
   "type": "module",
   "main": "./dist/index.js",
