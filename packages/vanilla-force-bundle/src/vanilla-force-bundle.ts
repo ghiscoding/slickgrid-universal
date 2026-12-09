@@ -1,23 +1,4 @@
-import type {
-  // services
-  BackendUtilityService,
-  CollectionService,
-  Column,
-  ExtensionService,
-  ExtensionUtility,
-  FilterService,
-  GridEventService,
-  GridService,
-  GridStateService,
-  HeaderGroupingService,
-  PaginationService,
-  ResizerService,
-  RxJsFacade,
-  SharedService,
-  SortService,
-  TranslaterService,
-  TreeDataService,
-} from '@slickgrid-universal/common';
+import type { Column } from '@slickgrid-universal/common';
 import { getIconSetOptions, GlobalGridOptions } from '@slickgrid-universal/common';
 import { SlickCompositeEditorComponent } from '@slickgrid-universal/composite-editor-component';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
@@ -26,7 +7,7 @@ import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import { deepCopy, extend } from '@slickgrid-universal/utils';
-import { SlickVanillaGridBundle, type UniversalContainerService } from '@slickgrid-universal/vanilla-bundle';
+import { SlickVanillaGridBundle, type VanillaGridBundleServices } from '@slickgrid-universal/vanilla-bundle';
 import { SalesforceGlobalGridOptions } from './salesforce-global-grid-options.js';
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
 import { SalesforceResizerService } from './salesforce-resizer.service.js';
@@ -49,26 +30,7 @@ export class VanillaForceGridBundle extends SlickVanillaGridBundle {
     options?: SalesforceGridOption,
     dataset?: any[],
     hierarchicalDataset?: any[],
-    services?: {
-      backendUtilityService?: BackendUtilityService;
-      collectionService?: CollectionService;
-      eventPubSubService?: EventPubSubService;
-      extensionService?: ExtensionService;
-      extensionUtility?: ExtensionUtility;
-      filterService?: FilterService;
-      gridEventService?: GridEventService;
-      gridService?: GridService;
-      gridStateService?: GridStateService;
-      headerGroupingService?: HeaderGroupingService;
-      paginationService?: PaginationService;
-      resizerService?: ResizerService;
-      rxjs?: RxJsFacade;
-      sharedService?: SharedService;
-      sortService?: SortService;
-      treeDataService?: TreeDataService;
-      translaterService?: TranslaterService;
-      universalContainerService?: UniversalContainerService;
-    }
+    services?: VanillaGridBundleServices
   ) {
     const eventPubSubService = services?.eventPubSubService ?? new EventPubSubService(gridParentContainerElm);
     super(gridParentContainerElm, columnDefs, options, dataset, hierarchicalDataset, {
@@ -169,10 +131,7 @@ export class VanillaForceGridBundle extends SlickVanillaGridBundle {
     this._registeredResources.push(this.gridService, this.gridStateService);
 
     // when using Grouping/DraggableGrouping/Colspan register its Service
-    if (
-      (this.options.createPreHeaderPanel && this.options.createTopHeaderPanel) ||
-      (this.options.createPreHeaderPanel && !this.options.enableDraggableGrouping)
-    ) {
+    if (this.isHeaderGroupingEnabled(this.options)) {
       this._registeredResources.push(this.headerGroupingService);
     }
 
