@@ -1,6 +1,8 @@
 import { Filters } from './filters/index.js';
 import type { Column, EmptyWarning, GridOption, RowDetailView, TreeDataOption } from './interfaces/index.js';
 
+export { replaceMergedGridOptionArrays } from './core/gridOptionUtils.js';
+
 export const PluginFlagMappings: Map<string, keyof GridOption> = new Map<string, keyof GridOption>([
   ['ExcelExportService', 'enableExcelExport'],
   ['FormulaService', 'enableFormulas'],
