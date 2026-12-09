@@ -839,7 +839,7 @@ describe('Example 50 - Pivot Table', () => {
     cy.window().should((win: any) => {
       expect(win.grid.getColumns().map((column: any) => column.name)).to.deep.equal(defaultSourceHeaders);
     });
-    cy.get(sourceHeader('amount')).first().drag(sourceHeader('category'));
+    cy.get(sourceHeader('amount')).first().scrollIntoView().drag(sourceHeader('category'));
     cy.window().should((win: any) => {
       sourceHeaders = win.grid.getColumns().map((column: any) => column.name);
       expect(sourceHeaders).to.have.members(defaultSourceHeaders);
