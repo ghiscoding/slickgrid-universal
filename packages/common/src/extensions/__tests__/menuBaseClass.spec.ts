@@ -131,20 +131,54 @@ describe('MenuBaseClass', () => {
     expect(titleElm).toBeFalsy();
   });
 
-  it('should restore focus to a column picker row after handling its input', () => {
-    vi.useFakeTimers();
-    try {
+  describe('column picker focus restore', () => {
+    const setupRows = () => {
       const menu = new TestMenuBase(extensionUtility, pubSubServiceStub, sharedService);
       const list = createDomElement('ul', {}, document.body);
       const row = createDomElement('li', { tabIndex: -1 }, list);
       const input = createDomElement('input', { type: 'button' }, row);
+      const nextRow = createDomElement('li', { tabIndex: -1 }, list);
+      return { menu, list, row, input, nextRow };
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should restore focus to the column picker row synchronously after handling its input', () => {
+      vi.useFakeTimers();
+      const { menu, list, row, input } = setupRows();
+      input.focus();
+
       menu.testHandleColumnPickerItemClick({ target: input });
-      vi.runAllTimers();
+
       expect(document.activeElement).toBe(row);
       list.remove();
-    } finally {
-      vi.useRealTimers();
-    }
+    });
+
+    it('should restore focus again on next cycle when focus was moved to the row checkbox after the handler', () => {
+      vi.useFakeTimers();
+      const { menu, list, row, input } = setupRows();
+
+      menu.testHandleColumnPickerItemClick({ target: input });
+      input.focus();
+      vi.runAllTimers();
+
+      expect(document.activeElement).toBe(row);
+      list.remove();
+    });
+
+    it('should not steal focus back when the user already moved to another menu item before the next cycle', () => {
+      vi.useFakeTimers();
+      const { menu, list, input, nextRow } = setupRows();
+
+      menu.testHandleColumnPickerItemClick({ target: input });
+      nextRow.focus();
+      vi.runAllTimers();
+
+      expect(document.activeElement).toBe(nextRow);
+      list.remove();
+    });
   });
 
   it('should merge menu options without dropping existing command settings', () => {

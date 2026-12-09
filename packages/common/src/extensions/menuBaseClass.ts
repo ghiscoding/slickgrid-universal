@@ -275,20 +275,24 @@ export class MenuBaseClass<M extends MenuPlugin | HeaderButton | ColumnPicker | 
         grid: this.grid,
       };
 
-      // Restore focus to the triggering <li> if possible (for keyboard accessibility)
-      // Only do this if the event was triggered by keyboard or programmatically (not mouse)
-      // We check for type 'keydown' or if the activeElement is not the li
       this.pubSubService.publish(`on${titleCase(controlType)}ColumnsChanged`, callbackArgs);
       if (typeof this.columnPickerMenuAddonOptions.onColumnsChanged === 'function') {
-        // Use a timeout to allow DOM updates before restoring focus
         this.columnPickerMenuAddonOptions.onColumnsChanged(event, callbackArgs as never);
       }
       this.onColumnsChanged.notify(callbackArgs, null, this);
     }
 
+    // restore focus to the triggering <li> right away so that following key presses (e.g. arrows) aren't lost,
+    // then again on the next cycle in case focus was moved to its checkbox or lost after this handler
     const liElm = event.target?.closest('li');
     if (liElm && typeof liElm.focus === 'function') {
-      setTimeout(() => liElm?.focus(), 0);
+      liElm.focus();
+      setTimeout(() => {
+        const activeElm = document.activeElement;
+        if (activeElm !== liElm && liElm.isConnected && (!activeElm || activeElm === document.body || liElm.contains(activeElm))) {
+          liElm.focus();
+        }
+      }, 0);
     }
   }
 
