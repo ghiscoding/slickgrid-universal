@@ -1,5 +1,6 @@
 import { createDomElement } from '@slickgrid-universal/common';
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
+import { AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE } from './salesforce-resizer.service.js';
 
 // create empty warning message as Document Fragment to be CSP safe
 const emptyWarningElm = document.createElement('div');
@@ -10,8 +11,8 @@ emptyWarningElm.appendChild(createDomElement('span', { textContent: 'No data to 
 export const SalesforceGlobalGridOptions = {
   autoEdit: true, // true single click (false for double-click)
   autoCommitEdit: true,
-  autoFixResizeTimeout: 5 * 60 * 60, // interval is 200ms, so 5x is 1sec, so (5 * 60 * 60 = 60min)
-  autoFixResizeRequiredGoodCount: 5 * 60 * 60, // make it the same as the interval timeout, this is equivalent to say don't stop until the timeout is over
+  autoFixResizeTimeout: AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE * 60, // 60min
+  autoFixResizeRequiredGoodCount: AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE * 60, // make it the same as the interval timeout, this is equivalent to say don't stop until the timeout is over
   autoFixResizeWhenBrokenStyleDetected: true,
   cellValueCouldBeUndefined: true,
   contextMenu: {

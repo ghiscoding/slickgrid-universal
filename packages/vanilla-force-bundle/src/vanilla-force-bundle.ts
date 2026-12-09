@@ -10,7 +10,7 @@ import { deepCopy, extend } from '@slickgrid-universal/utils';
 import { SlickVanillaGridBundle, type VanillaGridBundleServices } from '@slickgrid-universal/vanilla-bundle';
 import { SalesforceGlobalGridOptions } from './salesforce-global-grid-options.js';
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
-import { SalesforceResizerService } from './salesforce-resizer.service.js';
+import { AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE, SalesforceResizerService } from './salesforce-resizer.service.js';
 
 export class VanillaForceGridBundle extends SlickVanillaGridBundle {
   slickCompositeEditor: SlickCompositeEditorComponent | undefined;
@@ -56,7 +56,11 @@ export class VanillaForceGridBundle extends SlickVanillaGridBundle {
       {},
       getIconSetOptions(gridOptions.iconSet ?? GlobalGridOptions.iconSet),
       GlobalGridOptions,
-      { autoFixResizeTimeout: 5 * 60 * 5, autoFixResizeRequiredGoodCount: 2, autoFixResizeWhenBrokenStyleDetected: false },
+      {
+        autoFixResizeTimeout: AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE * 5, // 5min
+        autoFixResizeRequiredGoodCount: 2,
+        autoFixResizeWhenBrokenStyleDetected: false,
+      },
       extraOptions,
       gridOptions
     );
