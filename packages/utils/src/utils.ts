@@ -1,3 +1,5 @@
+import { defineOwnProtoProperty } from './internalUtils.js';
+
 const unsafeMergeKeys = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
@@ -25,12 +27,8 @@ export function addToArrayWhenNotExists<T = any>(inputArray: T[], inputItem: T, 
  * @param {String} spaceChar - optionally provide a different character to use for the whitespace (e.g. could be override to use "&nbsp;" in html)
  */
 export function addWhiteSpaces(nbSpaces: number, spaceChar = ' '): string {
-  let result = '';
-
-  for (let i = 0; i < nbSpaces; i++) {
-    result += spaceChar;
-  }
-  return result;
+  // `repeat()` throws on negative counts and truncates fractions, so mimic a `for (i < nbSpaces)` loop
+  return spaceChar.repeat(Math.max(0, Math.ceil(nbSpaces)));
 }
 
 /**
@@ -63,7 +61,7 @@ export function deepCopy(objectOrArray: any | any[]): any | any[] {
       if (Object.prototype.hasOwnProperty.call(objectOrArray, key)) {
         const value = deepCopy(objectOrArray[key]);
         if (key === '__proto__') {
-          Object.defineProperty(clone, key, { configurable: true, enumerable: true, writable: true, value });
+          defineOwnProtoProperty(clone, value);
         } else {
           (clone as any)[key] = value;
         }
@@ -272,7 +270,7 @@ export function setDeepValue<T = unknown>(obj: T, path: string | string[], value
     }
 
     if (key === '__proto__') {
-      Object.defineProperty(target, key, { configurable: true, enumerable: true, writable: true, value: nextValue });
+      defineOwnProtoProperty(target, nextValue);
     } else {
       target[key] = nextValue;
     }
