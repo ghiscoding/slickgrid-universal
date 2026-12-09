@@ -261,7 +261,7 @@ describe('Resizer Service', () => {
         }, 15);
       }));
 
-    it('should only check grid visibility once before and once after a resize on each auto-fix interval execution', async () => {
+    it('should check visibility twice and keep the resize pending when the grid becomes hidden during the refresh', async () => {
       vi.useFakeTimers();
 
       try {
@@ -274,11 +274,15 @@ describe('Resizer Service', () => {
         service.init(gridStub, divContainer);
         (service as any)._cResizeCheckRequired = true;
         resizeSpy.mockClear();
+        gridStub.updateColumns.mockImplementationOnce(() => {
+          visibleSpy.mockReturnValue(false);
+        });
 
         await vi.advanceTimersByTimeAsync(service.intervalRetryDelay);
 
         expect(resizeSpy).toHaveBeenCalledTimes(1);
         expect(visibleSpy).toHaveBeenCalledTimes(2);
+        expect((service as any)._cResizeCheckRequired).toBe(true);
       } finally {
         service.requestStopOfAutoFixResizeGrid(true);
         service.dispose();
