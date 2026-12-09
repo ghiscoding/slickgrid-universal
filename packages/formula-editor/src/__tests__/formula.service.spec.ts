@@ -650,7 +650,7 @@ describe('FormulaService', () => {
     expect(called).not.toHaveBeenCalled();
     expect(evaluate('=IF(FALSE,SUM(A1:A1),7)')).toBe(7);
     expect(evaluate('=IF(FALSE,1)')).toBe(false);
-    expect(evaluate('=IF(TRUE,"a\\\"b","no")')).toBe('a"b');
+    expect(evaluate('=IF(TRUE,"a\\"b","no")')).toBe('a"b');
     expect(evaluate('=IF(TRUE,"a""b","no")')).toBe('a"b');
     expect(evaluate('=IF(TRUE,1')).toBe('#PARSE!');
     expect(evaluate('=IF(TRUE,1,2+)')).toBe('#PARSE!');

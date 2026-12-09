@@ -21,7 +21,7 @@ describe('stable formula ranges', () => {
   });
 
   it('maps explicit members while preserving quoted strings and escaped IDs', () => {
-    const formula = '=SUM(REFRANGE(REF(COLUMN("x"),ROW("a\\\"b")),A3,#REF!))+"REFRANGE(A1,A2)"';
+    const formula = '=SUM(REFRANGE(REF(COLUMN("x"),ROW("a\\"b")),A3,#REF!))+"REFRANGE(A1,A2)"';
     expect(mapFormulaRanges(formula, (members) => JSON.stringify(members))).toBe(
       '=SUM(["REF(COLUMN(\\"x\\"),ROW(\\"a\\\\\\"b\\"))","A3","#REF!"])+"REFRANGE(A1,A2)"'
     );
