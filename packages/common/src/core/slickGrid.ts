@@ -101,6 +101,7 @@ import type {
   SlickPlugin,
 } from '../interfaces/index.js';
 import { DockingController } from './dockingController.js';
+import { replaceMergedGridOptionArrays } from './gridOptionUtils.js';
 import { reconcileColumnOrder, setupColumnReorderDrag } from './slickColumnReorderDrag.js';
 import {
   preClickClassName,
@@ -4686,17 +4687,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     const originalOptions = extend(true, {}, this._options);
     this._options = extend(true, this._options, newOptions);
-    // Command visibility lists replace previous values, including when a list shrinks or is cleared.
-    for (const menu of ['gridMenu', 'contextMenu', 'headerMenu'] as const) {
-      const commands = newOptions[menu]?.hideCommands;
-      if (commands && this._options[menu]) {
-        Object.assign(this._options[menu], { hideCommands: [...commands] });
-      }
-    }
-    const menuFormats = newOptions.textExportOptions?.menuFormats;
-    if (menuFormats && this._options.textExportOptions) {
-      this._options.textExportOptions.menuFormats = [...menuFormats];
-    }
+    replaceMergedGridOptionArrays(this._options, newOptions);
     if (removePinning) {
       delete (this._options as Partial<O>).pinning;
     }

@@ -3,41 +3,46 @@ import { replaceMergedGridOptionArrays } from '../global-grid-options.js';
 import type { GridOption } from '../interfaces/index.js';
 
 describe('replaceMergedGridOptionArrays()', () => {
-  const createMerged = () =>
-    ({
-      gridMenu: { hideCommands: ['a', 'b'] },
-      contextMenu: { hideCommands: ['a', 'b'] },
-      textExportOptions: { menuFormats: ['csv', 'txt'] },
-    }) as unknown as GridOption;
+  const createMerged = (): GridOption => ({
+    gridMenu: { hideCommands: ['clear-filter', 'clear-sorting'] },
+    contextMenu: { hideCommands: ['copy', 'export-csv'] },
+    textExportOptions: { menuFormats: ['csv', 'txt'] },
+  });
 
   it('should replace merged lists with copies of the user lists', () => {
     const merged = createMerged();
-    const gridOptions = { gridMenu: { hideCommands: ['x'] }, textExportOptions: { menuFormats: [] } } as unknown as GridOption;
+    const gridOptions: GridOption = { gridMenu: { hideCommands: ['clear-filter'] }, textExportOptions: { menuFormats: [] } };
 
     replaceMergedGridOptionArrays(merged, gridOptions);
 
-    expect(merged.gridMenu!.hideCommands).toEqual(['x']);
+    expect(merged.gridMenu!.hideCommands).toEqual(['clear-filter']);
     expect(merged.gridMenu!.hideCommands).not.toBe(gridOptions.gridMenu!.hideCommands);
-    expect(merged.contextMenu!.hideCommands).toEqual(['a', 'b']);
+    expect(merged.contextMenu!.hideCommands).toEqual(['copy', 'export-csv']);
     expect(merged.textExportOptions!.menuFormats).toEqual([]);
   });
 
   it('should use the fallback lists only when the user lists are undefined', () => {
     const merged = createMerged();
-    const gridOptions = { gridMenu: { hideCommands: ['x'] } } as unknown as GridOption;
-    const fallback = { gridMenu: { hideCommands: ['y'] }, contextMenu: { hideCommands: ['z'] }, textExportOptions: { menuFormats: ['xlsx'] } } as any;
+    const gridOptions: GridOption = { gridMenu: { hideCommands: [] } };
+    const fallback: Partial<GridOption> = {
+      gridMenu: { hideCommands: ['clear-sorting'] },
+      contextMenu: { hideCommands: ['export-csv'] },
+      textExportOptions: { menuFormats: ['txt'] },
+    };
 
     replaceMergedGridOptionArrays(merged, gridOptions, fallback);
 
-    expect(merged.gridMenu!.hideCommands).toEqual(['x']);
-    expect(merged.contextMenu!.hideCommands).toEqual(['z']);
-    expect(merged.textExportOptions!.menuFormats).toEqual(['xlsx']);
+    expect(merged.gridMenu!.hideCommands).toEqual([]);
+    expect(merged.contextMenu!.hideCommands).toEqual(['export-csv']);
+    expect(merged.contextMenu!.hideCommands).not.toBe(fallback.contextMenu!.hideCommands);
+    expect(merged.textExportOptions!.menuFormats).toEqual(['txt']);
+    expect(merged.textExportOptions!.menuFormats).not.toBe(fallback.textExportOptions!.menuFormats);
   });
 
   it('should not create menus missing from the merged options', () => {
-    const merged = {} as GridOption;
+    const merged: GridOption = {};
 
-    replaceMergedGridOptionArrays(merged, { headerMenu: { hideCommands: ['x'] }, textExportOptions: { menuFormats: ['csv'] } } as unknown as GridOption);
+    replaceMergedGridOptionArrays(merged, { headerMenu: { hideCommands: ['sort-asc'] }, textExportOptions: { menuFormats: ['csv'] } });
 
     expect(merged).toEqual({});
   });
