@@ -11,9 +11,10 @@
  *     https://github.com/justmoon/node-extend/blob/main/LICENSE
  */
 
+import { defineOwnProtoProperty } from './internalUtils.js';
+
 const hasOwn = Object.prototype.hasOwnProperty;
 const toStr = Object.prototype.toString;
-const defineProperty = Object.defineProperty;
 const gOPD = Object.getOwnPropertyDescriptor;
 
 const isArray = function isArray(arr: any) {
@@ -45,15 +46,10 @@ const isPlainObject = function isPlainObject(obj: any) {
   return typeof key === 'undefined' || hasOwn.call(obj, key);
 };
 
-// If name is '__proto__', and Object.defineProperty is available, define __proto__ as an own property on target
+// If name is '__proto__', define __proto__ as an own property on target
 const setProperty = function setProperty(target: any, name: string, value: any) {
-  if (defineProperty && name === '__proto__') {
-    defineProperty(target, name, {
-      enumerable: true,
-      configurable: true,
-      value,
-      writable: true,
-    });
+  if (name === '__proto__') {
+    defineOwnProtoProperty(target, value);
   } else {
     target[name] = value;
   }

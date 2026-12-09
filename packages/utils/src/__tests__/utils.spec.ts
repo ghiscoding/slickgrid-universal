@@ -76,6 +76,12 @@ describe('Service/Utilies', () => {
     it('should return the a simple html string with x &nbsp; separator where x is the number of spaces provided as argument', () => {
       expect(addWhiteSpaces(2, '&nbsp;')).toBe('&nbsp;&nbsp;');
     });
+
+    it('should round up fractional counts and ignore NaN, like the previous loop implementation', () => {
+      expect(addWhiteSpaces(2.2)).toBe('   ');
+      expect(addWhiteSpaces(-1.5)).toBe('');
+      expect(addWhiteSpaces(NaN)).toBe('');
+    });
   });
 
   describe('arrayRemoveItemByIndex() method', () => {

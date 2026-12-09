@@ -433,6 +433,11 @@ describe('Service/domUtilies', () => {
       const result = htmlEncodeWithPadding(`<div>some text</div>`, 2);
       expect(result).toBe(`&lt;div&gt;some text&lt;/div&gt;`);
     });
+
+    it('should pad based on the unencoded input length', () => {
+      expect(htmlEncodeWithPadding('<a', 4)).toBe(`&lt;a&nbsp;&nbsp;`);
+      expect(htmlEncodeWithPadding('a', 2.5)).toBe(`a&nbsp;&nbsp;`);
+    });
   });
 
   describe('insertAfterElement() method', () => {

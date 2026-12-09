@@ -1,6 +1,6 @@
 import type { HtmlElementPosition } from './models/interfaces.js';
 import type { InferDOMType } from './models/types.js';
-import { isDefined } from './utils.js';
+import { addWhiteSpaces, isDefined } from './utils.js';
 
 export type CSSStyleDeclarationReadonly =
   'length' | 'parentRule' | 'getPropertyPriority' | 'getPropertyValue' | 'item' | 'removeProperty' | 'setProperty';
@@ -265,15 +265,7 @@ export function htmlEncode(inputValue: string | number): string {
  * @param {number} paddingLength - padding to add
  */
 export function htmlEncodeWithPadding(inputStr: string, paddingLength: number): string {
-  const inputStrLn = inputStr.length;
-  let outputStr = htmlEncode(inputStr);
-
-  if (inputStrLn < paddingLength) {
-    for (let i = inputStrLn; i < paddingLength; i++) {
-      outputStr += `&nbsp;`;
-    }
-  }
-  return outputStr;
+  return htmlEncode(inputStr) + addWhiteSpaces(paddingLength - inputStr.length, '&nbsp;');
 }
 
 /** insert an HTML Element after a target Element in the DOM */
