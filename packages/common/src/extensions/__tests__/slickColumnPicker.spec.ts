@@ -144,7 +144,9 @@ describe('ColumnPickerControl', () => {
       const eventData = { ...new SlickEventData(), preventDefault: vi.fn() } as any;
       gridStub.onHeaderContextMenu.notify({ column: columnsMock[1], grid: gridStub }, eventData as any, gridStub);
       const inputElm = control.menuElement!.querySelector('input[type="checkbox"]') as HTMLInputElement;
+      inputElm.focus();
       inputElm.dispatchEvent(new Event('click', { bubbles: true, cancelable: true, composed: false }));
+      expect(document.activeElement).toBe(inputElm.closest('li'));
 
       expect(control.menuElement!.style.display).toBe('block');
       expect(updateColumnSpy).not.toHaveBeenCalled();
@@ -441,7 +443,9 @@ describe('ColumnPickerControl', () => {
       gridStub.onHeaderContextMenu.notify({ column: columnsMock[1], grid: gridStub }, eventData as any, gridStub);
       const inputForcefitElm = control.menuElement!.querySelector('#slickgrid_124343-colpicker-forcefit') as HTMLInputElement;
       const labelSyncElm = control.menuElement!.querySelector('label[for=slickgrid_124343-colpicker-forcefit]') as HTMLDivElement;
+      inputForcefitElm.focus();
       inputForcefitElm.dispatchEvent(new Event('click', { bubbles: true }));
+      expect(document.activeElement).toBe(inputForcefitElm.closest('li'));
 
       expect(handlerSpy).toHaveBeenCalledTimes(4);
       expect(control.getAllColumns()).toEqual(columnsMock);
@@ -469,7 +473,9 @@ describe('ColumnPickerControl', () => {
       gridStub.onHeaderContextMenu.notify({ column: columnsMock[1], grid: gridStub }, eventData as any, gridStub);
       const inputSyncElm = control.menuElement!.querySelector('#slickgrid_124343-colpicker-syncresize') as HTMLInputElement;
       const labelSyncElm = control.menuElement!.querySelector('label[for=slickgrid_124343-colpicker-syncresize]') as HTMLDivElement;
+      inputSyncElm.focus();
       inputSyncElm.dispatchEvent(new Event('click', { bubbles: true }));
+      expect(document.activeElement).toBe(inputSyncElm.closest('li'));
 
       expect(handlerSpy).toHaveBeenCalledTimes(4);
       expect(control.getAllColumns()).toEqual(columnsMock);
