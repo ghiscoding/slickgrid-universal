@@ -19,7 +19,7 @@
     type SlickgridSvelteInstance,
     type SlickGroupTotals,
   } from 'slickgrid-svelte';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
 
   interface GroceryItem {
     id: number;
@@ -47,7 +47,7 @@
   let taxRate = $state(7.5);
   let isDarkMode = $state(false);
   let isDataGrouped = false;
-  let editorMode = 'formula';
+  let editorMode = $state('formula');
   let showFallback = $state(false);
   let headerResetTimer: ReturnType<typeof setTimeout> | undefined;
   let svelteGrid!: SlickgridSvelteInstance;
@@ -233,7 +233,7 @@
 
   const gridOptions: GridOption = {
     autoAddCustomEditorFormatter: customEditableInputFormatter,
-    darkMode: isDarkMode,
+    darkMode: untrack(() => isDarkMode),
     gridHeight: 470,
     gridWidth: 1080,
     enableCellNavigation: true,
@@ -336,7 +336,7 @@
   ];
   const fallbackOptions: GridOption = {
     autoEdit: false,
-    darkMode: isDarkMode,
+    darkMode: untrack(() => isDarkMode),
     editable: true,
     enableCellNavigation: true,
     enableFormulas: true,
