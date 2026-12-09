@@ -1,5 +1,5 @@
 import type { Column } from '@slickgrid-universal/common';
-import { getIconSetOptions, GlobalGridOptions } from '@slickgrid-universal/common';
+import { getIconSetOptions, GlobalGridOptions, replaceMergedGridOptionArrays } from '@slickgrid-universal/common';
 import { SlickCompositeEditorComponent } from '@slickgrid-universal/composite-editor-component';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
 import { SlickEmptyWarningComponent } from '@slickgrid-universal/empty-warning-component';
@@ -65,17 +65,7 @@ export class VanillaForceGridBundle extends SlickVanillaGridBundle {
       gridOptions
     );
 
-    // Command visibility and export menu format lists replace defaults instead of merging array entries by index.
-    for (const menu of ['gridMenu', 'contextMenu', 'headerMenu'] as const) {
-      const commands = gridOptions[menu]?.hideCommands;
-      if (commands && options[menu]) {
-        Object.assign(options[menu], { hideCommands: [...commands] });
-      }
-    }
-    const menuFormats = gridOptions.textExportOptions?.menuFormats;
-    if (menuFormats && options.textExportOptions) {
-      options.textExportOptions.menuFormats = [...menuFormats];
-    }
+    replaceMergedGridOptionArrays(options, gridOptions);
 
     // also make sure to show the header row if user have enabled filtering
     if (options.enableFiltering && !options.showHeaderRow) {

@@ -241,6 +241,26 @@ export const GlobalGridOptions: Partial<GridOption> = {
 };
 
 /**
+ * After a deep `extend()` of the grid options, make sure that command visibility (`hideCommands`) and export menu format (`menuFormats`) lists
+ * replace the defaults instead of being merged by array index. The user grid options win over the optional fallback options (e.g. a global config).
+ * @param {GridOption} merged - grid options after the deep merge, this object will be modified
+ * @param {GridOption} gridOptions - user grid options
+ * @param {GridOption} [fallback] - optional options to use when the user grid options don't define these lists
+ */
+export function replaceMergedGridOptionArrays(merged: GridOption, gridOptions: GridOption, fallback?: Partial<GridOption>): void {
+  for (const menu of ['gridMenu', 'contextMenu', 'headerMenu'] as const) {
+    const commands = gridOptions[menu]?.hideCommands ?? fallback?.[menu]?.hideCommands;
+    if (commands && merged[menu]) {
+      Object.assign(merged[menu], { hideCommands: [...commands] });
+    }
+  }
+  const menuFormats = gridOptions.textExportOptions?.menuFormats ?? fallback?.textExportOptions?.menuFormats;
+  if (menuFormats && merged.textExportOptions) {
+    merged.textExportOptions.menuFormats = [...menuFormats];
+  }
+}
+
+/**
  * Value Extractor for both ColumnPicker & GridMenu Picker
  * when using Column Header Grouping, we'll prefix the column group title
  * else we'll simply return the column name title
