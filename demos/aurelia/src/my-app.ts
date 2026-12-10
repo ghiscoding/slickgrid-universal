@@ -5,7 +5,7 @@ import template from './my-app.html?raw';
 import './styles.scss';
 
 const myRoutes: Routeable[] = [
-  { path: '', redirectTo: 'example01' },
+  { path: '', redirectTo: 'example34' },
   { path: 'example01', component: () => import('./examples/slickgrid/example01.js'), title: '1- Basic Grid / 2 Grids' },
   { path: 'example02', component: () => import('./examples/slickgrid/example02.js'), title: '2- Formatters' },
   { path: 'example03', component: () => import('./examples/slickgrid/example03.js'), title: '3- Editors / Delete' },
