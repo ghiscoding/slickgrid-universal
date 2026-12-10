@@ -83,7 +83,7 @@
     '!./Example39.svelte',
   ]);
 
-  let current = $state(window.location.hash.match(/^#\/example(\d+)$/)?.[1] ?? (window.location.hash === '#/home' ? 'home' : '01'));
+  let current = $state(window.location.hash.match(/^#\/example(\d+)$/)?.[1] ?? (window.location.hash === '#/home' ? 'home' : '34'));
   let menuOpen = $state(false);
   let CurrentExample: Component | undefined = $state.raw();
   let isLoadingExample = $state(false);
@@ -134,7 +134,7 @@
 
   function syncRoute() {
     const match = window.location.hash.match(/^#\/example(\d+)$/);
-    current = match?.[1] ?? (window.location.hash === '#/home' ? 'home' : '01');
+    current = match?.[1] ?? (window.location.hash === '#/home' ? 'home' : '34');
   }
 
   onMount(() => {
