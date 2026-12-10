@@ -73,6 +73,9 @@ minimumReleaseAgeExclude:
   - 'multiple-select-vanilla'
 
 overrides:
+  # keep a single caniuse-lite copy, cssnano 10 disables browser-dependent optimizations
+  # when browserslist resolves browsers from a newer copy than its own (bloating CSS by ~25KB per theme)
+  caniuse-lite: ^1.0.30001830
   '@microsoft/api-extractor': ^7.60.2
   fast-uri: ^4.2.4
   http-cache-semantics: ^4.3.0

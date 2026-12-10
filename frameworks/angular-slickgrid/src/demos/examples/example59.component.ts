@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation } from '@angular/core';
+import { Component, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-editor';
 import { TextExportService } from '@slickgrid-universal/text-export';
@@ -46,7 +46,7 @@ const restoreKey = 'example59-formula-restore';
   encapsulation: ViewEncapsulation.None,
   imports: [AngularSlickgridComponent],
 })
-export class Example59Component {
+export class Example59Component implements OnDestroy {
   showFallback = false;
   taxRate = 7.5;
   private isDarkMode = false;

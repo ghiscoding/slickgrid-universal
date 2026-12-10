@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation } from '@angular/core';
+import { Component, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '@slickgrid-universal/calculated-columns';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService } from '@slickgrid-universal/formula-editor';
@@ -60,7 +60,7 @@ const gridStateStorageKey = 'slickgrid-universal-calculated-columns-grid-state';
   encapsulation: ViewEncapsulation.None,
   imports: [AngularSlickgridComponent],
 })
-export class Example60Component {
+export class Example60Component implements OnDestroy {
   private calculatedColumnsPlugin = new CalculatedColumnsPlugin();
   excelExportService = new ExcelExportService();
   taxRate = 15;
