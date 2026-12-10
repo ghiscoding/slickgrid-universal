@@ -1,11 +1,13 @@
 {
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "[svelte]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
   "eslint.validate": ["javascript", "typescript"],
   "js/ts.format.semicolons": "insert",
   "vitest.rootConfig": "./test/vitest.config.mts",
-  "prettier.prettierPath": "node_modules/prettier/index.cjs",
-  "prettier.configPath": ".prettierrc",
   "json.schemaDownload.enable": true,
   "terminal.integrated.autoReplies": {
     "Terminate batch job (Y/N)": "Y\r"

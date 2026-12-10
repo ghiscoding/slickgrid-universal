@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { Column, DockingRow } from '../../interfaces/index.js';
 import { DockingController } from '../dockingController.js';
 

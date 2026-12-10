@@ -3,6 +3,7 @@ import { faker } from '@faker-js/faker';
 import { RowDetailTeleportHost, VueRowDetailView } from '@slickgrid-universal/vue-row-detail-plugin';
 import { SlickgridVue, type Column, type GridOption, type SlickgridVueInstance } from 'slickgrid-vue';
 import { onBeforeMount, onUnmounted, provide, ref, shallowRef, type Ref } from 'vue';
+
 import Example45Detail, { type Distributor, type OrderData } from './Example45Detail.vue';
 import Example45Preload from './Example45Preload.vue';
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { replaceMergedGridOptionArrays } from '../global-grid-options.js';
 import type { GridOption } from '../interfaces/index.js';
 

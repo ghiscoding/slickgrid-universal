@@ -15,6 +15,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { computed, onBeforeMount, onUnmounted, ref, type Ref } from 'vue';
+
 import Example47Detail from './Example47Detail.vue';
 import ExampleDetailPreload from './ExampleDetailPreload.vue';
 

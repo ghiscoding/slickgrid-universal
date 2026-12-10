@@ -1,4 +1,5 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
+
 import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption } from '../../library';
 
 // create a custom Formatter to highlight negative values in red

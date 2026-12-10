@@ -1,6 +1,7 @@
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement } from '@slickgrid-universal/utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import type { SlickGrid } from '../../core/slickGrid.js';
 import type { GridMenu } from '../../interfaces/gridMenu.interface.js';
 import type { Column, GridMenuOption } from '../../interfaces/index.js';

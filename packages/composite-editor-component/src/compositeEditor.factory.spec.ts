@@ -11,6 +11,7 @@ import {
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { SlickCompositeEditor } from './compositeEditor.factory.js';
 
 vi.useFakeTimers();

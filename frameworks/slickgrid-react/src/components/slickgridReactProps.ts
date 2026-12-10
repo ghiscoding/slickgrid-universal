@@ -75,6 +75,7 @@ import type {
   SlickRange,
   TreeToggleStateChange,
 } from '@slickgrid-universal/common';
+
 import type { SlickgridReactInstance } from '../models/index.js';
 import type { TranslaterI18NextService } from '../services/translaterI18Next.service.js';
 

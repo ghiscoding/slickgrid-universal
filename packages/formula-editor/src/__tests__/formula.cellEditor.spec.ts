@@ -1,5 +1,6 @@
 import { SlickRange, type EditorArguments } from '@slickgrid-universal/common';
 import { describe, expect, it, vi } from 'vitest';
+
 import { findFormulaReferenceTokens, FORMULA_REFERENCE_HIGHLIGHT_STYLE_KEY } from '../formula-reference.js';
 import { FormulaCellEditor } from '../formula.cellEditor.js';
 

@@ -11,6 +11,7 @@ import {
   type Pagination,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import Data from './data/customers_100.json';
 
 const defaultPageSize = 20;

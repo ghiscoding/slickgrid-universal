@@ -1,4 +1,5 @@
 import { getHtmlStringOutput, titleCase } from '@slickgrid-universal/utils';
+
 import type { Column, GridOption, ItemMetadata, KeyTitlePair, Locale } from '../interfaces/index.js';
 import type { TranslaterService } from './translater.service.js';
 import { getTranslationPrefix } from './utilities.js';

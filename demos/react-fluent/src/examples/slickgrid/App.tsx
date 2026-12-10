@@ -2,6 +2,7 @@ import { Hamburger, makeStyles, NavDrawer, NavDrawerBody, NavItem } from '@fluen
 import { Settings20Color } from '@fluentui/react-icons';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes as BaseRoutes, Navigate, Route, useLocation, useNavigate } from 'react-router';
+
 import { NavBar } from '../../NavBar.js';
 
 const useStyles = makeStyles({

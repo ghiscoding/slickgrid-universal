@@ -1,6 +1,7 @@
 import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement, deepCopy } from '@slickgrid-universal/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { TranslateServiceStub } from '../../../../../test/translateServiceStub.js';
 import { Aggregators } from '../../aggregators/aggregators.index.js';
 import { SlickEvent, SlickEventData, type SlickGrid } from '../../core/index.js';

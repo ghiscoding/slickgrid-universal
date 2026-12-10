@@ -1,5 +1,6 @@
 import { createDomElement } from '@slickgrid-universal/utils';
 import type { OptionRowData } from 'multiple-select-vanilla';
+
 import { type SlickGrid } from '../core/slickGrid.js';
 import { runOptionalHtmlSanitizer } from '../core/utils.js';
 import type { SearchTerm } from '../enums/index.js';

@@ -2,6 +2,7 @@ import { Component, inject, signal, type OnDestroy, type OnInit } from '@angular
 import { format as tempoFormat } from '@formkit/tempo';
 import { TranslateService } from '@ngx-translate/core';
 import type { Subscription } from 'rxjs';
+
 import {
   AngularSlickgridComponent,
   Filters,

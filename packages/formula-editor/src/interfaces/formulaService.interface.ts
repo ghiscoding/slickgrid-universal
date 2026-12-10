@@ -1,4 +1,5 @@
 import type { FormulaCallback } from '@slickgrid-universal/formula-engine';
+
 import type { FormulaEditorParams } from './formulaEditor.interface.js';
 import type { FormulaExcelCustomFunctionExport, FormulaExcelDefinedNameExport } from './formulaExcelExport.interface.js';
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ExcelExportService } from '@slickgrid-universal/excel-export';
   import { SlickgridSvelte, toCamelCase, type Column, type GridOption } from 'slickgrid-svelte';
+
   import templateUrl from './data/users.csv?url';
 
   let gridCreated = $state(false);

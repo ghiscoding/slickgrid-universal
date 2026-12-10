@@ -18,6 +18,7 @@ import {
   type SlickGrid,
   type SliderRangeOption,
 } from 'aurelia-slickgrid';
+
 import { CustomInputFilter } from './custom-inputFilter.js';
 
 const NB_ITEMS = 1500;

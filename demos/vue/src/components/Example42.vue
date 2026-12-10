@@ -11,6 +11,7 @@ import {
   type SliderRangeOption,
 } from 'slickgrid-vue';
 import { onBeforeMount, ref, type DefineComponent, type Ref } from 'vue';
+
 import CustomPagerComponent from './CustomPagerComponent.vue';
 
 const NB_ITEMS = 5000;

@@ -1,4 +1,5 @@
 import type { IContainer } from 'aurelia';
+
 import { AureliaSlickgridCustomElement } from './custom-elements/aurelia-slickgrid.js';
 import type {
   AureliaGridInstance,

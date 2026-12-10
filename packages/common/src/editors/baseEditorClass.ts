@@ -1,5 +1,6 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import { setDeepValue } from '@slickgrid-universal/utils';
+
 import { SlickEventData } from '../core/slickCore.js';
 import { type SlickGrid } from '../core/slickGrid.js';
 import type {

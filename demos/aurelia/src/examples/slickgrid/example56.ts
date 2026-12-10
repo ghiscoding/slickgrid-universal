@@ -1,6 +1,7 @@
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { PdfExportService } from '@slickgrid-universal/pdf-export';
 import { type AureliaGridInstance, type Column, type GridOption } from 'aurelia-slickgrid';
+
 import './example56.scss';
 
 const NB_ITEMS = 150;

@@ -14,6 +14,7 @@
     type Pagination,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import Data from './data/customers_100.json';
 
   const defaultPageSize = 20;

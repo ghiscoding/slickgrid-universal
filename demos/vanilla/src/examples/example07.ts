@@ -3,6 +3,7 @@ import { Editors, Filters, Formatters, type Column, type GridOption } from '@sli
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import DOMPurify from 'dompurify';
+
 import type { TranslateService } from '../translate.service.js';
 import { ExampleGridOptions } from './example-grid-options.js';
 import { showToast } from './utilities.js';

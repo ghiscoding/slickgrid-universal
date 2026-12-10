@@ -9,6 +9,7 @@ import {
   type Pagination,
   type SliderRangeOption,
 } from 'aurelia-slickgrid';
+
 import { CustomPagerComponent } from './example42-pager.js';
 
 const NB_ITEMS = 5000;

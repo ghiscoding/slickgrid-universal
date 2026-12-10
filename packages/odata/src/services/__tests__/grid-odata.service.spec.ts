@@ -13,6 +13,7 @@ import {
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest';
+
 import type { OdataOption } from '../../interfaces/odataOption.interface.js';
 import { GridOdataService } from '../grid-odata.service.js';
 

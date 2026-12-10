@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { SlickEvent, SlickEventData, type SlickDataView, type SlickEventHandler, type SlickGrid } from '../../core/index.js';
 import type { ExtensionUtility } from '../../extensions/extensionUtility.js';
 import type { Column, GridOption } from '../../interfaces/index.js';

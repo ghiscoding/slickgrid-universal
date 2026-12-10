@@ -1,5 +1,6 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import { createDomElement, toSentenceCase } from '@slickgrid-universal/utils';
+
 import { Constants } from '../constants.js';
 import { SlickEventData } from '../core/slickCore.js';
 import { sliderValidator } from '../editorValidators/sliderValidator.js';

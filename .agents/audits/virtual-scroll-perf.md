@@ -100,4 +100,4 @@ Local diagnostic scripts, traces, and results were saved under `/tmp/universal-*
 - Unit tests added: `formatDate()` vs Tempo output, `applyHtmlToElement()` plain-text/`&` paths, `hasStringDateColumns()`, `scrollRenderThrottling` sync/throttled paths. Full Vitest suite (6225) + Angular suite (133) pass; changed files at 100% lines.
 - Tempo quirk found by tests: single `m`/`s` tokens are padded or not depending on the surrounding format, so `formatDate()` leaves them to Tempo (only `mm`/`ss` use the fast path).
 - `preParseDateColumns` console warning now only shows when a date column holds strings (`hasStringDateColumns()` in all 5 wrappers).
-- Pending: `pnpm lint`, `pnpm prettier:check`, Cypress (`pnpm cypress:ci`, `pnpm angular:cypress:ci`).
+- Pending: `pnpm lint`, `pnpm format:check`, Cypress (`pnpm cypress:ci`, `pnpm angular:cypress:ci`).

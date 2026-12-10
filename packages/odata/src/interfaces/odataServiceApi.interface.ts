@@ -1,4 +1,5 @@
 import type { BackendServiceApi } from '@slickgrid-universal/common';
+
 import type { GridOdataService } from '../services/index.js';
 import type { OdataOption } from './odataOption.interface.js';
 

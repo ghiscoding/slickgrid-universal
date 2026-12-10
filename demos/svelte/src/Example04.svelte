@@ -13,6 +13,7 @@
     type SlickgridSvelteInstance,
     type VanillaCalendarOption,
   } from 'slickgrid-svelte';
+
   import SAMPLE_COLLECTION_DATA from './data/collection_500_numbers.json';
   import { CustomInputFilter } from './data/custom-inputFilter.js';
 

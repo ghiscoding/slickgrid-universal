@@ -6,6 +6,7 @@
  * @namespace Slick
  */
 import { setStyles, type CSSStyleDeclarationWritable } from '@slickgrid-universal/utils';
+
 import type { MergeTypes } from '../enums/index.js';
 import type { DragRange, EditController } from '../interfaces/index.js';
 import type { SlickGrid } from './slickGrid.js';

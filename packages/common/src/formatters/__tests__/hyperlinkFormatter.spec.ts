@@ -1,5 +1,6 @@
 import type { TrustedHTML } from 'trusted-types/lib/index.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { SlickGrid } from '../../core/index.js';
 import * as utils from '../../core/utils.js';
 import type { Column } from '../../interfaces/index.js';

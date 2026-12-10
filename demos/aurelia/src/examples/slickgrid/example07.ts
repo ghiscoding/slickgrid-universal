@@ -1,4 +1,5 @@
 import type { AureliaGridInstance, Column, GridOption } from 'aurelia-slickgrid';
+
 import './example07.scss';
 
 let columns1WithHighlightingById: any = {};

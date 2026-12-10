@@ -1,4 +1,5 @@
 import { createDomElement, toSentenceCase } from '@slickgrid-universal/utils';
+
 import { getDescendantProperty } from '../services/utilities.js';
 import { Constants } from './../constants.js';
 import type { Editor, EditorArguments, EditorValidationResult, ValidateOption } from './../interfaces/index.js';

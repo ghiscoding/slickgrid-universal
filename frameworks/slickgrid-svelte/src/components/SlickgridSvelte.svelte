@@ -2,6 +2,7 @@
   import { GlobalGridOptions, type Pagination } from '@slickgrid-universal/common';
   import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
   import { getContext, onMount, untrack } from 'svelte';
+
   import type { GridOption, I18Next } from '../models/index.js';
   import { createSveltePagination } from '../services/sveltePagination.js';
   import { TranslaterI18NextService } from '../services/translaterI18Next.service.js';

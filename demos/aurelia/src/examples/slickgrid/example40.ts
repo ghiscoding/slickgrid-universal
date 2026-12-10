@@ -12,6 +12,7 @@ import {
   type Metrics,
   type OnRowCountChangedEventArgs,
 } from 'aurelia-slickgrid';
+
 import { randomNumber } from './utilities.js';
 
 const FETCH_SIZE = 50;

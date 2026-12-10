@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, type OnInit } from '@angular/core';
 import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
+
 import { AngularSlickgridComponent, Filters, type AngularGridInstance, type Column, type GridOption } from '../../library';
 
 const URL_CUSTOMERS = 'assets/data/customers_100.json';

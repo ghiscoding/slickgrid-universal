@@ -9,6 +9,7 @@
     type SlickgridSvelteInstance,
     type SliderRangeOption,
   } from 'slickgrid-svelte';
+
   import CustomPagerComponent from './CustomPagerComponent.svelte';
 
   const NB_ITEMS = 5000;

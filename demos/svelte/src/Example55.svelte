@@ -2,6 +2,7 @@
   import { ExcelExportService } from '@slickgrid-universal/excel-export';
   import { PdfExportService } from '@slickgrid-universal/pdf-export';
   import { SlickgridSvelte, type Column, type GridOption, type SlickgridSvelteInstance } from 'slickgrid-svelte';
+
   import './example55.scss';
 
   const NB_ITEMS = 200;

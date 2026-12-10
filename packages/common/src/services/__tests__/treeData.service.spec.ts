@@ -1,5 +1,6 @@
 import { type BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import { SumAggregator } from '../../aggregators/sumAggregator.js';
 import { SlickEvent, SlickEventData, type SlickDataView, type SlickEventHandler, type SlickGrid } from '../../core/index.js';
 import type { BackendService, Column, CurrentFilter, GridOption } from '../../interfaces/index.js';

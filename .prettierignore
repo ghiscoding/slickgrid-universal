@@ -1,6 +1,0 @@
-*.md
-_variables.scss
-_variables-*.scss
-**/test/vitest-coverage/*.*
-demos/vue/src/router/index.ts
-demos/react/src/examples/slickgrid/App.tsx

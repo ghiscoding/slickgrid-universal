@@ -1,4 +1,5 @@
 import * as ExternalUtils from '@slickgrid-universal/utils';
+
 import * as BackendUtilities from './services/backendUtility.service.js';
 import * as Observers from './services/observers.js';
 import * as ServiceUtilities from './services/utilities.js';

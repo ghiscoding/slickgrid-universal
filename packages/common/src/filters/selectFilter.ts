@@ -1,5 +1,6 @@
 import { emptyElement, isPrimitiveValue } from '@slickgrid-universal/utils';
 import { multipleSelect, type MultipleSelectInstance, type MultipleSelectOption, type OptionRowData } from 'multiple-select-vanilla';
+
 import {
   addSelectCollectionEntries,
   filterCollectionWithOptions,

@@ -12,6 +12,7 @@ import {
   type GridOption,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import { showToast } from './utilities.js';
 
 const Example05: React.FC = () => {

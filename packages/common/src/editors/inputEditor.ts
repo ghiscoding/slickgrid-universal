@@ -1,4 +1,5 @@
 import { createDomElement, toSentenceCase } from '@slickgrid-universal/utils';
+
 import { textValidator } from '../editorValidators/textValidator.js';
 import type { Editor, EditorArguments, EditorValidationResult, ValidateOption } from '../interfaces/index.js';
 import { getDescendantProperty } from '../services/utilities.js';

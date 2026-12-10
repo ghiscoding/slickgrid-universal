@@ -8,6 +8,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import DOMPurify from 'dompurify';
 import { TabsModule } from 'ngx-bootstrap/tabs';
+
 import { routes } from './demos/app-routing.module';
 import { AppComponent } from './demos/app.component';
 import { appInitializerFactory } from './demos/app.initializer';

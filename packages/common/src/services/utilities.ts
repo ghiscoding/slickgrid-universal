@@ -1,4 +1,5 @@
 import type { EventSubscription } from '@slickgrid-universal/event-pub-sub';
+
 import { Constants } from '../constants.js';
 import { type FieldType, type OperatorType } from '../enums/index.js';
 import type { Aggregator, CancellablePromiseWrapper, Column, GridOption, TreeDataPropNames } from '../interfaces/index.js';

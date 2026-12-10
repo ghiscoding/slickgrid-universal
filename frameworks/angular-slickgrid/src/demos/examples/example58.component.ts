@@ -1,4 +1,5 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
+
 import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption, type ItemMetadata } from '../../library';
 
 const MONTH_FIELDS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const;

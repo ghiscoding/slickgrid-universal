@@ -1,5 +1,6 @@
 import { createDomElement, emptyElement, type Column, type GridOption, type GridState } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import './example21-detail.scss';
 
 export interface Distributor {

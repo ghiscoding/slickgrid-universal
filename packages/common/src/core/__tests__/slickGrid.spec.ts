@@ -1,6 +1,7 @@
 ﻿import { type BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement } from '@slickgrid-universal/utils';
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest';
+
 import { Constants } from '../../constants.js';
 import { AutocompleterEditor, CheckboxEditor, InputEditor, LongTextEditor } from '../../editors/index.js';
 import { SlickHybridSelectionModel } from '../../extensions/index.js';

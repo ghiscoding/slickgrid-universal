@@ -4,6 +4,7 @@ import { Filters, type Column, type GridOption, type OnRowCountChangedEventArgs 
 import { GraphqlService, type GraphqlPaginatedResult, type GraphqlServiceApi } from '@slickgrid-universal/graphql';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { type MultipleSelectOption } from 'multiple-select-vanilla';
+
 import type { TranslateService } from '../translate.service.js';
 import CustomersData from './data/customers_100.json';
 import { ExampleGridOptions } from './example-grid-options.js';

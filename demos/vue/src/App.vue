@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTranslation } from 'i18next-vue';
 import { onMounted, provide } from 'vue';
+
 import VueLogo from './assets/vue.svg?url';
 import { routes } from './router/index.js';
 

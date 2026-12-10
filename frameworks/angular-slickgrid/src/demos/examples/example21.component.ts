@@ -1,5 +1,6 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+
 import {
   AngularSlickgridComponent,
   Formatters,

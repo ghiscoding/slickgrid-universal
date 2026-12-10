@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { OdataQueryBuilderService } from '../odataQueryBuilder.service.js';
 
 describe('OdataService', () => {

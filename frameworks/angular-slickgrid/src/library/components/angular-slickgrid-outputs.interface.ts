@@ -67,6 +67,7 @@ import type {
   SlickRange,
   TreeToggleStateChange,
 } from '@slickgrid-universal/common';
+
 import type { AngularGridInstance } from '../models/index';
 
 /**

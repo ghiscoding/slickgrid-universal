@@ -1,6 +1,7 @@
 import type { Column, GridOption } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { WebMcpService, type SlickGridState } from '@slickgrid-universal/web-mcp';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import '../material-styles.scss';
 

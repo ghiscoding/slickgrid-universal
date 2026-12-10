@@ -1,5 +1,6 @@
 import { getHtmlStringOutput } from '@slickgrid-universal/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { SlickEvent, SlickGroup, type SlickDataView, type SlickGrid } from '../../core/index.js';
 import * as utils from '../../core/utils.js';
 import type { Column, GridOption, GroupItemMetadataProviderOption } from '../../interfaces/index.js';

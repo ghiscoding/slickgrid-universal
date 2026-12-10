@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { FluentIconSetOptions, getIconSetOptions, MaterialIconSetOptions } from '../icon-sets.js';
 
 describe('icon-sets', () => {

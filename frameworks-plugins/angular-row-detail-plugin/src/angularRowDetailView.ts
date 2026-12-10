@@ -18,6 +18,7 @@ import { SlickRowDetailView as UniversalSlickRowDetailView } from '@slickgrid-un
 import { tryCatch } from '@slickgrid-universal/utils';
 import { type AngularUtilService, type GridOption } from 'angular-slickgrid';
 import { Observable, type Subject } from 'rxjs';
+
 import type { RowDetailView } from './interfaces.js';
 
 const ROW_DETAIL_CONTAINER_PREFIX = 'row-detail-';

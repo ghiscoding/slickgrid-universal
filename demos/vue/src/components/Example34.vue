@@ -15,6 +15,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { onBeforeMount, onMounted, onUnmounted, ref, type Ref } from 'vue';
+
 import { companyLogoFormatter } from './utilities.js';
 
 const NB_ITEMS = 200;

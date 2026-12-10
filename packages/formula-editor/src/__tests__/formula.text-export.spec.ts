@@ -1,5 +1,6 @@
 import type { Column, SlickGrid } from '@slickgrid-universal/common';
 import { describe, expect, it } from 'vitest';
+
 import { TextExportService } from '../../../text-export/src/textExport.service.js';
 import { FormulaService } from '../formula.service.js';
 

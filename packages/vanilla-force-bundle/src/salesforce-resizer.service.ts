@@ -1,5 +1,6 @@
 import { ResizerService, type GridSize } from '@slickgrid-universal/common';
 import { getOffset } from '@slickgrid-universal/utils';
+
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
 
 /** auto-fix resize interval runs every 200ms (5x per second), so this is the number of interval executions per minute */

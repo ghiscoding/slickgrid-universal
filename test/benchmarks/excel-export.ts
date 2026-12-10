@@ -1,5 +1,6 @@
 import type { Column, ExcelExportOption, GridOption, SlickGrid } from '@slickgrid-universal/common';
 import { createExcelFileStream, Workbook } from 'excel-builder-vanilla';
+
 import { SlickDataView } from '../../packages/common/src/core/slickDataView.js';
 import { ExcelExportService } from '../../packages/excel-export/src/excelExport.service.js';
 

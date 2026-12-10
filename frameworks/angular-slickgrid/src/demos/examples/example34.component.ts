@@ -2,6 +2,7 @@ import { Component, ViewEncapsulation, type OnDestroy, type OnInit } from '@angu
 import { FormsModule } from '@angular/forms';
 import { faker } from '@faker-js/faker';
 import { sparkline } from '@fnando/sparkline';
+
 import {
   Aggregators,
   AngularSlickgridComponent,

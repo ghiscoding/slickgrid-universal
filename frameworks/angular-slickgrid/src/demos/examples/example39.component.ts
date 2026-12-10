@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 import { GraphqlService, type GraphqlPaginatedResult, type GraphqlServiceApi } from '@slickgrid-universal/graphql';
 import { type Subscription } from 'rxjs';
+
 import {
   AngularSlickgridComponent,
   Filters,

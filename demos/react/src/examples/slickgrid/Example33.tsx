@@ -17,6 +17,7 @@ import {
   type SlickgridReactInstance,
   type VanillaCalendarOption,
 } from 'slickgrid-react';
+
 import './example33.scss';
 
 const FAKE_SERVER_DELAY = 500;

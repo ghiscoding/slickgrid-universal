@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Filters, SlickgridReact, type Column, type GridOption, type SlickgridReactInstance } from 'slickgrid-react';
+
 import CUSTOMERS_URL from './data/customers_100.json?url';
 import './example22.scss';
 

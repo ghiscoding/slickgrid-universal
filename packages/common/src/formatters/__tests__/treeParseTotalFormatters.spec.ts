@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { SlickGrid } from '../../core/index.js';
 import { GroupTotalFormatters } from '../../grouping-formatters/groupingFormatters.index.js';
 import type { Column, Formatter, GridOption } from '../../interfaces/index.js';

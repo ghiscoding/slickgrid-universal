@@ -409,9 +409,7 @@ function vueGridReady(grid: SlickgridVueInstance) {
       <button class="ms-1 btn btn-outline-secondary btn-sm" data-test="add-5k-rows-btn" @click="loadData(5000)">5k rows</button>
       <button class="ms-1 btn btn-outline-secondary btn-sm" data-test="add-50k-rows-btn" @click="loadData(50000)">50k rows</button>
       <button class="mx-1 btn btn-outline-secondary btn-sm" data-test="add-50k-rows-btn" @click="loadData(500000)">500k rows</button>
-      <div class="mx-2">
-        <label>data length: </label><span id="dataLn">{{ dataLn }}</span>
-      </div>
+      <div class="mx-2"><label>data length: </label><span id="dataLn">{{ dataLn }}</span></div>
       <button
         id="toggleSpans"
         class="ms-1 btn btn-outline-secondary btn-sm btn-icon mx-1"

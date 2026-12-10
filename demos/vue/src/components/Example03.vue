@@ -17,6 +17,7 @@ import {
   type VanillaCalendarOption,
 } from 'slickgrid-vue';
 import { onBeforeMount, ref, type Ref } from 'vue';
+
 import { CustomInputEditor } from './custom-inputEditor.js';
 import { CustomInputFilter } from './custom-inputFilter.js';
 import SAMPLE_COLLECTION_DATA from './data/collection_100_numbers.json';

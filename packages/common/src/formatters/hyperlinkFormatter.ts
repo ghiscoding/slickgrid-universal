@@ -1,4 +1,5 @@
 import { createDomElement } from '@slickgrid-universal/utils';
+
 import { runOptionalHtmlSanitizer } from '../core/utils.js';
 import { type Formatter } from './../interfaces/index.js';
 

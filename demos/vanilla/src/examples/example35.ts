@@ -2,6 +2,7 @@ import { Filters, Formatters, type Column, type GridOption } from '@slickgrid-un
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import { showToast } from './utilities.js';
 import './example35.scss';

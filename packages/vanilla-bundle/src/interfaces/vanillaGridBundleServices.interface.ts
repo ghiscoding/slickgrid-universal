@@ -17,6 +17,7 @@ import type {
   TreeDataService,
 } from '@slickgrid-universal/common';
 import type { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
+
 import type { UniversalContainerService } from '../services/universalContainer.service.js';
 
 /** Optional services that can be provided to the Grid Bundle constructor, typically only used for Unit Testing with Mocked/Stub Services */

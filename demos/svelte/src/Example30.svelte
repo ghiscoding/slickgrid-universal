@@ -26,6 +26,7 @@
     type VanillaCalendarOption,
   } from 'slickgrid-svelte';
   import { onDestroy } from 'svelte';
+
   import COUNTRIES_COLLECTION from './data/countries.json';
   import { showToast } from './utilities.js';
 

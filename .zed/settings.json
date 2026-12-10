@@ -1,16 +1,44 @@
 {
   "format_on_save": "on",
   "languages": {
+    "JavaScript": {
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
+      "format_on_save": "on"
+    },
+    "JSX": {
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
+      "format_on_save": "on"
+    },
     "TypeScript": {
-      "formatter": "prettier",
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
       "format_on_save": "on"
     },
     "TSX": {
-      "formatter": "prettier",
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
       "format_on_save": "on"
     },
     "Svelte": {
-      "formatter": "prettier",
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
+      "format_on_save": "on"
+    },
+    "Vue.js": {
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
+      "format_on_save": "on"
+    },
+    "HTML": {
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
+      "format_on_save": "on"
+    },
+    "Angular": {
+      "formatter": [{ "language_server": { "name": "oxfmt" } }],
+      "prettier": { "allowed": false },
       "format_on_save": "on"
     }
   },

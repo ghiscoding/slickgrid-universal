@@ -11,6 +11,7 @@
     type MultipleSelectOption,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import { i18n } from './data/i18n.js';
 
   const DEFAULT_PAGE_SIZE = 25;

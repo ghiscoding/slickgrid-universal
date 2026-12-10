@@ -1,6 +1,7 @@
 import type { AureliaRowDetailView } from '@slickgrid-universal/aurelia-row-detail-plugin';
 import { bindable } from 'aurelia';
 import type { SlickDataView, SlickGrid } from 'aurelia-slickgrid';
+
 import './example19-detail-view.scss';
 
 interface Item {

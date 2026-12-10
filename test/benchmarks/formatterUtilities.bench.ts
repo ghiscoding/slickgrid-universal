@@ -2,7 +2,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterAll, describe, expect, test } from 'vitest';
+
 import type { SlickGrid } from '../../packages/common/src/core/slickGrid.js';
 import { Formatters } from '../../packages/common/src/formatters/formatters.index.js';
 import * as formatterUtilities from '../../packages/common/src/formatters/formatterUtilities.js';

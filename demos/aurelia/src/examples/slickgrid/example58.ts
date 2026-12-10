@@ -1,4 +1,5 @@
 import { type AureliaGridInstance, type Column, type Formatter, type GridOption, type ItemMetadata } from 'aurelia-slickgrid';
+
 import './example58.scss';
 
 const MONTH_FIELDS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const;

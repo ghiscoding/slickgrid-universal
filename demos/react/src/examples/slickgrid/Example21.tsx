@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Formatters, SlickgridReact, type Column, type GridOption, type OperatorType, type SlickgridReactInstance } from 'slickgrid-react';
+
 import './example21.scss';
 
 const Example21: React.FC = () => {

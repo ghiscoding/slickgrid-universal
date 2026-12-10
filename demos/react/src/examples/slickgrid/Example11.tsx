@@ -8,6 +8,7 @@ import {
   type OnEventArgs,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example11.scss';
 
 const Example11: React.FC = () => {

@@ -1,4 +1,5 @@
 import { htmlDecode } from '@slickgrid-universal/utils';
+
 import { createDocumentFragmentOrElement } from '../services/utilities.js';
 import { type Formatter } from './../interfaces/index.js';
 

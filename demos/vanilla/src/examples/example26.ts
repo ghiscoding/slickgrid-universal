@@ -12,6 +12,7 @@ import {
 } from '@slickgrid-universal/common';
 import { GridOdataService, type OdataServiceApi } from '@slickgrid-universal/odata';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import Data from './data/customers_100.json';
 import { ExampleGridOptions } from './example-grid-options.js';
 import './example26.scss';

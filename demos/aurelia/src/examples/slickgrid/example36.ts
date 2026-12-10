@@ -15,6 +15,7 @@ import {
   type SlickGrid,
   type SlickGroupTotals,
 } from 'aurelia-slickgrid';
+
 import './example36.scss';
 
 interface GroceryItem {

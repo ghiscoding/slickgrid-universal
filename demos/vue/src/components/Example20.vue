@@ -12,6 +12,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { onBeforeMount, ref, type Ref } from 'vue';
+
 import { showToast } from './utilities.js';
 import './example20.scss';
 

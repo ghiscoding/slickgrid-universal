@@ -1,5 +1,6 @@
 import { type BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import { SlickEvent, SlickEventData, SlickRange, type SlickDataView, type SlickGrid } from '../../core/index.js';
 import type { InputEditor } from '../../editors/inputEditor.js';
 import type { SelectionModel } from '../../enums/index.js';

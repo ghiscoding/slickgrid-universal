@@ -19,6 +19,7 @@ import {
   type SlickgridReactInstance,
   type SlickGroupTotals,
 } from 'slickgrid-react';
+
 import './Example59.scss';
 
 interface GroceryItem {

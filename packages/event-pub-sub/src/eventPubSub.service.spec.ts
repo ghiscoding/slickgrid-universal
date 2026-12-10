@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+
 import { EventPubSubService } from './eventPubSub.service.js';
 import type { BasePubSubService } from './types/basePubSubService.interface.js';
 

@@ -1,5 +1,6 @@
 import { parseFormulaFunctionArguments } from '@slickgrid-universal/formula-engine';
 import { describe, expect, it } from 'vitest';
+
 import {
   compactFormulaRange,
   expandFormulaRanges,

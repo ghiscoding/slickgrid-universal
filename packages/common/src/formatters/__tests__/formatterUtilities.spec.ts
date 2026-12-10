@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import { type SlickGrid } from '../../core/index.js';
 import { Editors } from '../../editors/index.js';
 import type { Column, Formatter, GridOption } from '../../interfaces/index.js';

@@ -1,5 +1,6 @@
 import { SharedService } from '@slickgrid-universal/common';
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import { UniversalContainerService } from '../universalContainer.service.js';
 
 describe('UniversalContainer Service', () => {

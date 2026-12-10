@@ -12,6 +12,7 @@ import {
   type GridOption,
   type SlickGrid,
 } from 'aurelia-slickgrid';
+
 import './example24.scss'; // provide custom CSS/SASS styling
 
 const actionFormatter: Formatter = (_row, _cell, _value, _columnDef, dataContext) => {

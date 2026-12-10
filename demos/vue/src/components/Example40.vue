@@ -16,6 +16,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { computed, onBeforeMount, ref, type Ref } from 'vue';
+
 import { randomNumber } from './utilities.js';
 
 const FETCH_SIZE = 50;

@@ -18,6 +18,7 @@ import {
   type SlickgridReactInstance,
   type VanillaCalendarOption,
 } from 'slickgrid-react';
+
 import COUNTRIES_COLLECTION_URL from './data/countries.json?url';
 import './example32.scss'; // provide custom CSS/SASS styling
 

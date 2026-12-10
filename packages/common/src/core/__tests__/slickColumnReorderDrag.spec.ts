@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { reconcileColumnOrder, setupColumnReorderDrag, setupDropzonePillDrag } from '../slickColumnReorderDrag.js';
 
 describe('slickColumnReorderDrag', () => {

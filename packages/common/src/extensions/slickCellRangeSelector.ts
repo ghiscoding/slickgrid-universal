@@ -1,4 +1,5 @@
 import { deepMerge, emptyElement, getOffset } from '@slickgrid-universal/utils';
+
 import {
   SlickEvent,
   SlickEventHandler,

@@ -1,4 +1,5 @@
 import { addWhiteSpaces, stripTags } from '@slickgrid-universal/utils';
+
 import { getCellValueFromQueryFieldGetter, getTreeDataPropNames } from '../services/utilities.js';
 import { type Formatter } from './../interfaces/index.js';
 import { parseFormatterWhenExist } from './formatterUtilities.js';

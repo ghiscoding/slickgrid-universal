@@ -55,6 +55,7 @@ import { SlickPaginationComponent } from '@slickgrid-universal/pagination-compon
 import { extend } from '@slickgrid-universal/utils';
 import { bindable, BindingMode, customElement, IContainer, IEventAggregator, IObserverLocator, resolve, type IDisposable } from 'aurelia';
 import { dequal } from 'dequal/lite';
+
 import { GlobalGridOptions } from '../global-grid-options.js';
 import type { AureliaGridInstance, GridOption } from '../models/index.js';
 import { AureliaUtilService, ContainerService, disposeAllSubscriptions, TranslaterService } from '../services/index.js';
@@ -1457,7 +1458,8 @@ export class AureliaSlickgridCustomElement {
 
     if (this.options.enableRowDetailView) {
       const RowDetailClass = this._registeredResources.find((res: any) => res.pluginName === 'AureliaRowDetailView') as
-        ExternalResourceConstructor | undefined;
+        | ExternalResourceConstructor
+        | undefined;
       if (!RowDetailClass) {
         throw new Error(
           '[Aurelia-Slickgrid] You enabled the Row Detail View feature but you did not provide the "AureliaRowDetailView" class as an external resource.'
