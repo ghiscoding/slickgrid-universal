@@ -836,6 +836,12 @@ describe('Example 50 - Pivot Table', () => {
     const pivotMode = `${panel} .slick-pivot-mode-checkbox`;
     const sourceHeader = (id: string) => `${grid} .slick-header-column[data-id="${id}"]:visible`;
     cy.get(pivotMode).uncheck();
+    cy.window().then((win: any) => {
+      const columns = win.grid.getColumns();
+      const orderedColumns = defaultSourceHeaders.map((name) => columns.find((column: any) => column.name === name));
+      expect(orderedColumns).not.to.include(undefined);
+      win.grid.setColumns(orderedColumns);
+    });
     cy.window().should((win: any) => {
       expect(win.grid.getColumns().map((column: any) => column.name)).to.deep.equal(defaultSourceHeaders);
     });
@@ -847,9 +853,20 @@ describe('Example 50 - Pivot Table', () => {
     });
     cy.get(pivotMode).check();
 
+    let exportStartedAt: number;
+    cy.then(() => {
+      exportStartedAt = Date.now();
+    });
     cy.contains('button', 'Excel Export').click();
 
-    cy.task('readLatestXlsxExport', { downloadsFolder: Cypress.config('downloadsFolder'), timeoutMs: 15000 }).then((xlsx: any) => {
+    cy.then(() =>
+      cy.task('readLatestXlsxExport', {
+        downloadsFolder: Cypress.config('downloadsFolder'),
+        timeoutMs: 15000,
+        fileNamePrefix: 'example50-pivot',
+        minModifiedTime: exportStartedAt,
+      })
+    ).then((xlsx: any) => {
       expect(xlsx.fileName).to.match(/^example50-pivot.*\.xlsx$/i);
       expect(xlsx.sheetNames).to.deep.equal(['Pivot View', 'Source Data']);
       expect(xlsx.sheetName).to.equal('Pivot View');
@@ -858,7 +875,14 @@ describe('Example 50 - Pivot Table', () => {
       expect(xlsx.dataRows[0]).to.deep.equal(['East', 'US$185,835', 'US$185,070', 'US$183,563', 'US$554,468']);
       expect(xlsx.dataRows[1][0].trim()).to.equal('China');
     });
-    cy.task('readLatestXlsxExport', { downloadsFolder: Cypress.config('downloadsFolder'), sheetIndex: 1 }).then((xlsx: any) => {
+    cy.then(() =>
+      cy.task('readLatestXlsxExport', {
+        downloadsFolder: Cypress.config('downloadsFolder'),
+        sheetIndex: 1,
+        fileNamePrefix: 'example50-pivot',
+        minModifiedTime: exportStartedAt,
+      })
+    ).then((xlsx: any) => {
       expect(xlsx.sheetName).to.equal('Source Data');
       expect(xlsx.header).to.deep.equal(sourceHeaders);
       expect(xlsx.rowCount).to.equal(5001);

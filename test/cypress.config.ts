@@ -9,6 +9,7 @@ interface ReadLatestXlsxTaskOptions {
   timeoutMs?: number;
   maxDataRows?: number;
   sheetIndex?: number;
+  fileNamePrefix?: string;
 }
 
 interface ParsedXlsxExport {
@@ -236,14 +237,14 @@ function parseXlsxExport(filePath: string, maxDataRows = 10, sheetIndex = 0): Pa
   };
 }
 
-function getLatestXlsxFile(downloadsFolder: string, minModifiedTime = 0): string | undefined {
+function getLatestXlsxFile(downloadsFolder: string, minModifiedTime = 0, fileNamePrefix = ''): string | undefined {
   if (!fs.existsSync(downloadsFolder)) {
     return undefined;
   }
 
   const xlsxEntries = fs
     .readdirSync(downloadsFolder, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && isExcelExportFile(entry.name))
+    .filter((entry) => entry.isFile() && isExcelExportFile(entry.name) && entry.name.startsWith(fileNamePrefix))
     .map((entry) => {
       const filePath = path.join(downloadsFolder, entry.name);
       return {
@@ -330,14 +331,15 @@ export default defineConfig({
           timeoutMs = 10000,
           maxDataRows = 10,
           sheetIndex = 0,
+          fileNamePrefix = '',
         }: ReadLatestXlsxTaskOptions): Promise<ParsedXlsxExport> {
           const startTime = Date.now();
 
           while (Date.now() - startTime <= timeoutMs) {
             const latestFilePath =
-              getLatestXlsxFile(downloadsFolder, minModifiedTime) ||
+              getLatestXlsxFile(downloadsFolder, minModifiedTime, fileNamePrefix) ||
               // Fallback for Windows/CI timestamp precision or delayed metadata updates.
-              getLatestXlsxFile(downloadsFolder, 0);
+              (!fileNamePrefix ? getLatestXlsxFile(downloadsFolder, 0) : undefined);
             if (latestFilePath) {
               return parseXlsxExport(latestFilePath, maxDataRows, sheetIndex);
             }
