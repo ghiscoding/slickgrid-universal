@@ -13,7 +13,7 @@
       "specifier": "@angular-eslint/eslint-plugin"
     }
   ],
-  "ignorePatterns": ["**/*.spec.ts", "**/*.cy.ts", ".angular/*", "dist/", "coverage/", "test/", "**/environment.*.ts", "**/public_api.ts"],
+  "ignorePatterns": ["**/*.spec.ts", ".angular/*", "dist/", "coverage/", "test/", "**/public_api.ts"],
   "rules": {
     "angular-eslint/no-forward-ref": "error",
     "angular-eslint/directive-selector": [

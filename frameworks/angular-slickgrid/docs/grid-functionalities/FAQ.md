@@ -8,11 +8,11 @@ When working with the grid, you might want to Add / Update or Hightlight an item
 **Note:** This is strictly a client side event, you still have to implement any backend change yourself.
 
 ### Demo
-[Demo Page](https://ghiscoding.github.io/angular-slickgrid-demos/#/example11) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example11.component.ts)
+[Demo Page](https://ghiscoding.github.io/angular-slickgrid-demos/#/example11) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example11.component.ts)
 
 ## Frequently asked questions
 ### Merging grid options with applied defaults
-When you pass gridOptions to the `angular-slickgrid` component, keep in mind that they get overloaded with the [Default Grid Options](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/app/angular-slickgrid/global-grid-options.ts). In contrast to what might be expected, this change won't overwrite your provided object.
+When you pass gridOptions to the `angular-slickgrid` component, keep in mind that they get overloaded with the [Default Grid Options](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/library/global-grid-options.ts). In contrast to what might be expected, this change won't overwrite your provided object.
 
 In cases, where depending on your data you might want to update the options (e.g. make columns readonly based on permissions) make sure to update your reference in the onAngularGridCreated event handler as shown below:
 

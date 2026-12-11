@@ -64,6 +64,7 @@
         "ts": "never",
         "excludedFolders": [
           "demos/aurelia/test",
+          "demos/angular",
           "demos/react/test",
           "demos/svelte/test",
           "demos/vue/test",

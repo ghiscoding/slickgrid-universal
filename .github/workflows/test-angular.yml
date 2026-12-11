@@ -87,7 +87,7 @@ jobs:
         with:
           install: false
           package-manager-cache: false
-          working-directory: frameworks/angular-slickgrid
+          working-directory: demos/angular
           # start: pnpm angular:serve
           wait-on: 'http://localhost:4300'
           config-file: test/cypress.config.ts
@@ -104,4 +104,4 @@ jobs:
         if: always()
         with:
           name: cypress-screenshots
-          path: frameworks/angular-slickgrid/test/cypress/screenshots
+          path: demos/angular/test/cypress/screenshots

@@ -7,7 +7,7 @@ Paths for a Vanilla example `NN` and its framework equivalent `MM`:
 | Framework | Demo source | Cypress spec |
 | --- | --- | --- |
 | Vanilla | `demos/vanilla/src/examples/exampleNN.ts` (+ `.html`) | `test/cypress/e2e/exampleNN.cy.ts` |
-| Angular | `frameworks/angular-slickgrid/src/demos/examples/exampleMM.component.ts` | `frameworks/angular-slickgrid/test/cypress/e2e/exampleMM.cy.ts` |
+| Angular | `demos/angular/src/examples/exampleMM.component.ts` | `demos/angular/test/cypress/e2e/exampleMM.cy.ts` |
 | React | `demos/react/src/examples/slickgrid/ExampleMM.tsx` | `demos/react/test/cypress/e2e/exampleMM.cy.ts` |
 | Vue | `demos/vue/src/components/ExampleMM.vue` | `demos/vue/test/cypress/e2e/exampleMM.cy.ts` |
 | Aurelia | `demos/aurelia/src/examples/slickgrid/exampleMM.ts` | `demos/aurelia/test/cypress/e2e/exampleMM.cy.ts` |
