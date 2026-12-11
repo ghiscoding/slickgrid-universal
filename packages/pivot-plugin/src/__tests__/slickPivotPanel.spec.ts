@@ -667,6 +667,31 @@ describe('SlickPivotPanel', () => {
       expect(menu()).toBeNull();
     });
 
+    it('stops listening for outside clicks once a menu is closed or the panel destroyed', () => {
+      const panel = createPanel();
+      const addSpy = vi.spyOn(document, 'addEventListener');
+      const removeSpy = vi.spyOn(document, 'removeEventListener');
+      vi.useFakeTimers();
+      try {
+        // closing a menu (here by choosing an item) removes the listener it added
+        openPillMenu('rows', 'region');
+        vi.runAllTimers();
+        expect(addSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+        menu()!.querySelector<HTMLElement>('.slick-pivot-menu-item:not(:disabled)')!.click();
+        expect(removeSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+
+        // destroying the panel before the delayed listener is added cancels it
+        addSpy.mockClear();
+        openPillMenu('rows', 'country');
+        panel.destroy();
+        vi.runAllTimers();
+        expect(addSpy).not.toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+      } finally {
+        addSpy.mockRestore();
+        removeSpy.mockRestore();
+      }
+    });
+
     it('reorders, moves and removes the focused pill with the keyboard', () => {
       createPanel();
       const focused = () => (document.activeElement as HTMLElement).dataset;
@@ -1273,6 +1298,17 @@ describe('SlickPivotPanel', () => {
       await vi.waitFor(() => expect(filterItems()).toHaveLength(2));
       expect(element.querySelectorAll('.slick-pivot-filter-popup')).toHaveLength(1);
       expect(popup()?.querySelector('.slick-pivot-filter-note')?.textContent).toBe('');
+    });
+
+    it('closes when clicking outside of it', async () => {
+      createPanel();
+      await openFilter('rows', 'region', 2);
+      // the listener is added after the click that opened the popup
+      await new Promise((resolve) => setTimeout(resolve));
+      popup()!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      expect(popup()).toBeTruthy();
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      expect(popup()).toBeNull();
     });
   });
 

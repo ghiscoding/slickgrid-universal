@@ -4,7 +4,7 @@
 >
 > **Upstream:** [SlickGrid PR #1334](https://github.com/6pac/SlickGrid/pull/1334). Recheck upstream before porting further changes.
 >
-> **Primary example:** `demos/vanilla/src/examples/example48.ts` and `example48.html`. The intended interactive model follows upstream `examples/example-pivot-panel.html`; the Access/crosstab and inline examples are references, not additional integration requirements.
+> **Primary example:** `demos/vanilla/src/examples/example50.ts` and `example50.html`. The intended interactive model follows upstream `examples/example-pivot-panel.html`; the Access/crosstab and inline examples are references, not additional integration requirements.
 
 ## Goals and constraints
 
@@ -16,10 +16,10 @@
 ## Current implementation snapshot
 
 - `SlickPivot` and `SlickPivotFieldList` are separate resources. The latter mounts the sidebar and optional toolbar, status bar, and details dialog around the host grid.
-- The generic `ExternalResource.prepareGridOptions` hook prepares pre-header infrastructure before grid creation. Example 48 configures `pivotMode: true` and derives fields from ordinary columns with Pivot-specific overrides. Initial activation is deferred by a microtask so synchronous Vanilla resource initialization can finish. Verify lifecycle and cleanup, including resources registered after grid creation.
+- The generic `ExternalResource.prepareGridOptions` hook prepares pre-header infrastructure before grid creation. Example 50 configures `pivotMode: true` and derives fields from ordinary columns with Pivot-specific overrides. Initial activation is deferred by a microtask so synchronous Vanilla resource initialization can finish. Verify lifecycle and cleanup, including resources registered after grid creation.
 - Local DataView sources currently use `getItems()`, so ordinary DataView filtering does not automatically limit pivot inputs. Pivot hides the source filter row while active and restores its prior visibility on exit or disposal.
 - Keep the built-in drill-down dialog for now. It creates a separate basic SlickGrid, not a Vanilla bundle or framework wrapper. `details: false` leaves the drill-down event available for application-owned UI.
-- GridMenu and ColumnPicker synchronize with generated columns. Example 48 Cypress passed 37 tests, including picker visibility, Clear all Pinning, source pinning restoration, source filters, and RTL.
+- GridMenu and ColumnPicker synchronize with generated columns. Example 50 Cypress passed 37 tests, including picker visibility, Clear all Pinning, source pinning restoration, source filters, and RTL.
 - The default footer now omits computation time. `PivotResult.duration` remains available to a custom status formatter. Toolbar labels and status text are configurable, while automatic integration with Universal's translation service remains to be investigated.
 - Vanilla integration tests verify that deferred activation is cancelled when the bundle is disposed, that disposing Pivot restores the source DataView and columns while leaving GridMenu registered, and that DataView additions recompute the pivot and remain available after switching back. Further lifecycle and source-state scenarios remain open.
 - Vanilla integration tests also cover adding, updating, deleting, and replacing DataView items while pivoting, deriving a changed source-column caption on the next mode switch, and aborting an in-flight provider request when Pivot is disposed.
@@ -28,10 +28,10 @@
 - A Vanilla bundle integration test verifies that a successful editor-lock commit updates the source before Pivot calculates its result. The test simulates the editor lock, so actual editor interaction still needs browser verification.
 - The Pivot row model exposes selected Pivot row IDs for Grid State. A Vanilla integration test verifies Pivot selection, source selection restoration, and hidden source-column state through a mode round trip. Pivot and source IDs remain separate.
 - Vanilla selection coverage includes source rows being reordered or a selected source record being deleted while Pivot Mode is active.
-- Vanilla integration coverage also verifies source column order, width and sort indicators after a mode round trip. ContextMenu usability callbacks receive the displayed Pivot row in Pivot Mode and the source record after returning to ordinary mode. Example 48 Cypress verifies source column pinning restoration and hiding or restoring a Pivot column through GridMenu and ColumnPicker.
+- Vanilla integration coverage also verifies source column order, width and sort indicators after a mode round trip. ContextMenu usability callbacks receive the displayed Pivot row in Pivot Mode and the source record after returning to ordinary mode. Example 50 Cypress verifies source column pinning restoration and hiding or restoring a Pivot column through GridMenu and ColumnPicker.
 - The focused Pivot unit suite now reports 100% line and statement coverage across the package. Branch coverage remains informational.
 - An isolated esbuild browser bundle of `SlickGrid` using the built common package contained no Pivot inputs. Adding `SlickPivot` and `SlickPivotFieldList` from Pivot source increased minified JavaScript by 189,701 bytes and gzip by 48,535 bytes. This measurement excludes CSS and represents the tested build, not every application's final bundle.
-- Excel and text export work is deferred. Existing export services retain the source DataView while the grid displays generated Pivot columns. Future source-data export must use matching source columns. Native Excel PivotTable export depends on future support in `excel-builder-vanilla`.
+- Excel export is available through `@slickgrid-universal/pivot-plugin/excel` (optional peer dependencies `@slickgrid-universal/excel-export` and `excel-builder-vanilla`): Pivot View and Source Data sheets, honoring `sheetName` and `customExcelHeader`. Text export is still deferred, and the existing text export retains the source DataView while the grid displays generated Pivot columns. A native Excel PivotTable beyond one text row field and one Sum depends on `excel-builder-vanilla` support.
 - Master was merged in `b252f17f4`. The subsequent Pivot initialization and footer changes should be checked with `git status` before resuming or committing.
 
 ## Upstream feedback and Universal follow-up
@@ -82,7 +82,7 @@
 
 ### 7. Grid State and Presets
 
-- [ ] Integrate pivot state with host Grid State capture, change events, and initial Presets. Example 48's in-memory `savedSpec` is not Grid State integration.
+- [ ] Integrate pivot state with host Grid State capture, change events, and initial Presets. Example 50's in-memory `savedSpec` is not Grid State integration.
 - [ ] Decide what to persist: mode, field assignments, aggregators, filters, subtotals/grand totals, group expansion, and generated column widths/visibility.
 - [ ] Separate source and generated column state and define restoration order relative to datasets, filters, resource registration, and mode activation.
 - [ ] Specify how applications reattach non-serializable getters, setters, predicates, and custom aggregators.
@@ -98,7 +98,7 @@
 - [x] Start with ordinary grid data, columns and options; explicitly register resources and mount the separate sidebar. Switch modes without replacing the host grid.
 - [ ] Exercise source updates, field changes, existing menus and filters, selection, state restoration, and cleanup without destroying host-owned extensions.
 - [ ] Once Vanilla is complete, add representative framework integration examples and end-to-end coverage.
-- [ ] Rerun Example 48 Cypress after the latest assertion change and complete focused unit, coverage, lint, formatting, and build checks. Meet the repository's changed-file statement/line coverage requirement.
+- [x] Example 50 Cypress and the focused unit, coverage, lint, formatting and typecheck checks pass on CI. A full build and the framework wrapper checks remain open. Meet the repository's changed-file statement/line coverage requirement.
 
 ### 10. Drill-down details dialog
 

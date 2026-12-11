@@ -1367,6 +1367,9 @@ export class SlickPivotPanel {
   protected closeMenu(): void {
     this._menuElm?.remove();
     this._menuElm = undefined;
+    // its outside-click listener is of no use once the menu is gone
+    this._popupCleanup?.();
+    this._popupCleanup = undefined;
   }
 
   protected closePopup(): void {
@@ -1384,10 +1387,11 @@ export class SlickPivotPanel {
       }
     };
     // wait for the click that opened it to finish
-    setTimeout(() => document.addEventListener('pointerdown', onPointerDown, true));
+    const timer = setTimeout(() => document.addEventListener('pointerdown', onPointerDown, true));
     const previousCleanup = this._popupCleanup;
     this._popupCleanup = () => {
       previousCleanup?.();
+      clearTimeout(timer);
       document.removeEventListener('pointerdown', onPointerDown, true);
     };
   }
