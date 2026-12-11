@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "files": ["src/public_api.ts"],
+  "include": ["src/**/*.d.ts"]
+}
