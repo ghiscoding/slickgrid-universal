@@ -232,4 +232,4 @@ The final step is that you need the actual translations. Note that `ngx-translat
 "copy:i18n": "copyfiles -f node_modules/angular-slickgrid/i18n/*.json src/assets/i18n"
 ```
 
-If you want to manually re-create the translation in your own files, the list of translations that you will need are displayed in the [asset i18n](https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/angular-slickgrid/src/assets/i18n) translation folder (the demo page uses its own [translation files](https://github.com/ghiscoding/slickgrid-universal/tree/master/demos/angular/src/assets/i18n), which include these same translations plus a few more used only by the demo)
+If you maintain your own dictionaries, use the [published translations](https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/angular-slickgrid/src/assets/i18n) as a reference. Entries from `BILLING` onward are historical demo keys retained for compatibility; the grid does not require them. The demo loads its own [translation files](https://github.com/ghiscoding/slickgrid-universal/tree/master/demos/angular/src/assets/i18n).

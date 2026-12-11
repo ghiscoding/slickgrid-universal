@@ -123,6 +123,7 @@
   "START": "Start",
   "TASK_X": "Task {{x}}",
   "TITLE": "Title",
+  "TITLE.NAME": "Title Name",
   "TODAY": "Today",
   "TRUE": "True",
   "X_DAY_PLURAL": "{{x}} day{{plural}}",

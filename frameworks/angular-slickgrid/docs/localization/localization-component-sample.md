@@ -2,7 +2,7 @@
 You need to add a translation key via the property `nameKey` to each column definition, for example: `nameKey: 'TITLE'`
 
 ##### Translation Files
-If you want to manually re-create the translation in your own files, the list of translations that you will need are displayed in the [asset i18n](https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/angular-slickgrid/src/assets/i18n) translation folder (the demo page uses its own [translation files](https://github.com/ghiscoding/slickgrid-universal/tree/master/demos/angular/src/assets/i18n), which include these same translations plus a few more used only by the demo). If you need more information on how to import translations, please review the other [docs](../localization/localization-with-ngx-translate.md#locales) page.
+The [published translations](https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/angular-slickgrid/src/assets/i18n) retain the historical demo keys for compatibility. The demo loads its own [translation files](https://github.com/ghiscoding/slickgrid-universal/tree/master/demos/angular/src/assets/i18n). See [Locales](../localization/localization-with-ngx-translate.md#locales) for import instructions.
 
 ##### Note
 For the `Select` Filter, you will use `labelKey` instead of `label`. Anytime a translation key will come in play, we will add the word `key` to the end (hence `nameKey`, `labelKey`, more to come...)
