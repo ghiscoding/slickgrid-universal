@@ -116,6 +116,8 @@ Slickgrid-Universal has **100%** Unit Test Coverage, 6000+ Vitest unit tests and
 
 If you want to make any new contribution, then get started with development by cloning the repo and then follow the steps shown below. Note that you must be at the root of the project in order to run the following commands, this project also requires [`pnpm`](https://pnpm.io/).
 
+See [CONTRIBUTING.md](CONTRIBUTING.md#linting-and-formatting) for the Oxlint and Oxfmt commands and editor setup.
+
 1. pnpm installation
 
 This project uses [pnpm workspaces](https://pnpm.io/workspaces), you can install pnpm by choosing 1 of these 2 choices:
