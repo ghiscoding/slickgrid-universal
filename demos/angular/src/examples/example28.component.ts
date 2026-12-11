@@ -1,7 +1,6 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   addWhiteSpaces,
   Aggregators,
@@ -16,7 +15,7 @@ import {
   type Formatter,
   type GridOption,
   type SlickDataView,
-} from '../../library';
+} from 'angular-slickgrid';
 
 @Component({
   templateUrl: './example28.component.html',

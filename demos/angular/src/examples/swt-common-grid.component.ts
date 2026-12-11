@@ -14,7 +14,6 @@ import {
   type OnInit,
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-
 import {
   AngularSlickgridComponent,
   type AngularGridInstance,
@@ -26,7 +25,8 @@ import {
   type Pagination,
   type PaginationChangedArgs,
   type SlickDataView,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { type SwtCommonGridPaginationComponent } from './swt-common-grid-pagination.component';
 import { Logger } from './swt-logger.service';
 

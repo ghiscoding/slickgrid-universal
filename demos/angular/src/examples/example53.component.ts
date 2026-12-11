@@ -1,6 +1,5 @@
 import { Component, inject, ViewEncapsulation, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
 import {
   AngularSlickgridComponent,
   AngularUtilService,
@@ -13,7 +12,7 @@ import {
   type AngularGridInstance,
   type Column,
   type GridOption,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const NB_ITEMS = 2000;
 

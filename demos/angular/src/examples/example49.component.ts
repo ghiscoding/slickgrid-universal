@@ -1,5 +1,4 @@
 import { Component, type OnDestroy, type OnInit } from '@angular/core';
-
 import {
   AngularSlickgridComponent,
   Editors,
@@ -8,7 +7,7 @@ import {
   type Column,
   type GridOption,
   type OnDragReplaceCellsEventArgs,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const NB_ITEMS = 100;
 

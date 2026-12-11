@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, type OnInit } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -15,7 +14,8 @@ import {
   type Grouping,
   type Metrics,
   type OnRowCountChangedEventArgs,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { randomNumber } from './utilities';
 
 const FETCH_SIZE = 50;

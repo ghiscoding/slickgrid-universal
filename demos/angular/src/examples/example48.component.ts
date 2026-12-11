@@ -1,6 +1,5 @@
 import { Component, type OnInit } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   AngularSlickgridComponent,
   Formatters,
@@ -8,7 +7,7 @@ import {
   type AngularGridInstance,
   type Column,
   type GridOption,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const NB_ITEMS = 995;
 

@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal, ViewEncapsulation, type OnInit } from '@angular/core';
 import { GridOdataService, type OdataServiceApi } from '@slickgrid-universal/odata';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -14,7 +13,7 @@ import {
   type Grouping,
   type Metrics,
   type OnRowCountChangedEventArgs,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const sampleDataRoot = 'assets/data';
 const CARET_HTML_ESCAPED = '%5E';

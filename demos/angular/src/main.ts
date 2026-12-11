@@ -6,14 +6,14 @@ import { RouterModule } from '@angular/router';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
+import { AngularSlickgridComponent, GridOption } from 'angular-slickgrid';
 import DOMPurify from 'dompurify';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 
-import { routes } from './demos/app-routing.module';
-import { AppComponent } from './demos/app.component';
-import { appInitializerFactory } from './demos/app.initializer';
-import { environment } from './demos/environments/environment';
-import { AngularSlickgridComponent, GridOption } from './library';
+import { routes } from './app-routing.module';
+import { AppComponent } from './app.component';
+import { appInitializerFactory } from './app.initializer';
+import { environment } from './environments/environment';
 
 if (environment.production) {
   enableProdMode();

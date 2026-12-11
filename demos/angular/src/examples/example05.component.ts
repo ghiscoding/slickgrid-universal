@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal, type OnInit } from '@angular/core';
 import { GridOdataService, type OdataOption, type OdataServiceApi } from '@slickgrid-universal/odata';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -13,7 +12,7 @@ import {
   type GridStateChange,
   type Metrics,
   type Pagination,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const defaultPageSize = 20;
 const sampleDataRoot = 'assets/data';

@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, Input, signal, type OnInit } from '@angular/core';
 import { TranslateDirective } from '@ngx-translate/core';
+import { type GridOption } from 'angular-slickgrid';
 
-import { type GridOption } from '../../library';
 import { type SwtCommonGridComponent } from './swt-common-grid.component';
 import { Logger } from './swt-logger.service';
 

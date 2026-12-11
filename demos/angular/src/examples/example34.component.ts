@@ -2,7 +2,6 @@ import { Component, ViewEncapsulation, type OnDestroy, type OnInit } from '@angu
 import { FormsModule } from '@angular/forms';
 import { faker } from '@faker-js/faker';
 import { sparkline } from '@fnando/sparkline';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -15,7 +14,8 @@ import {
   type Column,
   type Formatter,
   type GridOption,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { companyLogoFormatter } from './utilities.js';
 
 const NB_ROWS = 200;

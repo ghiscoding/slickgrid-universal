@@ -1,6 +1,5 @@
 import { Component, type OnInit } from '@angular/core';
-
-import { AngularSlickgridComponent, Formatters, type AngularGridInstance, type Column, type GridOption } from '../../library';
+import { AngularSlickgridComponent, Formatters, type AngularGridInstance, type Column, type GridOption } from 'angular-slickgrid';
 
 const NB_ITEMS = 995;
 

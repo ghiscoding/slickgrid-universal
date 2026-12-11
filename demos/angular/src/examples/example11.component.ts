@@ -1,5 +1,4 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
-
 import {
   AngularSlickgridComponent,
   Editors,
@@ -11,7 +10,7 @@ import {
   type OnEventArgs,
   type SlickDataView,
   type SlickGrid,
-} from '../../library';
+} from 'angular-slickgrid';
 
 @Component({
   styles: ['.duration-bg { background-color: #e9d4f1 !important }'],

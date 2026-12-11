@@ -1,6 +1,5 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -11,7 +10,7 @@ import {
   type GridStateChange,
   type TreeToggledItem,
   type TreeToggleStateChange,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const NB_ITEMS = 500;
 

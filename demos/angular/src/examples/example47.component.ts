@@ -1,7 +1,6 @@
 import { Component, type OnDestroy, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AngularRowDetailView } from '@slickgrid-universal/angular-row-detail-plugin';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -15,7 +14,8 @@ import {
   type Column,
   type GridOption,
   type Grouping,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { Example47RowDetailComponent } from './example47-rowdetail.component';
 import { RowDetailPreloadComponent } from './rowdetail-preload.component';
 

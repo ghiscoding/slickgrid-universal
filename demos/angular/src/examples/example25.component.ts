@@ -1,8 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal, ViewEncapsulation, type OnInit } from '@angular/core';
 import { GraphqlService, type GraphqlResult, type GraphqlServiceApi } from '@slickgrid-universal/graphql';
-import type { Observable } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -12,7 +10,8 @@ import {
   type GridOption,
   type Metrics,
   type MultipleSelectOption,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Observable } from 'rxjs';
 
 const COUNTRIES_API = 'https://countries.trevorblades.com/';
 

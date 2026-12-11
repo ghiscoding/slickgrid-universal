@@ -1,5 +1,4 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
-
 import {
   AngularSlickgridComponent,
   Editors,
@@ -9,7 +8,7 @@ import {
   type AngularGridInstance,
   type Column,
   type GridOption,
-} from '../../library';
+} from 'angular-slickgrid';
 
 @Component({
   templateUrl: './example41.component.html',

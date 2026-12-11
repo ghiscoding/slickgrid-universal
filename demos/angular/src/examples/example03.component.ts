@@ -2,8 +2,6 @@ import { JsonPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, type OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { Subject } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Editors,
@@ -24,7 +22,9 @@ import {
   type SlickGrid,
   type SliderOption,
   type VanillaCalendarOption,
-} from '../../library';
+} from 'angular-slickgrid';
+import { Subject } from 'rxjs';
+
 import { CustomInputEditor } from './custom-inputEditor';
 import { CustomInputFilter } from './custom-inputFilter';
 import fetchJsonp from './jsonp';

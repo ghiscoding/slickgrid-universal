@@ -1,8 +1,6 @@
 import { Component, inject, signal, type OnDestroy, type OnInit } from '@angular/core';
 import { format as tempoFormat } from '@formkit/tempo';
 import { TranslateService } from '@ngx-translate/core';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -14,7 +12,8 @@ import {
   type GridState,
   type GridStateChange,
   type MultipleSelectOption,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
 
 function randomBetween(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1) + min);

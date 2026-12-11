@@ -2,7 +2,6 @@ import { Component, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '@slickgrid-universal/calculated-columns';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService } from '@slickgrid-universal/formula-editor';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -14,7 +13,7 @@ import {
   type Formatter,
   type GridOption,
   type Grouping,
-} from '../../library';
+} from 'angular-slickgrid';
 
 interface OrderRow {
   id: number;

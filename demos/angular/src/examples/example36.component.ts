@@ -1,7 +1,6 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -18,7 +17,7 @@ import {
   type Grouping,
   type SlickGrid,
   type SlickGroupTotals,
-} from '../../library';
+} from 'angular-slickgrid';
 
 interface GroceryItem {
   id: number;

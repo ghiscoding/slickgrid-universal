@@ -2,7 +2,6 @@ import { JsonPipe } from '@angular/common';
 import { Component, inject, ViewEncapsulation, type OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
-
 import {
   AngularSlickgridComponent,
   AngularUtilService,
@@ -16,7 +15,8 @@ import {
   type MultipleSelectOption,
   type OnEventArgs,
   type SliderOption,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { CustomAngularComponentEditor } from './custom-angularComponentEditor';
 import { CustomAngularComponentFilter } from './custom-angularComponentFilter';
 import { CustomButtonFormatterComponent } from './custom-buttonFormatter.component';

@@ -1,6 +1,4 @@
 import type { ComponentRef } from '@angular/core';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularUtilService,
   unsubscribeAllObservables,
@@ -11,7 +9,8 @@ import {
   type EditorValidator,
   type GridOption,
   type SlickGrid,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
 
 /*
  * An example of a 'detached' editor.

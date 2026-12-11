@@ -1,7 +1,6 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   AngularSlickgridComponent,
   Editors,
@@ -12,7 +11,8 @@ import {
   type Column,
   type ColumnEditorDualInput,
   type GridOption,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { showToast } from './utilities';
 
 @Component({

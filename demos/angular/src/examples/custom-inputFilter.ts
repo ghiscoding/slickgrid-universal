@@ -8,7 +8,7 @@ import type {
   OperatorType,
   SearchTerm,
   SlickGrid,
-} from '../../library';
+} from 'angular-slickgrid';
 
 export class CustomInputFilter implements Filter {
   private _clearFilterTriggered = false;

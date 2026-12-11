@@ -1,4 +1,4 @@
-import type { Column, ColumnEditor, Editor, EditorValidationResult, EditorValidator } from '../../library';
+import type { Column, ColumnEditor, Editor, EditorValidationResult, EditorValidator } from 'angular-slickgrid';
 
 /*
  * An example of a 'detached' editor.

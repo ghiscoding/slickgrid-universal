@@ -1,7 +1,5 @@
 import { Component, inject, signal, ViewEncapsulation, type OnDestroy, type OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -11,7 +9,8 @@ import {
   type Column,
   type GridOption,
   type SliderOption,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
 
 @Component({
   templateUrl: './example09.component.html',

@@ -1,6 +1,4 @@
 import type { ComponentRef } from '@angular/core';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularUtilService,
   unsubscribeAllObservables,
@@ -13,7 +11,9 @@ import {
   type OperatorType,
   type SearchTerm,
   type SlickGrid,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
+
 import { type FilterNgSelectComponent } from './filter-ng-select.component';
 
 export class CustomAngularComponentFilter implements Filter {

@@ -1,8 +1,7 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
-import { AngularSlickgridComponent, toCamelCase, type AngularGridInstance, type Column, type GridOption } from '../../library';
+import { AngularSlickgridComponent, toCamelCase, type AngularGridInstance, type Column, type GridOption } from 'angular-slickgrid';
 
 const sampleDataRoot = 'assets/data';
 

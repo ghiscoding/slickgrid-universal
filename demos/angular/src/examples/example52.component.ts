@@ -2,8 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, signal, type OnDestroy, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SqlResult, SqlService, type SqlServiceApi } from '@slickgrid-universal/sql';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -13,7 +11,8 @@ import {
   type Column,
   type GridOption,
   type Metrics,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
 
 const defaultPageSize = 20;
 const SQL_TABLE_NAME = 'users';

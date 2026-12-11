@@ -2,7 +2,6 @@ import { Component, type OnInit } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { PdfExportService } from '@slickgrid-universal/pdf-export';
 import { TextExportService } from '@slickgrid-universal/text-export';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -15,7 +14,7 @@ import {
   type Column,
   type GridOption,
   type Grouping,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const NB_ITEMS = 5000;
 

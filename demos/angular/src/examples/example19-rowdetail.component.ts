@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import type { SlickDataView, SlickGrid } from 'angular-slickgrid';
 
-import type { SlickDataView, SlickGrid } from '../../library';
 import type { Example19Component } from './example19.component';
 
 interface ItemDetail {

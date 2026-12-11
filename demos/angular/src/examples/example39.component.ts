@@ -4,8 +4,6 @@ import { Component, inject, signal, ViewEncapsulation, type OnDestroy, type OnIn
 import { FormsModule } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 import { GraphqlService, type GraphqlPaginatedResult, type GraphqlServiceApi } from '@slickgrid-universal/graphql';
-import { type Subscription } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -16,7 +14,8 @@ import {
   type Metrics,
   type MultipleSelectOption,
   type OnRowCountChangedEventArgs,
-} from '../../library';
+} from 'angular-slickgrid';
+import { type Subscription } from 'rxjs';
 
 const sampleDataRoot = 'assets/data';
 const GRAPHQL_QUERY_DATASET_NAME = 'users';

@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, type OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -15,7 +14,8 @@ import {
   type Metrics,
   type MultipleSelectOption,
   type VanillaCalendarOption,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { CustomInputFilter } from './custom-inputFilter';
 
 function randomBetween(min: number, max: number) {

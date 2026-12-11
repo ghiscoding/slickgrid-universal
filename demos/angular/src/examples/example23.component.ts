@@ -5,8 +5,6 @@ import { addDay, format } from '@formkit/tempo';
 import { TranslateService } from '@ngx-translate/core';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -20,7 +18,9 @@ import {
   type Metrics,
   type MultipleSelectOption,
   type SliderRangeOption,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
+
 import { CustomInputFilter } from './custom-inputFilter';
 
 const NB_ITEMS = 1500;

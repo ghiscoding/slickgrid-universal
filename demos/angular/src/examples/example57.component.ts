@@ -1,6 +1,5 @@
 import { Component, type OnDestroy, type OnInit } from '@angular/core';
-
-import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption } from '../../library';
+import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption } from 'angular-slickgrid';
 
 const NB_ITEMS = 300;
 

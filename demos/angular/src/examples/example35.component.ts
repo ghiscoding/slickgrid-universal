@@ -1,9 +1,8 @@
 import { Component, inject, signal, ViewEncapsulation, type OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
+import { AngularSlickgridComponent, Editors, Formatters, type AngularGridInstance, type Column, type GridOption } from 'angular-slickgrid';
 import type { Subscription } from 'rxjs';
-
-import { AngularSlickgridComponent, Editors, Formatters, type AngularGridInstance, type Column, type GridOption } from '../../library';
 
 const NB_ITEMS = 20;
 

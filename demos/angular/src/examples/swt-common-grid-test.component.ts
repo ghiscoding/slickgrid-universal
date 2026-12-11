@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal, ViewChild, type AfterViewInit, type OnInit } from '@angular/core';
+import type { FilterChangedArgs, PaginationChangedArgs } from 'angular-slickgrid';
 
-import type { FilterChangedArgs, PaginationChangedArgs } from '../../library';
 import { SwtCommonGridPaginationComponent } from './swt-common-grid-pagination.component';
 import { SwtCommonGridComponent } from './swt-common-grid.component';
 import { Logger } from './swt-logger.service';

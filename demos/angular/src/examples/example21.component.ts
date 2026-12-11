@@ -1,6 +1,5 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
 import {
   AngularSlickgridComponent,
   Formatters,
@@ -10,7 +9,7 @@ import {
   type OperatorType,
   type SlickDataView,
   type SlickGrid,
-} from '../../library';
+} from 'angular-slickgrid';
 
 @Component({
   encapsulation: ViewEncapsulation.None,

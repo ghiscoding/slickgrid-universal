@@ -1,8 +1,6 @@
 import { Component, inject, signal, ViewEncapsulation, type OnDestroy, type OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -13,7 +11,8 @@ import {
   type ContextMenu,
   type Formatter,
   type GridOption,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
 
 const actionFormatter: Formatter = (_row, _cell, _value, _columnDef, dataContext) => {
   if (dataContext.priority === 3) {

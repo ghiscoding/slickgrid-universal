@@ -1,6 +1,5 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   AngularSlickgridComponent,
   Editors,
@@ -8,7 +7,7 @@ import {
   type Column,
   type GridOption,
   type ItemMetadata,
-} from '../../library';
+} from 'angular-slickgrid';
 
 @Component({
   styleUrls: ['example43.component.scss'],

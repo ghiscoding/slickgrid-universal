@@ -9,8 +9,6 @@ import {
   type GraphqlServiceApi,
   type GraphqlServiceOption,
 } from '@slickgrid-universal/graphql';
-import type { Subscription } from 'rxjs';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -23,7 +21,8 @@ import {
   type GridStateChange,
   type Metrics,
   type MultipleSelectOption,
-} from '../../library';
+} from 'angular-slickgrid';
+import type { Subscription } from 'rxjs';
 
 const defaultPageSize = 20;
 const GRAPHQL_QUERY_DATASET_NAME = 'users';

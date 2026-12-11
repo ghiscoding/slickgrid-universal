@@ -1,5 +1,4 @@
 import { Component, signal, type OnInit } from '@angular/core';
-
 import {
   AngularSlickgridComponent,
   Formatters,
@@ -7,7 +6,7 @@ import {
   type Column,
   type GridOption,
   type OnClickEventArgs,
-} from '../../library';
+} from 'angular-slickgrid';
 
 export interface Customer {
   id: number;

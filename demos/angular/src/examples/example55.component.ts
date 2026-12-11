@@ -1,8 +1,7 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { PdfExportService } from '@slickgrid-universal/pdf-export';
-
-import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption } from '../../library';
+import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption } from 'angular-slickgrid';
 
 const NB_ITEMS = 200;
 

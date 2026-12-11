@@ -1,7 +1,6 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { format as tempoFormat } from '@formkit/tempo';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
-
 import {
   Aggregators,
   AngularSlickgridComponent,
@@ -15,7 +14,7 @@ import {
   type GridOption,
   type Grouping,
   type MenuCommandItem,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const NB_ITEMS = 4000;
 

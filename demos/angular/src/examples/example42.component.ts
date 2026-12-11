@@ -1,6 +1,5 @@
 import { Component, inject, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
 import {
   AngularSlickgridComponent,
   AngularUtilService,
@@ -11,7 +10,8 @@ import {
   type GridOption,
   type MultipleSelectOption,
   type SliderRangeOption,
-} from '../../library';
+} from 'angular-slickgrid';
+
 import { CustomPagerComponent } from './grid-custom-pager.component';
 
 const NB_ITEMS = 5000;

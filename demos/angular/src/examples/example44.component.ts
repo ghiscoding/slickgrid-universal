@@ -1,7 +1,6 @@
 import { Component, ViewEncapsulation, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
-
 import {
   AngularSlickgridComponent,
   type AngularGridInstance,
@@ -9,7 +8,7 @@ import {
   type Formatter,
   type GridOption,
   type ItemMetadata,
-} from '../../library';
+} from 'angular-slickgrid';
 
 const rowCellValueFormatter: Formatter = (row, cell, value) =>
   `<div class="cellValue">${value.toFixed(2)}</div><div class="valueComment">${row}.${cell}</div>`;

@@ -29,7 +29,7 @@
       "request": "launch",
       "name": "Angular - Chrome Debugger",
       "url": "http://localhost:4300",
-      "webRoot": "${workspaceFolder}/frameworks/angular-slickgrid",
+      "webRoot": "${workspaceFolder}/demos/angular",
       "pathMapping": {
         "/@fs/": ""
       }

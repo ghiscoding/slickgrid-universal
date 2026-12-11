@@ -1,5 +1,4 @@
 import { Component, signal, type OnInit } from '@angular/core';
-
 import {
   AngularSlickgridComponent,
   Filters,
@@ -8,7 +7,7 @@ import {
   type Column,
   type GridOption,
   type OnEventArgs,
-} from '../../library';
+} from 'angular-slickgrid';
 
 @Component({
   templateUrl: './example16.component.html',
