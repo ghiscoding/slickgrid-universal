@@ -52,6 +52,7 @@ import { extend } from '@slickgrid-universal/utils';
 import { dequal } from 'dequal/lite';
 import React from 'react';
 import type { Subscription } from 'rxjs';
+
 import { I18nextContext } from '../contexts/i18nextContext.js';
 import { GlobalGridOptions } from '../global-grid-options.js';
 import type { GridOption, I18Next, SlickgridReactInstance } from '../models/index.js';

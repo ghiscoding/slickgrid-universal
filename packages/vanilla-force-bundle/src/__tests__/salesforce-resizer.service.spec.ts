@@ -4,6 +4,7 @@ import { Editors, SlickEvent, type SlickDataView, type SlickGrid } from '@slickg
 import type { Column } from '@slickgrid-universal/common';
 import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import type { SalesforceGridOption as GridOption } from '../salesforce-grid-option.interface.js';
 import { SalesforceResizerService as ResizerService } from '../salesforce-resizer.service.js';
 

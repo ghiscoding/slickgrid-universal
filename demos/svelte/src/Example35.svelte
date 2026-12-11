@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
   import { Editors, Formatters, SlickgridSvelte, type Column, type GridOption, type SlickgridSvelteInstance } from 'slickgrid-svelte';
+
   import { i18n } from './data/i18n.js';
 
   const NB_ITEMS = 20;

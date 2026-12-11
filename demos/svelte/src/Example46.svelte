@@ -10,6 +10,7 @@
     type GridOption,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import { showToast } from './utilities.js';
 
   interface Chapter {

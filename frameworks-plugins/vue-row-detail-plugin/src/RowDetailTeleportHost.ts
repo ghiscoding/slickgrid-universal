@@ -1,4 +1,5 @@
 import { defineComponent, h, nextTick, shallowRef, Teleport, watch, type PropType } from 'vue';
+
 import type { RowDetailTeleportEntry, VueRowDetailView } from './vueRowDetailView.js';
 
 /** Render row details under this component's Vue providers. */

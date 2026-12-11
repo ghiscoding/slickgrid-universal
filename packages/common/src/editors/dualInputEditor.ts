@@ -1,4 +1,5 @@
 import { createDomElement, setDeepValue, toSentenceCase } from '@slickgrid-universal/utils';
+
 import { SlickEventData, SlickEventHandler } from '../core/slickCore.js';
 import { floatValidator } from '../editorValidators/floatValidator.js';
 import { integerValidator } from '../editorValidators/integerValidator.js';

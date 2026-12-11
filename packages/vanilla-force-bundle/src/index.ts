@@ -15,6 +15,7 @@ import { SlickEmptyWarningComponent } from '@slickgrid-universal/empty-warning-c
 import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { SlickPaginationComponent } from '@slickgrid-universal/pagination-component';
 import { Slicker as VanillaSlicker } from '@slickgrid-universal/vanilla-bundle';
+
 import { VanillaForceGridBundle } from './vanilla-force-bundle.js';
 
 const Slicker: any = {

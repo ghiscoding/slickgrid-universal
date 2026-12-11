@@ -10,6 +10,7 @@ import {
   type Column,
   type GridOption,
 } from 'aurelia-slickgrid';
+
 import './example53.scss';
 
 const NB_ITEMS = 2000;

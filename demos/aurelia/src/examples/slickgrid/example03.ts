@@ -16,6 +16,7 @@ import {
   type OnEventArgs,
   type VanillaCalendarOption,
 } from 'aurelia-slickgrid';
+
 import { CustomInputEditor } from './custom-inputEditor.js';
 import { CustomInputFilter } from './custom-inputFilter.js';
 import SAMPLE_COLLECTION_DATA_URL from './data/collection_100_numbers.json?url';

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { scanCalculatedColumnReferences } from '../calculated-column-reference.js';
 import { createCalculatedColumnValueExtractor } from '../index.js';
 

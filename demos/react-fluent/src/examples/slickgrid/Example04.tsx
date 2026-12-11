@@ -3,6 +3,7 @@ import { type EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { ReactRowDetailView } from '@slickgrid-universal/react-row-detail-plugin';
 import React, { useEffect, useRef, useState } from 'react';
 import { Editors, Filters, Formatters, SlickgridReact, type Column, type GridOption, type SlickgridReactInstance } from 'slickgrid-react';
+
 import { ExampleDetailPreload } from './Example-detail-preload.js';
 import Example04DetailView from './Example04-detail-view.js';
 

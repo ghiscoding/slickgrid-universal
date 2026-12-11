@@ -21,6 +21,7 @@ import type {
 } from '@slickgrid-universal/common';
 import { mapOperatorByFieldType, parseUtcDate, type FieldType } from '@slickgrid-universal/common';
 import { getHtmlStringOutput, stripTags, titleCase } from '@slickgrid-universal/utils';
+
 import type { OdataOption, OdataSortingOption } from '../interfaces/index.js';
 import { OdataQueryBuilderService } from './odataQueryBuilder.service.js';
 

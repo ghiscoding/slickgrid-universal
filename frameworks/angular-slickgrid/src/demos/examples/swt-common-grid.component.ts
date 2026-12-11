@@ -14,6 +14,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
+
 import {
   AngularSlickgridComponent,
   type AngularGridInstance,

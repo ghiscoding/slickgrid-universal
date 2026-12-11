@@ -26,6 +26,7 @@ import {
   type VanillaCalendarOption,
 } from 'slickgrid-vue';
 import { onBeforeMount, onUnmounted, ref, type Ref } from 'vue';
+
 import COUNTRIES_COLLECTION from './data/countries.json';
 import { showToast } from './utilities.js';
 

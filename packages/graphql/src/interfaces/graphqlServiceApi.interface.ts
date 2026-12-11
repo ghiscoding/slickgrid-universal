@@ -1,4 +1,5 @@
 import type { BackendServiceApi, Observable } from '@slickgrid-universal/common';
+
 import type { GraphqlService } from '../services/index.js';
 import type { GraphqlPaginatedResult } from './graphqlPaginatedResult.interface.js';
 import type { GraphqlResult } from './graphqlResult.interface.js';

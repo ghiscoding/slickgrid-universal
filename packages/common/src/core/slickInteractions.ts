@@ -1,4 +1,5 @@
 import { windowScrollPosition } from '@slickgrid-universal/utils';
+
 import type {
   ClassDetectElement,
   DraggableOption,

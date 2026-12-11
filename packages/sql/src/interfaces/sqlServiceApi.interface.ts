@@ -1,4 +1,5 @@
 import type { BackendServiceApi, Observable } from '@slickgrid-universal/common';
+
 import type { SqlService } from '../services/sql.service.js';
 import type { SqlResult } from './sqlResult.interface.js';
 import type { SqlServiceOption } from './sqlServiceOption.interface.js';

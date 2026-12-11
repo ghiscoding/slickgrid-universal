@@ -12,6 +12,7 @@ import {
 } from '@slickgrid-universal/common';
 import { delay, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import { ContainerServiceStub } from '../../../../test/containerServiceStub.js';
 import { RxJsResourceStub } from '../../../../test/rxjsResourceStub.js';
 import { SlickCustomTooltip } from '../slickCustomTooltip.js';

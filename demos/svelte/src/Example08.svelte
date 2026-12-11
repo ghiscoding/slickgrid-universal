@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Formatters, SlickgridSvelte, type Column, type GridOption, type SlickgridSvelteInstance } from 'slickgrid-svelte';
   import { tick } from 'svelte';
+
   import { i18n } from './data/i18n.js';
   import './example08.scss';
 

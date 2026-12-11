@@ -13,6 +13,7 @@ import {
   type SlickHybridSelectionModel,
 } from '@slickgrid-universal/common';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import { ContainerServiceStub } from '../../../test/containerServiceStub.js';
 import { TranslateServiceStub } from '../../../test/translateServiceStub.js';
 import { SlickCompositeEditorComponent } from './slick-composite-editor.component.js';

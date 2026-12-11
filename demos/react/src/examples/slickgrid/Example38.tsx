@@ -13,6 +13,7 @@ import {
   type OnRowCountChangedEventArgs,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import Data from './data/customers_100.json';
 import './example38.scss';
 

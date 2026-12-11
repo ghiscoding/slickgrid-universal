@@ -1,5 +1,6 @@
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { classNameToList, createDomElement, emptyElement, toKebabCase } from '@slickgrid-universal/utils';
+
 import type { SlickEventData } from '../core/slickCore.js';
 import type { EmitterType } from '../enums/index.js';
 import type {

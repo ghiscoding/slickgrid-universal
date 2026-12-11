@@ -25,6 +25,7 @@ import {
   type SliderOption,
   type VanillaCalendarOption,
 } from 'slickgrid-react';
+
 import COUNTRIES_COLLECTION from './data/countries.json';
 import { showToast } from './utilities.js';
 import './example30.scss'; // provide custom CSS/SASS styling

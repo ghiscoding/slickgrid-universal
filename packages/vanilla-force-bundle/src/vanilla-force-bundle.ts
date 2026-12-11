@@ -8,6 +8,7 @@ import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import { deepCopy, extend } from '@slickgrid-universal/utils';
 import { SlickVanillaGridBundle, type VanillaGridBundleServices } from '@slickgrid-universal/vanilla-bundle';
+
 import { SalesforceGlobalGridOptions } from './salesforce-global-grid-options.js';
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
 import { AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE, SalesforceResizerService } from './salesforce-resizer.service.js';

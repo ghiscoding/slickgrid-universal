@@ -19,6 +19,7 @@
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
   import { onDestroy, tick } from 'svelte';
+
   import { i18n } from './data/i18n.js';
 
   const defaultPageSize = 20;

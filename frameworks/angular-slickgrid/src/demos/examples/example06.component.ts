@@ -10,6 +10,7 @@ import {
   type GraphqlServiceOption,
 } from '@slickgrid-universal/graphql';
 import type { Subscription } from 'rxjs';
+
 import {
   AngularSlickgridComponent,
   Filters,

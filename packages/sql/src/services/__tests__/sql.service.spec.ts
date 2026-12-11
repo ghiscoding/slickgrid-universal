@@ -13,6 +13,7 @@ import {
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { SqlServiceOption } from '../../interfaces/sqlServiceOption.interface.js';
 import { SqlService } from './../sql.service.js';
 

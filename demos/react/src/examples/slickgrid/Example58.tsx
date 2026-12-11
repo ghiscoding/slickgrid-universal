@@ -7,6 +7,7 @@ import {
   type ItemMetadata,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example58.scss';
 
 const MONTH_FIELDS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const;

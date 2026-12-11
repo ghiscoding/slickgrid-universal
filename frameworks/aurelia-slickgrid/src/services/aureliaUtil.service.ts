@@ -1,5 +1,6 @@
 import { type Writable } from '@aurelia/kernel';
 import { AppTask, CustomElement, IAurelia, resolve, singleton, type Constructable, type IAppRoot, type INode } from 'aurelia';
+
 import type { ViewModelBindableInputData } from '../models/index.js';
 
 @singleton()

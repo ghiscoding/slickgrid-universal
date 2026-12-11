@@ -1,5 +1,6 @@
 import { getOffset } from '@slickgrid-universal/utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import { TranslateServiceStub } from '../../../../../test/translateServiceStub.js';
 import { SlickEvent, type SlickDataView, type SlickGrid } from '../../core/index.js';
 import type { Column, Editor, EditorArguments, GridOption, LongTextEditorOption } from '../../interfaces/index.js';

@@ -18,6 +18,7 @@
     type SliderRangeOption,
   } from 'slickgrid-svelte';
   import { tick } from 'svelte';
+
   import { CustomInputFilter } from './data/custom-inputFilter.js';
   import { i18n } from './data/i18n.js';
 

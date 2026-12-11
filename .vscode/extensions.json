@@ -1,3 +1,3 @@
 {
-  "recommendations": ["editorconfig.editorconfig", "esbenp.prettier-vscode", "oxc.oxc-vscode"]
+  "recommendations": ["editorconfig.editorconfig", "oxc.oxc-vscode", "svelte.svelte-vscode"]
 }

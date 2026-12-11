@@ -1,5 +1,6 @@
 import { route, type Routeable } from '@aurelia/router';
 import { customElement } from 'aurelia';
+
 import AureliaLogo from './assets/aurelia-logo.png?url';
 import template from './my-app.html?raw';
 import './styles.scss';

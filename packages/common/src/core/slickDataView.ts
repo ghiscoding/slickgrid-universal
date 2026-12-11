@@ -1,4 +1,5 @@
 import { extend, getHtmlStringOutput, isDefined, isHtml, isPrimitiveOrHTML, stripTags } from '@slickgrid-universal/utils';
+
 import { SlickGroupItemMetadataProvider } from '../extensions/slickGroupItemMetadataProvider.js';
 import { exportWithFormatterWhenDefined } from '../formatters/formatterUtilities.js';
 import type { CssStyleHash, CustomDataView } from '../interfaces/gridOption.interface.js';

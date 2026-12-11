@@ -12,6 +12,7 @@ import {
   type GridOption,
 } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import { companyLogoFormatter } from './utilities.js';
 import './example18.scss';

@@ -1,4 +1,5 @@
 import { Component, ViewEncapsulation, type OnDestroy, type OnInit } from '@angular/core';
+
 import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption, type GridState } from '../../library';
 
 export interface Distributor {

@@ -1,4 +1,5 @@
 import { createInstance } from 'i18next';
+
 import english from './locales/en.json';
 import french from './locales/fr.json';
 

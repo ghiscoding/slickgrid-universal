@@ -75,11 +75,11 @@ The framework has many options; ensure new options do not contradict or interfer
 ```text
 pnpm test
 pnpm lint
-pnpm prettier:check
+pnpm format:check
 pnpm build
 ```
 
-- Use `pnpm lint:fix` and `pnpm prettier:write` only when autofix or formatting changes are intended.
+- Use `pnpm lint:fix` and `pnpm format:write` only when autofix or formatting changes are intended.
 - Check the applicable `.oxlintrc.json` when working in Angular or framework-plugin code. The repository has three configurations: root `.oxlintrc.json`, `frameworks/angular-slickgrid/.oxlintrc.json`, and `frameworks-plugins/angular-row-detail-plugin/.oxlintrc.json`.
 
 ## Documentation
@@ -93,7 +93,7 @@ pnpm build
 - `pnpm build` builds all packages and frameworks; it is also the `Build Everything` task.
 - `pnpm lint` runs OXLint across the repository.
 - `pnpm lint:fix` applies available OXLint fixes.
-- `pnpm prettier:check` checks formatting; `pnpm prettier:write` formats files.
+- `pnpm format:check` checks formatting with Oxfmt (config in `.oxfmtrc.json`); `pnpm format:write` formats files.
 - `pnpm test` runs Vitest; `pnpm test:coverage` runs Vitest with coverage.
 - `pnpm dev` starts the Vanilla demo; use `pnpm dev:angular`, `pnpm dev:react`, `pnpm dev:vue`, or `pnpm dev:aurelia` for framework demos.
 

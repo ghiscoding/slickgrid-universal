@@ -11,6 +11,7 @@
     type SlickGrid,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import './example53.scss';
 
   const NB_ITEMS = 2000;

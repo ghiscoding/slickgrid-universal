@@ -53,6 +53,7 @@ import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { SlickPaginationComponent } from '@slickgrid-universal/pagination-component';
 import { extend } from '@slickgrid-universal/utils';
 import { dequal } from 'dequal/lite';
+
 import { type SlickerGridInstance } from '../interfaces/slickerGridInstance.interface.js';
 import type { VanillaGridBundleServices } from '../interfaces/vanillaGridBundleServices.interface.js';
 import { UniversalContainerService } from '../services/universalContainer.service.js';

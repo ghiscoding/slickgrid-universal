@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Formatters, SlickgridSvelte, type Column, type GridOption, type SlickgridSvelteInstance } from 'slickgrid-svelte';
+
   import CustomFooter from './CustomFooter.svelte';
 
   const NB_ITEMS = 995;

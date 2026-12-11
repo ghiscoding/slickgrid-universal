@@ -41,6 +41,7 @@ import {
   isEmptyObject,
   setDeepValue,
 } from '@slickgrid-universal/utils';
+
 import { SlickCompositeEditor } from './compositeEditor.factory.js';
 
 const DEFAULT_ON_ERROR = (error: OnErrorOption) => console.log(error.message);

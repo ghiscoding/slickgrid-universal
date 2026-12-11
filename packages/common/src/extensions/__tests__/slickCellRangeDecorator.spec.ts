@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { SlickGrid, SlickRange } from '../../core/index.js';
 import { SlickCellRangeDecorator } from '../slickCellRangeDecorator.js';
 

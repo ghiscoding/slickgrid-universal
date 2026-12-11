@@ -1,4 +1,5 @@
 import type { BackendServiceFilterQueryOverrideArgs, BackendServiceOption } from '@slickgrid-universal/common';
+
 import type { GraphqlCursorPaginationOption } from './graphqlCursorPaginationOption.interface.js';
 import type { GraphqlCustomFilteringOption, GraphqlFilteringOption } from './graphqlFilteringOption.interface.js';
 import type { GraphqlPaginationOption } from './graphqlPaginationOption.interface.js';

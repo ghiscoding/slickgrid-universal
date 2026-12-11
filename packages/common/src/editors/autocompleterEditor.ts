@@ -1,6 +1,7 @@
 import { createDomElement, isObject, isPrimitiveValue } from '@slickgrid-universal/utils';
 import autocompleter from 'autocompleter';
 import type { AutocompleteItem, AutocompleteResult, AutocompleteSettings } from 'autocompleter';
+
 import {
   addAutocompleteLoadingByOverridingFetch,
   applyAutocompleteRenderer,

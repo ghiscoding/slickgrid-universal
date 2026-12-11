@@ -11,6 +11,7 @@ import {
 } from '@slickgrid-universal/common';
 import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { SlickDataView as ActualDataView } from '../../common/src/core/slickDataView.js';
 import { SlickGrid as ActualGrid } from '../../common/src/core/slickGrid.js';
 import { SlickRowDetailView } from './slickRowDetailView.js';

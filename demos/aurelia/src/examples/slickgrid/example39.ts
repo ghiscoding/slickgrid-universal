@@ -11,6 +11,7 @@ import {
   type MultipleSelectOption,
   type OnRowCountChangedEventArgs,
 } from 'aurelia-slickgrid';
+
 import SAMPLE_DATA_URL from './data/customers_100.json?url';
 import './example39.scss';
 

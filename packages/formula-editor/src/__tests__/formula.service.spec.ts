@@ -1,6 +1,7 @@
 import { Aggregators, Formatters, SlickDataView, SlickEvent, SlickRange } from '@slickgrid-universal/common';
 import type { Column } from '@slickgrid-universal/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { FORMULA_REFERENCE_HIGHLIGHT_STYLE_KEY } from '../formula-reference.js';
 import { FormulaCellEditor } from '../formula.cellEditor.js';
 import { translateFormulaReferences } from '../formula.drag-fill.js';

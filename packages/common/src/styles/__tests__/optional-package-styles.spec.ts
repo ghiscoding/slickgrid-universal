@@ -6,7 +6,9 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
 import { mergePackageStyles } from '../../../../../packages/vanilla-force-bundle/merge-package-styles.mjs';
 
 interface ZipReader {

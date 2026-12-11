@@ -13,6 +13,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { onBeforeMount, ref, type Ref } from 'vue';
+
 import Data from './data/customers_100.json';
 
 const defaultPageSize = 20;
@@ -548,9 +549,7 @@ function vueGridReady(grid: SlickgridVueInstance) {
     <div class="col-sm-9"></div>
     <div v-if="errorStatus" class="col-sm-3">
       <div class="alert alert-danger" data-test="error-status">
-        <em
-          ><strong>Backend Error:</strong> <span>{{ errorStatus }}</span></em
-        >
+        <em><strong>Backend Error:</strong> <span>{{ errorStatus }}</span></em>
       </div>
     </div>
   </div>

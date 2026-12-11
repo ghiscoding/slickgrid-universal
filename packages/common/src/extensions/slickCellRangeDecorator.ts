@@ -1,4 +1,5 @@
 import { createDomElement, deepMerge, setStyles } from '@slickgrid-universal/utils';
+
 import type { SlickRange } from '../core/slickCore.js';
 import type { SlickGrid } from '../core/slickGrid.js';
 import type { CellRangeDecoratorOption } from '../interfaces/index.js';

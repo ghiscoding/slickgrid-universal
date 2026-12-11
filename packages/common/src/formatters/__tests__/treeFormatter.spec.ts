@@ -1,5 +1,6 @@
 import { getHtmlStringOutput } from '@slickgrid-universal/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { SlickGrid } from '../../core/index.js';
 import * as utils from '../../core/utils.js';
 import type { Column, FormatterResultWithHtml, GridOption } from '../../interfaces/index.js';

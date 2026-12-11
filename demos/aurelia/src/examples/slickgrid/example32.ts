@@ -18,6 +18,7 @@ import {
   type SearchTerm,
   type VanillaCalendarOption,
 } from 'aurelia-slickgrid';
+
 import COUNTRIES_COLLECTION_URL from './data/countries.json?url';
 import './example32.scss'; // provide custom CSS/SASS styling
 

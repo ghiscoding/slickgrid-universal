@@ -7,6 +7,7 @@
     type ItemMetadata,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import './example58.scss';
 
   const MONTH_FIELDS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const;

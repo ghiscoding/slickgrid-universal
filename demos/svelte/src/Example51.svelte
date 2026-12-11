@@ -15,6 +15,7 @@
     type MenuCommandItem,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import './example51.scss';
 
   const NB_ITEMS = 4000;

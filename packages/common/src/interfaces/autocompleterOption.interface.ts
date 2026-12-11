@@ -1,4 +1,5 @@
 import type { AutocompleteItem, AutocompleteSettings } from 'autocompleter';
+
 import type { Column } from './column.interface.js';
 
 export interface AutoCompleterRenderItemDefinition {

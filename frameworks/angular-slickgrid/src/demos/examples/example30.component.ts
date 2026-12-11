@@ -3,6 +3,7 @@ import { Component, inject, ViewEncapsulation, type OnDestroy, type OnInit } fro
 import { SlickCompositeEditor, SlickCompositeEditorComponent } from '@slickgrid-universal/composite-editor-component';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
+
 import {
   AngularSlickgridComponent,
   Editors,

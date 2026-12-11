@@ -1,5 +1,6 @@
 import type { Column, CustomDataView, ExtensionList, Pagination } from '@slickgrid-universal/common';
 import type { Component, Snippet } from 'svelte';
+
 import type { GridOption, I18Next, SlickgridSvelteInstance } from '../models/index.js';
 import type { SveltePaginationProps } from '../services/sveltePagination.js';
 import type { SvelteGridEventHandlers } from './slickgridSvelteEvents.interface.js';

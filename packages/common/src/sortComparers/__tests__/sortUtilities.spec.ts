@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { SortDirectionNumber } from '../../enums/index.js';
 import type { Column } from '../../interfaces/index.js';
 import * as booleanModule from '../booleanSortComparer.js';

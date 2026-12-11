@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+
 import { defineConfig } from 'cypress';
 
 interface ReadLatestXlsxTaskOptions {

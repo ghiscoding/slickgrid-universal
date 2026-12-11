@@ -1,5 +1,6 @@
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement, emptyElement, extend, findWidthOrDefault, getHtmlStringOutput } from '@slickgrid-universal/utils';
+
 import { SlickEvent, Utils as SlickUtils } from '../core/slickCore.js';
 import type { GridMenuCallbackArgs } from '../interfaces/gridMenuCommandItemCallbackArgs.interface.js';
 import type {

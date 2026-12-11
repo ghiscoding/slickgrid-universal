@@ -31,6 +31,7 @@ import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import { UniversalContainerService } from '@slickgrid-universal/vanilla-bundle';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { MockSlickEvent, MockSlickEventHandler } from '../../../../test/mockSlickEvent.js';
 import { RxJsResourceStub } from '../../../../test/rxjsResourceStub.js';
 import { TranslateServiceStub } from '../../../../test/translateServiceStub.js';

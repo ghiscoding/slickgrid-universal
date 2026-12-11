@@ -1,4 +1,5 @@
 import { createDomElement, type Formatter } from '@slickgrid-universal/common';
+
 import { Renderer } from '../renderer.js';
 
 export function loadComponent<T = any>(containerElement: HTMLDivElement, htmlView: string, vmModule: any, bindings?: any): T | null {

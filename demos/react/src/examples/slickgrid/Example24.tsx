@@ -13,6 +13,7 @@ import {
   type SlickGrid,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example24.scss'; // provide custom CSS/SASS styling
 
 const actionFormatter: Formatter = (_row, _cell, _value, _columnDef, dataContext) => {

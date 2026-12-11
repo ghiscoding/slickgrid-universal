@@ -2,6 +2,7 @@
 // Do not use this as an implementation of the production Excel exporter.
 import { Formatters, SlickDataView } from '@slickgrid-universal/common';
 import { createExcelFileStream, Workbook } from 'excel-builder-vanilla';
+
 import { ExcelExportService } from '../../packages/excel-export/src/excelExport.service.js';
 
 class BenchService extends ExcelExportService {

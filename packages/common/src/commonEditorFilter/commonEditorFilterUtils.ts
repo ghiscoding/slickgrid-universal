@@ -2,6 +2,7 @@ import { format } from '@formkit/tempo';
 import { classNameToList, createDomElement, isObject, toKebabCase } from '@slickgrid-universal/utils';
 import type { AutocompleteItem } from 'autocompleter';
 import { Calendar, type FormatDateString, type Options, type Range } from 'vanilla-calendar-pro';
+
 import type { SlickGrid } from '../core/slickGrid.js';
 import { applyHtmlToElement } from '../core/utils.js';
 import type {

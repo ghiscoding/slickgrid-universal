@@ -1,5 +1,6 @@
 import type { BasePaginationComponent, Column, GridOption as UniversalGridOption } from '@slickgrid-universal/common';
 import type { Component } from 'svelte';
+
 import type { SveltePaginationProps } from '../services/sveltePagination.js';
 import type { I18Next } from './i18next.interface.js';
 import type { RowDetailView } from './rowDetailView.interface.js';

@@ -1,4 +1,5 @@
 import type { SlickGrid } from '@slickgrid-universal/common';
+
 import { getScrollDistanceWhenDragOutsideGrid } from '../support/drag';
 import { visitWithGrid } from '../support/visitWithGrid';
 

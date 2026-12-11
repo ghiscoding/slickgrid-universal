@@ -12,6 +12,7 @@ import {
   type Formatter,
   type GridOption,
 } from 'aurelia-slickgrid';
+
 import { companyLogoFormatter } from './utilities.js';
 import './example34.scss';
 

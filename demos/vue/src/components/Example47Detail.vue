@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { format } from '@formkit/tempo';
 import type { RowDetailViewProps } from 'slickgrid-vue';
+
 import { showToast } from './utilities.js';
 
 interface Item {
@@ -46,24 +47,14 @@ function showNotification(model: Item) {
     <h3>{{ model.title }}</h3>
     <div class="row">
       <div class="col-3 detail-label"><label>Assignee:</label> <input :value="model.assignee" class="form-control assignee" /></div>
-      <div class="col-3 detail-label">
-        <label>Reporter:</label> <span>{{ model.reporter }}</span>
-      </div>
-      <div class="col-3 detail-label">
-        <label>Duration:</label> <span>{{ model.duration }}</span>
-      </div>
-      <div class="col-3 detail-label">
-        <label>% Complete:</label> <span>{{ model.percentComplete }}</span>
-      </div>
+      <div class="col-3 detail-label"><label>Reporter:</label> <span>{{ model.reporter }}</span></div>
+      <div class="col-3 detail-label"><label>Duration:</label> <span>{{ model.duration }}</span></div>
+      <div class="col-3 detail-label"><label>% Complete:</label> <span>{{ model.percentComplete }}</span></div>
     </div>
 
     <div class="row">
-      <div class="col-3 detail-label">
-        <label>Start:</label> <span>{{ model.start ? format(model.start, 'YYYY-MM-DD') : '' }}</span>
-      </div>
-      <div class="col-3 detail-label">
-        <label>Finish:</label> <span>{{ model.finish ? format(model.finish, 'YYYY-MM-DD') : '' }}</span>
-      </div>
+      <div class="col-3 detail-label"><label>Start:</label> <span>{{ model.start ? format(model.start, 'YYYY-MM-DD') : '' }}</span></div>
+      <div class="col-3 detail-label"><label>Finish:</label> <span>{{ model.finish ? format(model.finish, 'YYYY-MM-DD') : '' }}</span></div>
       <div class="col-3 detail-label"><label>Effort Driven:</label> <i :class="model.effortDriven ? 'mdi mdi-check' : ''"></i></div>
     </div>
 

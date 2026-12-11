@@ -10,6 +10,7 @@ import {
   type GridOption,
   type SlickGrid,
 } from 'aurelia-slickgrid';
+
 import { showToast } from './utilities.js';
 import './example20.scss';
 

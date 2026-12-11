@@ -26,6 +26,7 @@ import {
   normalizeFormulaOperators,
   skipFormulaString,
 } from '@slickgrid-universal/formula-engine';
+
 import { createCalculatedColumnDialog } from './calculated-column-dialog.js';
 import { createCalculatedColumnExcelFormulas } from './calculated-column-excel.js';
 import { scanCalculatedColumnReferences } from './calculated-column-reference.js';

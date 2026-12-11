@@ -10,6 +10,7 @@ import {
   type SlickGrid,
   type SliderOption,
 } from 'aurelia-slickgrid';
+
 import './example09.scss'; // provide custom CSS/SASS styling
 
 export class Example09 {

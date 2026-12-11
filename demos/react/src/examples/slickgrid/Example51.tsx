@@ -15,6 +15,7 @@ import {
   type MenuCommandItem,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example51.scss'; // provide custom CSS/SASS styling
 
 const NB_ITEMS = 4000;

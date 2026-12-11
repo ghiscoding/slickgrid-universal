@@ -12,6 +12,7 @@ import {
   unwrapFormulaReference,
 } from '@slickgrid-universal/formula-engine';
 import type { CompiledFormulaLazyIf, FormulaCallback } from '@slickgrid-universal/formula-engine';
+
 import { scanCalculatedColumnReferences } from './calculated-column-reference.js';
 import type {
   CalculatedColumnCacheEntry,

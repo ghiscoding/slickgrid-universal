@@ -1,6 +1,7 @@
 import { type BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { getHtmlStringOutput } from '@slickgrid-universal/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { SlickEvent, type SlickGrid } from '../../core/index.js';
 import type { SlickHybridSelectionModel } from '../../extensions/slickHybridSelectionModel.js';
 import type { Column, OnSelectedRowsChangedEventArgs } from '../../interfaces/index.js';

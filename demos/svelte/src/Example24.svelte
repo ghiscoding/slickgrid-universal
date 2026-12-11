@@ -12,6 +12,7 @@
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
   import { onDestroy } from 'svelte';
+
   import { i18n } from './data/i18n.js';
 
   const NB_ITEMS = 1000;

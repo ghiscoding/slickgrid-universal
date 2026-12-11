@@ -538,9 +538,7 @@ function vueGridReady(grid: SlickgridVueInstance) {
   </button>
   <button class="ms-2 btn btn-outline-secondary btn-sm btn-icon mx-1" @click="toggleEditing()" data-test="toggle-editing">
     <span class="mdi mdi-pencil-outline"></span>
-    <span
-      >Toggle Editing: <span id="isEditable" class="text-italic">{{ isEditable }}</span></span
-    >
+    <span>Toggle Editing: <span id="isEditable" class="text-italic">{{ isEditable }}</span></span>
   </button>
   <button class="btn btn-outline-secondary btn-sm btn-icon mx-1" data-test="export-excel-btn" @click="exportToExcel()">
     <i class="mdi mdi-file-excel-outline text-success"></i> Export to Excel

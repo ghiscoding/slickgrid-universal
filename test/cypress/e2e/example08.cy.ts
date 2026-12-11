@@ -1,4 +1,5 @@
 import type { SlickGrid } from '@slickgrid-universal/common';
+
 // eslint-disable-next-line n/file-extension-in-import
 import { removeExtraSpaces } from '../plugins/utilities';
 import { visitWithGrid } from '../support/visitWithGrid';

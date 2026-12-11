@@ -1,5 +1,6 @@
 import type { Column, GridOption, HeaderMenu } from '@slickgrid-universal/common';
 import type { CompiledFormulaLazyIf, FormulaCallback } from '@slickgrid-universal/formula-engine';
+
 import type { CalculatedColumnDefinition } from './calculatedColumn.interface.js';
 
 export type SourceValueExtractor = (item: object, column: CalculatedColumnDefinition) => unknown;

@@ -14,6 +14,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { computed, onBeforeMount, ref, type Ref } from 'vue';
+
 import SAMPLE_COLLECTION_DATA_URL from './data/customers_100.json?url';
 
 const { i18next } = useTranslation();

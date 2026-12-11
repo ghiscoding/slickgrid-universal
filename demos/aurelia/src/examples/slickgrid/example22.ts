@@ -1,6 +1,7 @@
 import { IHttpClient } from '@aurelia/fetch-client';
 import { newInstanceOf, resolve } from '@aurelia/kernel';
 import { Filters, type AureliaGridInstance, type Column, type GridOption } from 'aurelia-slickgrid';
+
 import CUSTOMERS_URL from './data/customers_100.json?url';
 import './example22.scss';
 

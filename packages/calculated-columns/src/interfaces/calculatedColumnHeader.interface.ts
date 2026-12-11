@@ -1,4 +1,5 @@
 import type { Column, SlickGrid } from '@slickgrid-universal/common';
+
 import type { CalculatedColumnDefinition } from './calculatedColumn.interface.js';
 
 export interface CalculatedColumnHeaderRendererArgs {

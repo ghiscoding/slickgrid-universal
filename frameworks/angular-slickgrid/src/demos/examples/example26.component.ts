@@ -2,6 +2,7 @@ import { JsonPipe } from '@angular/common';
 import { Component, inject, ViewEncapsulation, type OnInit } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
+
 import {
   AngularSlickgridComponent,
   AngularUtilService,

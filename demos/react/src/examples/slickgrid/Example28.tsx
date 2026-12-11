@@ -15,6 +15,7 @@ import {
   type SlickDataView,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example28.scss'; // provide custom CSS/SASS styling
 
 const Example28: React.FC = () => {

@@ -11,6 +11,7 @@
     type OnRowCountChangedEventArgs,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import customerData from './data/customers_100.json';
   import { i18n } from './data/i18n.js';
 

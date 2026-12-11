@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Filters, SlickgridSvelte, type Column, type GridOption, type SlickgridSvelteInstance } from 'slickgrid-svelte';
   import { onMount, tick } from 'svelte';
+
   import CUSTOMERS_URL from './data/customers_100.json?url';
 
   const columns1: Column[] = [

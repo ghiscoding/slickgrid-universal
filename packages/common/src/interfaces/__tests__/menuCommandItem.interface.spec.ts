@@ -1,4 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
+
 import type { ContextMenuOption } from '../contextMenuOption.interface.js';
 import type { GridMenuItem } from '../gridMenuItem.interface.js';
 import type { GridMenuOption } from '../gridMenuOption.interface.js';

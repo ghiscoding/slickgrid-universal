@@ -24,7 +24,7 @@ Quick checklist
   - In the package's own `tsconfig.json`, add a `references` entry for each slickgrid-universal package it depends on, e.g. `"references": [{ "path": "../common" }]`.
   - In the monorepo root `tsconfig.packages.json`, add a reference entry pointing to the new package, e.g. `{ "path": "packages/your-new-package" }`.
 - Add docs/README and (optionally) a demo under `demos/` or framework wrappers.
-- Ensure Prettier / OXLint rules are satisfied and run `pnpm lint:fix` + `pnpm prettier:write` before committing.
+- Ensure Oxfmt / OXLint rules are satisfied and run `pnpm lint:fix` + `pnpm format:write` before committing.
 
 Minimal package structure
 

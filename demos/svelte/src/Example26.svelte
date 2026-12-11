@@ -14,6 +14,7 @@
     type SliderOption,
   } from 'slickgrid-svelte';
   import { mount } from 'svelte';
+
   import CustomTitleFormatter from './CustomTitleFormatter.svelte';
   import { CustomSvelteComponentEditor } from './data/custom-svelteComponentEditor.js';
   import { CustomSvelteComponentFilter } from './data/custom-svelteComponentFilter.js';

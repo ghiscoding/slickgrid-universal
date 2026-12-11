@@ -20,6 +20,7 @@ import {
   type SlickGrid,
 } from '@slickgrid-universal/common';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition, type CalculatedColumnsPluginOptions } from '../index.js';
 
 type TestColumn = Column & CalculatedColumnDefinition;

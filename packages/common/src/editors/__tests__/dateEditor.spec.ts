@@ -1,6 +1,7 @@
 import { format } from '@formkit/tempo';
 import type { Calendar } from 'vanilla-calendar-pro';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { TranslateServiceStub } from '../../../../../test/translateServiceStub.js';
 import { SlickEvent, type SlickDataView, type SlickGrid } from '../../core/index.js';
 import type { Column, Editor, EditorArguments, GridOption } from '../../interfaces/index.js';

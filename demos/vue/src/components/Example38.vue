@@ -14,6 +14,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { computed, onBeforeMount, ref, type Ref } from 'vue';
+
 import Data from './data/customers_100.json';
 
 const CARET_HTML_ESCAPED = '%5E';

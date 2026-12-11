@@ -6,6 +6,7 @@ import {
   normalizeFormulaOperators,
   tokenizeFormula,
 } from '@slickgrid-universal/formula-engine';
+
 import { scanCalculatedColumnReferences } from './calculated-column-reference.js';
 import type { CalculatedColumn, FormulaValueProvider } from './interfaces/calculatedColumnsInternal.interface.js';
 

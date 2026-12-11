@@ -14,6 +14,7 @@ import {
   type GridOption,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import { companyLogoFormatter } from './utilities.js';
 import './example34.scss';
 

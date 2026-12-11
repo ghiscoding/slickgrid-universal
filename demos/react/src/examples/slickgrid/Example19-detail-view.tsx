@@ -1,6 +1,7 @@
 import { format } from '@formkit/tempo';
 import React, { useState } from 'react';
 import type { RowDetailViewProps } from 'slickgrid-react';
+
 import './example19-detail-view.scss';
 
 interface Item {

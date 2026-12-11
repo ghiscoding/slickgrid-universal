@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MultipleSelectOption } from 'multiple-select-vanilla';
 // import 3rd party lib multiple-select for the tests
 import 'multiple-select-vanilla';
-import type { MultipleSelectOption } from 'multiple-select-vanilla';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { TranslateServiceStub } from '../../../../../test/translateServiceStub.js';
 import { SlickEvent, type SlickDataView, type SlickGrid } from '../../core/index.js';
 import type { Column, Editor, EditorArguments, GridOption } from '../../interfaces/index.js';

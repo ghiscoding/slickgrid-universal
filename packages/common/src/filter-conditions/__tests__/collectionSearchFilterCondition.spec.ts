@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { FilterConditionOption } from '../../interfaces/index.js';
 import { executeCollectionSearchFilterCondition } from '../collectionSearchFilterCondition.js';
 import { executeFilterConditionTest } from '../filterConditions.index.js';

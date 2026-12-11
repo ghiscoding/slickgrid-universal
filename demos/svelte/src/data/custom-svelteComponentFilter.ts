@@ -1,5 +1,6 @@
 import type { Filter, FilterArguments, FilterCallback, OperatorType, SearchTerm, SlickGrid } from 'slickgrid-svelte';
 import { mount, unmount } from 'svelte';
+
 import AssigneeSelect from '../AssigneeSelect.svelte';
 import type { Assignee } from './assignee.model.js';
 

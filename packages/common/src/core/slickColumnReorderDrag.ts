@@ -1,4 +1,5 @@
 import { getOffset, tryCatch } from '@slickgrid-universal/utils';
+
 import type { ColumnReorderDragOption, DropzonePillDragOption } from '../interfaces/slickColumnReorderDrag.interfaces.js';
 
 const DEFAULT_DRAG_START_FILTER =

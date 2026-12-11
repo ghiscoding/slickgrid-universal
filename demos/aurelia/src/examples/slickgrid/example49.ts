@@ -6,6 +6,7 @@ import {
   type GridOption,
   type OnDragReplaceCellsEventArgs,
 } from 'aurelia-slickgrid';
+
 import './example49.scss';
 
 const NB_ITEMS = 100;
