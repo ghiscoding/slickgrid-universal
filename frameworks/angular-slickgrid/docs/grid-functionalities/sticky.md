@@ -7,7 +7,7 @@
 - [Permanent Pins and Header Menus](#permanent-pins-and-header-menus)
 
 ### Demo
-[Demo Page](https://ghiscoding.github.io/angular-slickgrid-bs4-demo/#/example47) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example47.component.ts)
+[Demo Page](https://ghiscoding.github.io/angular-slickgrid-bs4-demo/#/example47) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example47.component.ts)
 
 ### Introduction
 Sticky docking keeps configured columns or rows attached to the nearest grid edge only while normal scrolling would clip them. Unlike [`Column.pinned`](pinning.md), sticky items return to their natural position when they are visible again.

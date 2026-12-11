@@ -20,7 +20,6 @@ export default defineConfig(({ mode }) => {
         include: ['**/library/**/*.ts'],
         exclude: [
           ...configDefaults.exclude,
-          '**/src/demos/examples/**',
           '**/src/environments/**',
           '**/test/**',
           '**/__tests__/**',

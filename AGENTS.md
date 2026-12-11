@@ -7,7 +7,7 @@ This is a pnpm monorepo for SlickGrid Universal:
 - `packages/` contains shared/core packages.
 - `frameworks/` contains Angular, React, Vue, and Aurelia wrappers.
 - `frameworks-plugins/` contains framework-specific plugins.
-- `demos/` contains demo applications; Angular demos are under `frameworks/angular-slickgrid/src/demos`.
+- `demos/` contains demo applications; the Angular demo is under `demos/angular`.
 - `test/` contains shared test configuration and Cypress support.
 
 Changes in `packages/` can affect every framework. Preserve backward compatibility: prefer additive changes, overloads, and deprecations over breaking API changes.
@@ -40,7 +40,7 @@ The framework has many options; ensure new options do not contradict or interfer
 - Cypress tests use `testIsolation: false`; preserve their execution order and inherited state.
 - Cypress tests are serial: new tests inherit the grid/page state left by previous tests, so do not assume a fresh page or selection and do not reorder tests without checking dependencies.
 - Prefer delegating Cypress runs, debugging, and test fixes to a smaller-model task sub-agent. The main agent should focus on production changes and use the sub-agent's concise result rather than running the E2E suite directly unless the user explicitly asks otherwise.
-- Tests commonly live in `__tests__/` subdirectories. Native/vanilla tests are under `packages/`; Angular-specific tests are under `frameworks/angular-slickgrid/`.
+- Tests commonly live in `__tests__/` subdirectories. Native/vanilla tests are under `packages/`; Angular library unit tests are under `frameworks/angular-slickgrid/` and its Cypress E2E tests are under `demos/angular/test/cypress/`.
 - Before starting any dev, watch, or preview server (`pnpm dev`, `pnpm dev:<framework>`, `pnpm vite:watch`, or `pnpm *:serve`), first check whether the demo port is already in use. The user often runs the watch server locally, and starting a duplicate is slow and conflicts on the same port.
   - Demo ports: Vanilla `8888`, Angular `4300`, React `8000`, Vue `7000`, and Aurelia `7070`.
   - Identify the listener and whether packages are being watched (`lerna watch`). In PowerShell:
@@ -80,7 +80,7 @@ pnpm build
 ```
 
 - Use `pnpm lint:fix` and `pnpm format:write` only when autofix or formatting changes are intended.
-- Check the applicable `.oxlintrc.json` when working in Angular or framework-plugin code. The repository has three configurations: root `.oxlintrc.json`, `frameworks/angular-slickgrid/.oxlintrc.json`, and `frameworks-plugins/angular-row-detail-plugin/.oxlintrc.json`.
+- Check the applicable `.oxlintrc.json` when working in Angular or framework-plugin code. The repository has four configurations: root `.oxlintrc.json`, `frameworks/angular-slickgrid/.oxlintrc.json`, `demos/angular/.oxlintrc.json`, and `frameworks-plugins/angular-row-detail-plugin/.oxlintrc.json`.
 
 ## Documentation
 

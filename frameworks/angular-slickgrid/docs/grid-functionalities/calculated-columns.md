@@ -129,4 +129,4 @@ await excelExportService.exportToExcel({ exportFxAsFormula: true });
 await excelExportService.exportToExcel({ exportFxAsFormula: false });
 ``` Custom functions, omitted dependencies, and other unsupported expressions export as calculated values.
 
-See [Angular Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example60.component.ts) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.
+See [Angular Example 60](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example60.component.ts) for a runnable grid with calculated columns, Header Menu commands, grouping, and Excel export. [Vanilla Example 49](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/vanilla/src/examples/example49.ts) demonstrates the same feature in the Vanilla wrapper.

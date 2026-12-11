@@ -1,0 +1,72 @@
+<div id="demo-container" class="container-fluid">
+  <h2>
+    Example 14: Column Span & Header Grouping
+    <span class="float-end">
+      <a
+        style="font-size: 18px"
+        target="_blank"
+        href="https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example14.component.ts"
+      >
+        <span class="mdi mdi-link-variant"></span> code
+      </a>
+    </span>
+    <button class="ms-2 btn btn-outline-secondary btn-sm btn-icon" type="button" data-test="toggle-subtitle" (click)="toggleSubTitle()">
+      <span class="mdi mdi-information-outline" title="Toggle example sub-title details"></span>
+    </button>
+  </h2>
+
+  <div class="subtitle">
+    This example demonstrates how to easily span a row over multiple columns & how to group header titles.
+    <ul>
+      <li>
+        Note that you can add Sort but remember that it will sort by the data which the row contains, even if the data is visually hidden by
+        colspan it will still sort it
+      </li>
+      <li>
+        Header Grouping spanning accross multiple columns is working but has some UI issues on window resize. If anyone can fix it, probably
+        some CSS issues, please let us know.
+      </li>
+    </ul>
+  </div>
+
+  <h3>
+    Grid 1 <small>(with Header Grouping &amp; Colspan)</small>
+    <button
+      class="btn btn-outline-secondary btn-sm btn-icon ms-2"
+      (click)="spreadColspan()"
+      data-test="spread-colspan-button"
+      title="Should we always spread the same visible column count with or without hidden columns?"
+    >
+      <span>Toggle Spreading of ColSpan with/without Hidden Columns</span>
+    </button>
+  </h3>
+
+  <angular-slickgrid
+    gridId="grid1"
+    [columns]="columns1"
+    [options]="gridOptions1"
+    [dataset]="dataset1"
+    (onAngularGridCreated)="angularGridReady1($event.detail)"
+  >
+  </angular-slickgrid>
+
+  <hr />
+
+  <h3>Grid 2 <small>(with Header Grouping &amp; Pinned Columns)</small></h3>
+  <div class="col-sm 12">
+    <button class="btn btn-outline-secondary btn-sm btn-icon" (click)="setPinnedColumns2(-1)" data-test="remove-pinned-column-button">
+      <i class="mdi mdi-close"></i> Remove Pinned Columns
+    </button>
+    <button class="btn btn-outline-secondary btn-sm btn-icon" (click)="setPinnedColumns2(2)" data-test="set-3pinned-columns">
+      <i class="mdi mdi-pin-outline"></i> Set 3 Pinned Columns
+    </button>
+  </div>
+  <angular-slickgrid
+    gridId="grid2"
+    [columns]="columns2"
+    [options]="gridOptions2"
+    [dataset]="dataset2"
+    (onAngularGridCreated)="angularGridReady2($event.detail)"
+  >
+  </angular-slickgrid>
+</div>

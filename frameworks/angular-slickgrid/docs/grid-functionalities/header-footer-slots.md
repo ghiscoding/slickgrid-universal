@@ -3,7 +3,7 @@ You can add Header and/or Footer to your grid by using `ng-template` within your
 
 ### Demo
 
-[Demo](https://ghiscoding.github.io/angular-slickgrid-demos/#/example29) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example29.component.ts)
+[Demo](https://ghiscoding.github.io/angular-slickgrid-demos/#/example29) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example29.component.ts)
 
 ### Basic Usage
 

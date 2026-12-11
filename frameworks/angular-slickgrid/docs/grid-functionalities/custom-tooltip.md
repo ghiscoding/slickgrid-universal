@@ -41,7 +41,7 @@ Import the Custom Tooltip stylesheet after the SlickGrid theme in your applicati
 See [Required Styles for Extra Packages](../styling/styling.md#required-styles-for-extra-packages) for plain CSS imports and theme configuration details.
 
 ### Demo
-[Demo Page](https://ghiscoding.github.io/angular-slickgrid-demos/#/example33) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example33.component.ts)
+[Demo Page](https://ghiscoding.github.io/angular-slickgrid-demos/#/example33) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example33.component.ts)
 
 ### via Column Definition
 You can set or change option of an individual column definition custom tooltip.

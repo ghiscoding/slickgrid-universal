@@ -1,0 +1,105 @@
+<div id="demo-container" class="container-fluid">
+  <h2>
+    Example 59: Formula Editor
+    <span class="float-end">
+      <a
+        style="font-size: 18px"
+        target="_blank"
+        href="https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example59.component.ts"
+      >
+        <span class="mdi mdi-link-variant"></span> code
+      </a>
+    </span>
+    <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="toggle-dark-mode" (click)="toggleDarkMode()">
+      <span class="mdi mdi-theme-light-dark"></span>
+      <span>Toggle Light/Dark</span>
+    </button>
+  </h2>
+  <p>Edit a formula cell to use reference picking, colored highlights, autocomplete and drag-fill.</p>
+  <div class="mb-2">
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="export-excel-btn" (click)="excelExportService.exportToExcel()">
+      Export to Excel
+    </button>
+    <button
+      class="btn btn-outline-secondary btn-sm me-1"
+      data-test="export-excel-hidden-btn"
+      (click)="excelExportService.exportToExcel({ includeHidden: true })"
+    >
+      Export Including Hidden Columns
+    </button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="export-csv-btn" (click)="exportCsv()">Export CSV Values</button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="export-excel-portable-btn" (click)="exportPortable()">
+      Export Portable Values
+    </button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="group-by-btn" (click)="groupByTaxable()">Group by Taxable</button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="clear-grouping-btn" (click)="clearGrouping()">Clear grouping</button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="reload-formulas-btn" (click)="loadDefaultFormulas()">
+      Load Default Formulas
+    </button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="clear-formulas-btn" (click)="formulaService.clearFormulas()">
+      Clear Formula Store
+    </button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="register-customsum-btn" (click)="registerCustomSum()">
+      Register CUSTOMSUM
+    </button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="remove-customsum-btn" (click)="removeCustomSum()">
+      Remove CUSTOMSUM
+    </button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="save-formula-state-btn" (click)="saveGridAndFormulas()">
+      Save Grid and Formulas
+    </button>
+    <button class="btn btn-outline-secondary btn-sm me-1" data-test="restore-formula-state-btn" (click)="restoreGridAndFormulas()">
+      Restore Grid and Formulas
+    </button>
+    <label
+      >Tax Rate (%):
+      <input
+        class="formula-demo-control"
+        type="number"
+        step="0.25"
+        value="7.5"
+        data-test="taxrate"
+        (input)="setTaxRate(+$any($event.target).value)"
+    /></label>
+    <button class="btn btn-outline-secondary btn-sm" data-test="update-btn" (click)="updateTaxRate()">Update</button>
+  </div>
+  <div class="mb-2">
+    <label
+      >Sub-Total editor:
+      <select class="formula-demo-control" data-test="formula-editor-mode" (change)="setEditorMode($any($event.target).value)">
+        <option value="formula">Formula editor</option>
+        <option value="text">Text editor</option>
+        <option value="readonly">Read-only</option>
+      </select></label
+    >
+  </div>
+  <div class="grid59">
+    <angular-slickgrid
+      gridId="grid59"
+      [columns]="columns"
+      [options]="gridOptions"
+      [dataset]="dataset"
+      (onAngularGridCreated)="angularGridReady($event.detail)"
+      (onBeforeEditCell)="beforeEdit($event.detail.eventData, $event.detail.args)"
+      (onBeforeCellEditorDestroy)="beforeEditorDestroy()"
+      (onCellChange)="cellChanged()"
+      (onClick)="cellClicked($event.detail.args)"
+    ></angular-slickgrid>
+  </div>
+  <section class="mt-4">
+    <button class="btn btn-outline-secondary btn-sm" data-test="show-selection-fallback-btn" (click)="showFallback = true">
+      Show formula grid without selection
+    </button>
+    <div class="formula-fallback-grid">
+      @if (showFallback) {
+        <angular-slickgrid
+          gridId="formula-fallback"
+          [columns]="fallbackColumns"
+          [options]="fallbackOptions"
+          [dataset]="fallbackDataset"
+          (onAngularGridCreated)="fallbackGridReady($event.detail)"
+        ></angular-slickgrid>
+      }
+    </div>
+  </section>
+</div>

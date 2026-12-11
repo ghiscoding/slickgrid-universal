@@ -1,6 +1,6 @@
 ## <a href="https://angular.io/" rel="nofollow"><img alt="Angular" src="https://ghiscoding.github.io/angular-slickgrid-demos/assets/angular-logo2.png" width="60"></a> Angular-Slickgrid
 
-This Angular demo is different compare to the other framework demos, because all the Angular-Slickgrid can only be found directly under the [`frameworks/angular-slickgrid/`](https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/angular-slickgrid) folder.
+This Angular demo consumes the [`angular-slickgrid`](https://github.com/ghiscoding/slickgrid-universal/tree/master/frameworks/angular-slickgrid) library (built to its `dist/` folder) like any other framework demo; the library source itself lives under the `frameworks/angular-slickgrid/` folder.
 
 
 ### Important Note

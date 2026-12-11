@@ -11,9 +11,9 @@ These side effect will require user's own logic to deal with such things!
 ### Demo
 
 #### Colspan / Rowspan
-[Employee Timesheets](https://ghiscoding.github.io/angular-slickgrid-demos/#/example43) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example43.component.ts)
+[Employee Timesheets](https://ghiscoding.github.io/angular-slickgrid-demos/#/example43) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example43.component.ts)
 
-[Large Dataset](https://ghiscoding.github.io/angular-slickgrid-demos/#/example44) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/frameworks/angular-slickgrid/src/demos/examples/example44.component.ts)
+[Large Dataset](https://ghiscoding.github.io/angular-slickgrid-demos/#/example44) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example44.component.ts)
 
 ### Basic Usage
 
