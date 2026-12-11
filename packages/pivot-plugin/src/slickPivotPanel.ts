@@ -1,6 +1,7 @@
 import { BindingEventService as BindingEventService_ } from '@slickgrid-universal/binding';
 import { SlickEvent as SlickEvent_, SlickEventHandler as SlickEventHandler_ } from '@slickgrid-universal/common';
 import * as Utils from '@slickgrid-universal/utils';
+
 import type {
   PivotArea,
   PivotDateLevel,

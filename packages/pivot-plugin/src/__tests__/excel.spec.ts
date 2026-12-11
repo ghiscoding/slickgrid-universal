@@ -2,6 +2,7 @@ import { SlickDataView, SlickGrid, type ContainerService } from '@slickgrid-univ
 import { Workbook, type downloadExcelFile as writeDownload } from 'excel-builder-vanilla';
 import { createPivotWorkbook } from 'excel-builder-vanilla/pivot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { downloadPivotExcelFile, ExcelExportService } from '../excel.js';
 import { SlickPivot } from '../slickPivot.js';
 

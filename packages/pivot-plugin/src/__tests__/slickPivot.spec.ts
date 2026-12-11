@@ -1,6 +1,7 @@
 import { Editors, SlickDataView, SlickEvent, SlickEventData, SlickRange } from '@slickgrid-universal/common';
 import type { SlickGrid } from '@slickgrid-universal/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import type { Column, GridOption, PivotField, PivotOption, PivotRequest, PivotResult, PivotSpec } from '../pivot.models.js';
 import { SlickPivot } from '../slickPivot.js';
 import { PivotEngine } from '../slickPivotEngine.js';

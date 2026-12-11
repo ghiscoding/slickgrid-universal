@@ -2,6 +2,7 @@ import { BindingEventService as BindingEventService_ } from '@slickgrid-universa
 import { SlickEvent as SlickEvent_, SlickEventHandler as SlickEventHandler_ } from '@slickgrid-universal/common';
 import type { SlickGrid, SlickPlugin } from '@slickgrid-universal/common';
 import * as Utils from '@slickgrid-universal/utils';
+
 import type { PivotResult } from './pivot.models.js';
 import type { SlickPivot } from './slickPivot.js';
 import { SlickPivotDetails as SlickPivotDetails_, type PivotDetailsOption } from './slickPivotDetails.js';

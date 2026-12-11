@@ -1,5 +1,6 @@
 import { SlickEventData } from '@slickgrid-universal/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { SlickVanillaGridBundle } from '../../../vanilla-bundle/src/components/slick-vanilla-grid-bundle.js';
 import { SlickPivot } from '../slickPivot.js';
 import { PivotEngine } from '../slickPivotEngine.js';

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import type { PivotField, PivotOption, PivotSpec } from '../pivot.models.js';
 import { SlickPivot } from '../slickPivot.js';
 import { SlickPivotToolbar } from '../slickPivotToolbar.js';

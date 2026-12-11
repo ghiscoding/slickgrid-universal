@@ -1,5 +1,6 @@
 import { SlickDataView, SlickGrid } from '@slickgrid-universal/common';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { SlickPivot } from '../slickPivot.js';
 import { SlickPivotFieldList } from '../slickPivotFieldList.js';
 

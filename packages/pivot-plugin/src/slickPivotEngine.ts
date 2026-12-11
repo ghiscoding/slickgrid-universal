@@ -1,4 +1,5 @@
 import type { Aggregator } from '@slickgrid-universal/common';
+
 import type {
   PivotAggregator,
   PivotAggregatorContext,

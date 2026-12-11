@@ -9,6 +9,7 @@ import type {
   SlickGrid,
 } from '@slickgrid-universal/common';
 import * as Utils from '@slickgrid-universal/utils';
+
 import type {
   Column,
   CustomDataView,

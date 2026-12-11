@@ -1,5 +1,6 @@
 import { SlickGrid, SlickHybridSelectionModel } from '@slickgrid-universal/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import type { Column, GridOption, PivotField, PivotOption, PivotResult, PivotSpec } from '../pivot.models.js';
 import { SlickPivot } from '../slickPivot.js';
 import { SlickPivotDetails } from '../slickPivotDetails.js';

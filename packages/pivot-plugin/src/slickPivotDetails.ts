@@ -1,6 +1,7 @@
 import { BindingEventService as BindingEventService_ } from '@slickgrid-universal/binding';
 import { SlickEvent as SlickEvent_, SlickEventHandler as SlickEventHandler_, SlickGrid as SlickGrid_ } from '@slickgrid-universal/common';
 import * as Utils from '@slickgrid-universal/utils';
+
 import type { Column, GridOption, OnPivotCellDrillDownEventArgs, PivotField, PivotFieldType, PivotNumberFormat } from './pivot.models.js';
 import type { SlickPivot } from './slickPivot.js';
 import { PIVOT_VALUES_FIELD as PIVOT_VALUES_FIELD_ } from './slickPivotEngine.js';

@@ -1,6 +1,7 @@
 import { ExcelExportService as GridExcelExportService } from '@slickgrid-universal/excel-export';
 import { createWorkbook, downloadExcelFile, type ExcelColumnMetadata, type Workbook } from 'excel-builder-vanilla';
 import type { PivotWorkbookOptions } from 'excel-builder-vanilla/pivot';
+
 import type { SlickPivot } from './slickPivot.js';
 import { PIVOT_VALUES_FIELD, PivotEngine } from './slickPivotEngine.js';
 

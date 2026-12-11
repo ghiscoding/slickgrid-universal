@@ -3,6 +3,7 @@ import { SlickPivot, SlickPivotFieldList, type PivotField, type PivotSpec } from
 import { ExcelExportService } from '@slickgrid-universal/pivot-plugin/excel';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import '@slickgrid-universal/pivot-plugin/dist/styles/css/slick.pivot-salesforce.css';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import './example50.scss';
 
