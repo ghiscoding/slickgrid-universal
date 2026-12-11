@@ -8,6 +8,22 @@
       "sourceRoot": "src",
       "projectType": "library",
       "architect": {
+        "build-library": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "tsconfig.lib.json",
+            "outputPath": "dist",
+            "compilationMode": "partial",
+            "allowedNonPeerDependencies": ["."],
+            "assets": [
+              {
+                "glob": "*.json",
+                "input": "src/assets/i18n",
+                "output": "i18n"
+              }
+            ]
+          }
+        },
         "build": {
           "builder": "@angular/build:application",
           "options": {
