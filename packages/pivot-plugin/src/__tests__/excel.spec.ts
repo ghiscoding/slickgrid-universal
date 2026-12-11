@@ -16,7 +16,7 @@ vi.mock(import('excel-builder-vanilla/pivot'), async (importOriginal) => ({
 
 Object.defineProperty(document.styleSheets[0], 'ownerNode', { get: () => Array.from(document.querySelectorAll('style')).at(-1) });
 
-function createExportGrid(includeNativeSummary = false) {
+function createExportGrid(includeNativeSummary = false, excelExportOptions: Record<string, unknown> = {}) {
   const container = document.createElement('div');
   const gridElement = document.createElement('div');
   container.appendChild(gridElement);
@@ -31,7 +31,7 @@ function createExportGrid(includeNativeSummary = false) {
     gridElement,
     data,
     columns,
-    SlickPivot.getGridOptions({ enableCellNavigation: true, excelExportOptions: { useStreamingExport: false } })
+    SlickPivot.getGridOptions({ enableCellNavigation: true, excelExportOptions: { useStreamingExport: false, ...excelExportOptions } })
   );
   const pivot = new SlickPivot({ spec: { rows: ['region'], values: [{ field: 'amount', aggregator: 'sum' }] } });
   const service = new ExcelExportService(pivot, { includeNativeSummary });
@@ -50,6 +50,26 @@ describe('ExcelExportService', () => {
       const [workbook] = downloadExcelFile.mock.calls[0];
       expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['Pivot View', 'Source Data', 'Pivot Input', 'Pivot Summary']);
       expect((await workbook.generateFiles())['/xl/pivotTables/pivotTable1.xml']).toBeDefined();
+    } finally {
+      grid.destroy();
+      container.remove();
+    }
+  });
+
+  it('applies the sheet name and custom header to the Pivot View and skips source cell providers', async () => {
+    const customExcelHeader = vi.fn((_workbook, sheet) => sheet.setData([['Sales report']]));
+    const { container, grid, service } = createExportGrid(false, { sheetName: 'Sales Pivot', customExcelHeader });
+    const onExcelExportEnd = vi.fn();
+    (service as any)._cellProviders = [{ getExcelExportCellValue: vi.fn(), onExcelExportEnd }];
+    downloadExcelFile.mockClear();
+    try {
+      await expect(service.exportToExcel()).resolves.toBe(true);
+      const [workbook] = downloadExcelFile.mock.calls[0];
+      expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['Sales Pivot', 'Source Data']);
+      expect(customExcelHeader).toHaveBeenCalledExactlyOnceWith(workbook, workbook.worksheets[0]);
+      expect(workbook.worksheets[0].data[0]).toEqual(['Sales report']);
+      expect(workbook.worksheets[0].data[1]).toEqual(expect.arrayContaining([expect.objectContaining({ value: 'Row Labels' })]));
+      expect(onExcelExportEnd).not.toHaveBeenCalled();
     } finally {
       grid.destroy();
       container.remove();

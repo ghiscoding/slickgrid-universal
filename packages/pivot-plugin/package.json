@@ -45,13 +45,25 @@
   "dependencies": {
     "@slickgrid-universal/common": "workspace:*",
     "@slickgrid-universal/binding": "workspace:*",
-    "@slickgrid-universal/excel-export": "workspace:*",
-    "@slickgrid-universal/utils": "workspace:*",
+    "@slickgrid-universal/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "@slickgrid-universal/excel-export": "workspace:^",
     "excel-builder-vanilla": "^5.4.0"
   },
+  "peerDependenciesMeta": {
+    "@slickgrid-universal/excel-export": {
+      "optional": true
+    },
+    "excel-builder-vanilla": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@slickgrid-universal/excel-export": "workspace:*",
     "autoprefixer": "^10.6.2",
     "cssnano": "^9.9.0",
+    "excel-builder-vanilla": "^5.4.0",
     "postcss": "catalog:",
     "sass": "catalog:"
   },

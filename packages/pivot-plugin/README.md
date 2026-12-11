@@ -28,7 +28,7 @@ Pivot derives `number` from `integer`, `float`, and `number` column types, and d
 
 When Pivot is registered as a Universal external resource, values supplied in `gridOptions.pivotOptions` take precedence over corresponding constructor options. The `fields` list in `pivotOptions` replaces the constructor's list. Pivot requests a pre-header during grid preparation and uses the application's `preHeaderPanelHeight` when supplied, otherwise it defaults to 25 pixels. External resources prepare options in registration order, so a later resource can change those options.
 
-Initial Pivot Mode is activated after synchronous grid initialization so Universal services can initialize with the source DataView. The pivot displays aggregated rows while active. Application handlers, menus, exports, filtering, and selection logic that expect source records must account for pivot mode. See Vanilla Example 48 for a complete example.
+Initial Pivot Mode is activated after synchronous grid initialization so Universal services can initialize with the source DataView. The pivot displays aggregated rows while active. Application handlers, menus, exports, filtering, and selection logic that expect source records must account for pivot mode. See Vanilla Example 50 for a complete example.
 
 ## Source filtering and pagination
 
@@ -38,7 +38,13 @@ For a remote dataset, a local pivot can only use the items loaded in the browser
 
 ## Export an Excel PivotTable (experimental)
 
-Use the usual **Export to Excel** grid menu command or call `exportToExcel()` from your own button. On a Pivot grid, import the Excel service from the Pivot package and pass it the grid's Pivot instance. Example 48 uses this setup.
+Use the usual **Export to Excel** grid menu command or call `exportToExcel()` from your own button. On a Pivot grid, import the Excel service from the Pivot package and pass it the grid's Pivot instance. Example 50 uses this setup.
+
+The `@slickgrid-universal/pivot-plugin/excel` entry point requires the optional peer dependencies `@slickgrid-universal/excel-export` and `excel-builder-vanilla`. Install them only when you use it:
+
+```sh
+npm install @slickgrid-universal/excel-export excel-builder-vanilla
+```
 
 ```ts
 import { ExcelExportService } from '@slickgrid-universal/pivot-plugin/excel';
@@ -51,7 +57,7 @@ const gridOptions = {
 };
 ```
 
-Source mode uses the ordinary grid Excel exporter. In Pivot mode the workbook opens on **Pivot View** with the current rows, columns, totals, and display-formatted values as text. **Source Data** follows the source grid's column order and includes the records available through Pivot drill-down.
+Source mode uses the ordinary grid Excel exporter. In Pivot mode the workbook opens on **Pivot View** with the current rows, columns, totals, and display-formatted values as text. **Source Data** follows the source grid's column order and includes the records available through Pivot drill-down. The `sheetName` export option renames **Pivot View**, and `customExcelHeader` adds its rows above the Pivot View. Excel cell providers, such as formulas, apply to source columns and are only used by the source-mode export.
 
 These two sheets are snapshots. To also include a refreshable Excel PivotTable, use `new ExcelExportService(pivot, { includeNativeSummary: true })`. The experimental writer supports one text field and one Sum. When the layout supplies both, this option adds **Pivot Summary** and a two-column **Pivot Input** sheet. Edit **Pivot Input** and refresh the summary in Excel.
 

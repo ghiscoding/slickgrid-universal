@@ -381,7 +381,13 @@ export class SlickPivot implements SlickPlugin {
   init(grid: SlickGrid, containerService?: ContainerService) {
     this._grid = grid;
     this._containerService = containerService;
-    this._headerGroupingService = containerService?.get<HeaderGroupingService>('HeaderGroupingService') ?? undefined;
+    const gridOptions = grid.getOptions();
+    // same condition the wrappers use to enable the service, it must not take over a Draggable Grouping pre-header
+    const usesHeaderGrouping =
+      !!gridOptions.createPreHeaderPanel && (!!gridOptions.createTopHeaderPanel || !gridOptions.enableDraggableGrouping);
+    this._headerGroupingService = usesHeaderGrouping
+      ? (containerService?.get<HeaderGroupingService>('HeaderGroupingService') ?? undefined)
+      : undefined;
     this._headerRowHeight = this._options.headerRowHeight ?? grid.getOptions().preHeaderPanelHeight ?? 25;
     this._dedicatedGrid = grid.getData() === this.rowModel;
     if (this._dedicatedGrid) {
@@ -1373,7 +1379,7 @@ export class SlickPivot implements SlickPlugin {
         ...template,
         id,
         field: id,
-        name,
+        name: this.toHeaderName(name),
         sortable: options.enableSorting && rowFieldIds.length > 0,
         reorderable: false,
         excludeFromColumnPicker: true,
@@ -1578,8 +1584,8 @@ export class SlickPivot implements SlickPlugin {
       ...template,
       id,
       field: id,
-      name: lastSegment?.label ?? '',
-      columnGroup: groupPath.map((segment) => segment.label).join(' › ') || undefined,
+      name: this.toHeaderName(lastSegment?.label ?? ''),
+      columnGroup: this.toHeaderName(groupPath.map((segment) => segment.label).join(' › ')) || undefined,
       sortable: options.enableSorting && this.getRowFieldIds().length > 0,
       reorderable: false,
       cssClass: joinClasses(
@@ -1904,6 +1910,11 @@ export class SlickPivot implements SlickPlugin {
       return value.toLocaleDateString();
     }
     return String(value);
+  }
+
+  /** Generated header names hold data values, which the grid must show as text even when it renders HTML */
+  protected toHeaderName(text: string): string {
+    return this._grid?.getOptions().enableHtmlRendering === false ? text : escapeHtml(text);
   }
 
   protected valueFormatter(_row: number, _cell: number, value: any, column: Column): string {

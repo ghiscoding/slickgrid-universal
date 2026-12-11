@@ -21,10 +21,6 @@ export default defineConfig(() => {
     preview: {
       port: 8888,
     },
-    optimizeDeps: {
-      // During local PivotTable development the writer can change without a package version change.
-      exclude: ['excel-builder-vanilla/pivot'],
-    },
     server: {
       port: 8888,
       cors: true,

@@ -452,5 +452,3 @@ export class SlickPivotFieldList implements SlickPlugin {
     }
   }
 }
-
-// extend Slick namespace on window object when building as iife

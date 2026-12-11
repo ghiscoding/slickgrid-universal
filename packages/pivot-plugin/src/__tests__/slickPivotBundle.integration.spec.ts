@@ -96,6 +96,64 @@ describe('pivot external resources with the vanilla bundle', () => {
     bundle.dispose();
   });
 
+  it('leaves the HeaderGroupingService alone when Draggable Grouping owns the pre-header', async () => {
+    const container = document.createElement('div');
+    container.className = 'slickgrid-container';
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [{ id: 'region', field: 'region', name: 'Region' }],
+      {
+        enableDraggableGrouping: true,
+        externalResources: [pivot],
+        pivotOptions: { pivotMode: false, spec: { rows: ['region'] } },
+      },
+      [{ id: 1, region: 'East' }]
+    );
+    const initSpy = vi.spyOn(bundle.headerGroupingService, 'init');
+    const disposeSpy = vi.spyOn(bundle.headerGroupingService, 'dispose');
+
+    await pivot.setPivotMode(true);
+    await pivot.setPivotMode(false);
+
+    expect(disposeSpy).not.toHaveBeenCalled();
+    expect(initSpy).not.toHaveBeenCalled();
+    bundle.dispose();
+  });
+
+  it('shows data values in generated headers as text', async () => {
+    const container = document.createElement('div');
+    container.className = 'slickgrid-container';
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const label = '<img src=x onerror="window.__pivotXss=1">';
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'year', field: 'year', name: 'Year' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          spec: { rows: ['region'], columns: ['year', 'region'], values: [{ field: 'amount', aggregator: 'sum' }] },
+        },
+      },
+      [{ id: 1, region: label, year: 'R&D', amount: 5 }]
+    );
+
+    await pivot.setPivotMode(true);
+    const grid = bundle.slickGrid!;
+    const column = grid.getColumns().find((col) => pivot.getColumnInfo(col.id)?.leafSegment?.label === label)!;
+    expect(column.columnGroup).toBe('R&amp;D');
+    expect(container.querySelector('.slick-header img')).toBeNull();
+    expect(Array.from(container.querySelectorAll('.slick-header-column .slick-column-name')).map((elm) => elm.textContent)).toContain(label);
+    bundle.dispose();
+  });
+
   it('commits the active source edit before switching to Pivot Mode', async () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';

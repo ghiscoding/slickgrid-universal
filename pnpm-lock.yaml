@@ -1814,22 +1814,22 @@ importers:
       '@slickgrid-universal/common':
         specifier: workspace:*
         version: link:../common
-      '@slickgrid-universal/excel-export':
-        specifier: workspace:*
-        version: link:../excel-export
       '@slickgrid-universal/utils':
         specifier: workspace:*
         version: link:../utils
-      excel-builder-vanilla:
-        specifier: ^5.4.0
-        version: 5.4.0
     devDependencies:
+      '@slickgrid-universal/excel-export':
+        specifier: workspace:*
+        version: link:../excel-export
       autoprefixer:
         specifier: ^10.6.2
         version: 10.7.1(postcss@8.5.34)
       cssnano:
         specifier: ^9.9.0
         version: 9.9.0(postcss@8.5.34)
+      excel-builder-vanilla:
+        specifier: ^5.4.0
+        version: 5.4.0
       postcss:
         specifier: 'catalog:'
         version: 8.5.34

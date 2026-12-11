@@ -1,5 +1,5 @@
 import { ExcelExportService as GridExcelExportService } from '@slickgrid-universal/excel-export';
-import { createWorkbook, downloadExcelFile, type ExcelColumnMetadata, type Workbook } from 'excel-builder-vanilla';
+import { createWorkbook, downloadExcelFile, type ExcelColumnMetadata, type Workbook, type Worksheet } from 'excel-builder-vanilla';
 import type { PivotWorkbookOptions } from 'excel-builder-vanilla/pivot';
 
 import type { SlickPivot } from './slickPivot.js';
@@ -17,6 +17,14 @@ export interface PivotExcelServiceOptions {
   includeNativeSummary?: boolean;
 }
 
+/** Options of the grid export that also apply to the Pivot View sheet. */
+interface PivotViewSheetOptions {
+  /** Name of the Pivot View sheet, defaults to "Pivot View". */
+  sheetName?: string;
+  /** Adds rows above the Pivot View, like `excelExportOptions.customExcelHeader` does for an ordinary export. */
+  customExcelHeader?: (workbook: Workbook, sheet: Worksheet) => void;
+}
+
 /** Excel export resource for grids that can switch between source and Pivot mode. */
 export class ExcelExportService extends GridExcelExportService {
   constructor(
@@ -28,14 +36,26 @@ export class ExcelExportService extends GridExcelExportService {
 
   protected override async prepareWorkbook(): Promise<void> {
     if (this.pivot.isPivotMode()) {
-      this._workbook = await buildGridPivotWorkbook(this.pivot, this.options);
+      const viewOptions: PivotViewSheetOptions = {
+        sheetName: this._excelExportOptions.sheetName,
+        customExcelHeader: this._gridOptions?.excelExportOptions?.customExcelHeader,
+      };
+      this._workbook = await buildGridPivotWorkbook(this.pivot, this.options, viewOptions);
+      this._stylesheet = this._workbook.getStyleSheet();
+      this._sheet = this._workbook.worksheets[0];
+      // cell providers (e.g. formulas) map source columns, which the Pivot View does not have
+      this._cellProviders = [];
     } else {
       await super.prepareWorkbook();
     }
   }
 }
 
-async function buildGridPivotWorkbook(pivot: SlickPivot, options: PivotExcelServiceOptions): Promise<Workbook> {
+async function buildGridPivotWorkbook(
+  pivot: SlickPivot,
+  options: PivotExcelServiceOptions,
+  viewOptions: PivotViewSheetOptions
+): Promise<Workbook> {
   const rootKey = PivotEngine.getNodeKey([]);
   const sourceRows = await pivot.getCellSourceRows(rootKey, rootKey);
   const sourceColumns = pivot
@@ -52,20 +72,23 @@ async function buildGridPivotWorkbook(pivot: SlickPivot, options: PivotExcelServ
 
     if (rowField && valueField && sourceRows.length) {
       const engine = pivot.getEngine();
-      return buildPivotWorkbook({
-        view: pivot,
-        sourceColumns,
-        rowField: engine.getFieldLabel(rowField),
-        valueField: engine.getFieldLabel(valueField),
-        rows: sourceRows.map((row) => [engine.getFieldValue(rowField, row), engine.getFieldValue(valueField, row)] as const),
-      });
+      return buildPivotWorkbook(
+        {
+          view: pivot,
+          sourceColumns,
+          rowField: engine.getFieldLabel(rowField),
+          valueField: engine.getFieldLabel(valueField),
+          rows: sourceRows.map((row) => [engine.getFieldValue(rowField, row), engine.getFieldValue(valueField, row)] as const),
+        },
+        viewOptions
+      );
     }
   }
   const workbook = createWorkbook();
   if (sourceColumns?.length) {
     addSourceSheet(workbook, sourceRows.length, sourceColumns);
   }
-  addPivotView(workbook, pivot);
+  addPivotView(workbook, pivot, viewOptions);
   return workbook;
 }
 
@@ -77,7 +100,7 @@ export async function downloadPivotExcelFile(source: SlickPivot | PivotExcelExpo
   await downloadExcelFile(await buildPivotWorkbook(options), filename);
 }
 
-async function buildPivotWorkbook(options: PivotExcelExportOptions): Promise<Workbook> {
+async function buildPivotWorkbook(options: PivotExcelExportOptions, viewOptions: PivotViewSheetOptions = {}): Promise<Workbook> {
   const { createPivotWorkbook } = await import('excel-builder-vanilla/pivot');
   const sourceColumns = options.sourceColumns;
   const workbookOptions = sourceColumns?.length ? { ...options, sourceSheetName: 'Pivot Input' } : options;
@@ -95,7 +118,7 @@ async function buildPivotWorkbook(options: PivotExcelExportOptions): Promise<Wor
     addSourceSheet(workbook, options.rows.length, sourceColumns);
   }
   if (options.view) {
-    addPivotView(workbook, options.view);
+    addPivotView(workbook, options.view, viewOptions);
   }
   return workbook;
 }
@@ -123,10 +146,11 @@ function addSourceSheet(workbook: Workbook, rowCount: number, columns: NonNullab
   prependWorksheet(workbook, source);
 }
 
-function addPivotView(workbook: Workbook, pivot: SlickPivot): void {
+function addPivotView(workbook: Workbook, pivot: SlickPivot, viewOptions: PivotViewSheetOptions = {}): void {
   const grid = pivot.isPivotMode() ? pivot.getGrid() : undefined;
   const columns = (grid?.getColumns() ?? pivot.getColumns()).filter((column) => !column.hidden);
-  const worksheet = workbook.createWorksheet({ name: 'Pivot View' });
+  const worksheet = workbook.createWorksheet({ name: viewOptions.sheetName || 'Pivot View' });
+  viewOptions.customExcelHeader?.(workbook, worksheet);
   const bold = workbook.styleSheet.createFormat({ font: { bold: true } }).id;
   const template = document.createElement('template');
   const textFromHtml = (html: string): string => {
@@ -163,7 +187,8 @@ function addPivotView(workbook: Workbook, pivot: SlickPivot): void {
   );
 
   worksheet.setColumns(columns.map((column) => ({ width: Math.max(14, Math.ceil((column.width ?? 100) / 7)) })));
-  worksheet.setData([headers, ...rows]);
+  // keep the rows a custom header added, as the ordinary grid export does
+  worksheet.setData([...worksheet.data, headers, ...rows]);
   prependWorksheet(workbook, worksheet);
 }
 
