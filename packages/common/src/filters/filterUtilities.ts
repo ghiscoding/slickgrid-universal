@@ -1,4 +1,5 @@
 import { createDomElement, htmlEncodeWithPadding } from '@slickgrid-universal/utils';
+
 import { getCollectionFromObjectWhenEnabled } from '../commonEditorFilter/commonEditorFilterUtils.js';
 import { Constants } from '../constants.js';
 import type { SlickGrid } from '../core/slickGrid.js';

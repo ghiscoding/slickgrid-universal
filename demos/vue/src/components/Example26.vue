@@ -14,6 +14,7 @@ import {
   type SliderOption,
 } from 'slickgrid-vue';
 import { createApp, onBeforeMount, ref, type ComponentPublicInstance, type Ref } from 'vue';
+
 import { CustomVueComponentEditor } from './custom-viewModelEditor.js';
 import { CustomVueComponentFilter } from './custom-viewModelFilter.js';
 import CustomTitleFormatter from './CustomTitleFormatterComponent.vue';

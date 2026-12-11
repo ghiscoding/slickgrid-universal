@@ -8,6 +8,7 @@ import type {
   Subscription,
 } from '@slickgrid-universal/common';
 import { effect, signal } from 'alien-signals';
+
 import './example30-pager.scss';
 
 /**

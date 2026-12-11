@@ -1,5 +1,6 @@
 import { type Column, type Formatter, type GridOption, type ItemMetadata } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import './example47.scss';
 

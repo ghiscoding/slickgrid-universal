@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, type OnInit } from '@angular/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
+
 import {
   Aggregators,
   AngularSlickgridComponent,

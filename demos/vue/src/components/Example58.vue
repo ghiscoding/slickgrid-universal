@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SlickgridVue, type Column, type Formatter, type GridOption, type ItemMetadata, type SlickgridVueInstance } from 'slickgrid-vue';
 import { onBeforeMount, ref, type Ref } from 'vue';
+
 import './example58.scss';
 
 const MONTH_FIELDS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const;

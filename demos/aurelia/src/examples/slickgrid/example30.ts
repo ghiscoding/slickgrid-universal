@@ -25,6 +25,7 @@ import {
   type SliderOption,
   type VanillaCalendarOption,
 } from 'aurelia-slickgrid';
+
 import COUNTRIES_COLLECTION_URL from './data/countries.json?url';
 import { showToast } from './utilities.js';
 import './example30.scss'; // provide custom CSS/SASS styling

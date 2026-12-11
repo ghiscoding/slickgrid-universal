@@ -21,6 +21,7 @@ import type {
 } from '@slickgrid-universal/common';
 import { mapOperatorByFieldType, mapOperatorType, type FieldType } from '@slickgrid-universal/common';
 import { getHtmlStringOutput, stripTags } from '@slickgrid-universal/utils';
+
 import type {
   GraphqlCursorPaginationOption,
   GraphqlCustomFilteringOption,

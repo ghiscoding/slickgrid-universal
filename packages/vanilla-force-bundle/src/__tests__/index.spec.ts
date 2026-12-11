@@ -1,5 +1,6 @@
 import { Aggregators, Formatters, SlickGlobalEditorLock } from '@slickgrid-universal/common';
 import { describe, expect, it } from 'vitest';
+
 import { Slicker, VanillaForceGridBundle } from '../index.js';
 
 describe('Vanilla Force bundle entry point', () => {

@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs';
+
 import { afterAll, describe, expect, test, type TestContext } from 'vitest';
+
 import { SlickDataView } from '../../packages/common/src/core/slickDataView.js';
 import type { Aggregator } from '../../packages/common/src/interfaces/aggregator.interface.js';
 

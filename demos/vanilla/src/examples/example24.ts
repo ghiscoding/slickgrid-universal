@@ -1,6 +1,7 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import { Editors, SlickEventHandler, type Column, type GridOption } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import './example24.scss';
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { FORMULA_ERROR } from '../formula-errors.js';
 import { createFormulaFunctionRegistry, FORMULA_BUILT_IN_FUNCTIONS, formulaDateToSerial, formulaReference } from '../formula-functions.js';
 import { compileFormulaLazyIfTree, isFormulaPositionInString, normalizeFormulaOperators, rewriteFormulaLazyIfCalls } from '../formula-syntax.js';

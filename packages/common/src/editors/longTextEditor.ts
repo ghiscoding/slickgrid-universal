@@ -1,5 +1,6 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import { createDomElement, getOffset, toSentenceCase, type HtmlElementPosition } from '@slickgrid-universal/utils';
+
 import { SlickEventHandler } from '../core/slickCore.js';
 import { textValidator } from '../editorValidators/textValidator.js';
 import type {

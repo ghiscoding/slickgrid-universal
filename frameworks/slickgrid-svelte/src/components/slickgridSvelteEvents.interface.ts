@@ -66,6 +66,7 @@ import type {
   SlickRange,
   TreeToggleStateChange,
 } from '@slickgrid-universal/common';
+
 import type { SlickgridSvelteInstance } from '../models/slickgridSvelteInstance.interface.js';
 
 export type SvelteSlickEventHandler<T, R = void> = (event: CustomEvent<{ eventData: any; args: T }>) => R;

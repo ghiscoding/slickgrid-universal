@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SlickgridSvelte, type Column, type GridOption, type SlickgridSvelteInstance } from 'slickgrid-svelte';
   import { tick } from 'svelte';
+
   import './example07.scss';
 
   const NB_ITEMS = 200;

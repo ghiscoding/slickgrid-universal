@@ -6,7 +6,7 @@ import Example39 from '../components/Example39.vue';
 import Home from '../Home.vue';
 
 export const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'root', redirect: '/example01' },
+  { path: '/', name: 'root', redirect: '/example34' },
   { path: '/home', name: 'home', component: Home },
   { path: '/example01', name: '1- Basic Grid / 2 Grids', component: Example01 },
   { path: '/example02', name: '2- Formatters', component: () => import('../components/Example02.vue') },

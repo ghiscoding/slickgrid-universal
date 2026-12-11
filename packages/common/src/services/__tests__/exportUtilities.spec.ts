@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import type { Column, GridOption, Locale } from '../../interfaces/index.js';
 import {
   createColspanHiddenCellChecker,

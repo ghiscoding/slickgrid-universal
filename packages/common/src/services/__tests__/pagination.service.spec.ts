@@ -2,6 +2,7 @@
 
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { RxJsResourceStub } from '../../../../../test/rxjsResourceStub.js';
 import { SlickEvent, SlickEventData, type SlickDataView, type SlickGrid } from '../../core/index.js';
 import type { BackendServiceApi, Column, CursorPageInfo, GridOption, Pagination } from '../../interfaces/index.js';

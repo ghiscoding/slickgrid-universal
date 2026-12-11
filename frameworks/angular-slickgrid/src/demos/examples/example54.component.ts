@@ -1,6 +1,7 @@
 import { Component, inject, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { WebMcpService, type SlickGridState } from '@slickgrid-universal/web-mcp';
+
 import { AngularGridInstance, AngularSlickgridComponent, AngularUtilService, type Column, type GridOption } from '../../library';
 
 const NB_ITEMS = 2000;

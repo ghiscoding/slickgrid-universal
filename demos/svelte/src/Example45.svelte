@@ -3,6 +3,7 @@
   import { SvelteRowDetailView } from '@slickgrid-universal/svelte-row-detail-plugin';
   import { SlickgridSvelte, type Column, type GridOption, type SlickgridSvelteInstance } from 'slickgrid-svelte';
   import { onDestroy } from 'svelte';
+
   import type { Distributor, OrderData } from './data/example45.model.js';
   import Example45Detail from './Example45Detail.svelte';
   import Example45Preload from './Example45Preload.svelte';

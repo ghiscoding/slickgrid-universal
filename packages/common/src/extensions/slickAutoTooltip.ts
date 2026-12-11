@@ -1,4 +1,5 @@
 import { getHtmlStringOutput, stripTags } from '@slickgrid-universal/utils';
+
 import { SlickEventHandler, type SlickEventData } from '../core/slickCore.js';
 import { type SlickGrid } from '../core/slickGrid.js';
 import type { AutoTooltipOption, Column } from '../interfaces/index.js';

@@ -14,6 +14,7 @@ import {
   type TranslaterService,
 } from '@slickgrid-universal/common';
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest';
+
 import type { GraphqlServiceApi, GraphqlServiceOption } from '../../interfaces/index.js';
 import { GraphqlService } from './../graphql.service.js';
 

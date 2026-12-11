@@ -2,6 +2,7 @@ import { BindingEventService } from '@slickgrid-universal/binding';
 import { createDomElement, emptyElement, isObjectEmpty, isPrimitiveValue, toSentenceCase } from '@slickgrid-universal/utils';
 import autocompleter from 'autocompleter';
 import type { AutocompleteItem, AutocompleteSettings } from 'autocompleter';
+
 import {
   addAutocompleteLoadingByOverridingFetch,
   applyAutocompleteRenderer,

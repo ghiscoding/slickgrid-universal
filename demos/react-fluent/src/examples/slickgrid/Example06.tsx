@@ -1,5 +1,9 @@
+import { Button } from '@fluentui/react-components';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import React, { useEffect, useRef, useState } from 'react';
+
+import './example06.scss'; // provide custom CSS/SASS styling
+
 import {
   Filters,
   Formatters,
@@ -10,9 +14,6 @@ import {
   type TreeToggledItem,
   type TreeToggleStateChange,
 } from 'slickgrid-react';
-import './example06.scss'; // provide custom CSS/SASS styling
-
-import { Button } from '@fluentui/react-components';
 
 const NB_ITEMS = 500;
 

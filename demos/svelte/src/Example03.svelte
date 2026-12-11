@@ -16,6 +16,7 @@
     type SliderOption,
     type VanillaCalendarOption,
   } from 'slickgrid-svelte';
+
   import SAMPLE_COLLECTION_DATA from './data/collection_100_numbers.json';
   import SAMPLE_COLLECTION_DATA_URL from './data/collection_100_numbers.json?url';
   import COUNTRIES_COLLECTION from './data/countries.json';

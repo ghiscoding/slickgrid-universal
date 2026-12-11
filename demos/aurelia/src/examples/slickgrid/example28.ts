@@ -14,6 +14,7 @@ import {
   type GridOption,
   type SlickDataView,
 } from 'aurelia-slickgrid';
+
 import './example28.scss'; // provide custom CSS/SASS styling
 
 export class Example28 {

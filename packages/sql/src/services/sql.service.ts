@@ -17,6 +17,7 @@ import type {
   SortDirection,
 } from '@slickgrid-universal/common';
 import { getHtmlStringOutput, stripTags } from '@slickgrid-universal/utils';
+
 import type { SqlResult } from '../interfaces/sqlResult.interface.js';
 import type { SqlFilteringOption, SqlServiceOption, SqlSortingOption } from '../interfaces/sqlServiceOption.interface.js';
 

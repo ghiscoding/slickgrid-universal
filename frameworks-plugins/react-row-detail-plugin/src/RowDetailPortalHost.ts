@@ -1,5 +1,6 @@
 import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
 import type { ReactRowDetailView, RowDetailPortalEntry } from './reactRowDetailView.js';
 
 /** Render row details under this component's React providers. */

@@ -15,6 +15,7 @@ import {
   type SlickDataView,
   type SlickGrid,
 } from 'aurelia-slickgrid';
+
 import { ExampleDetailPreload } from './example-detail-preload.js';
 import { Example47DetailView } from './example47-detail-view.js';
 

@@ -1,4 +1,5 @@
 import { createDomElement, isNumber } from '@slickgrid-universal/utils';
+
 import { type Formatter } from './../interfaces/index.js';
 import { formatNumber } from './../services/utilities.js';
 import { retrieveFormatterOptions } from './formatterUtilities.js';

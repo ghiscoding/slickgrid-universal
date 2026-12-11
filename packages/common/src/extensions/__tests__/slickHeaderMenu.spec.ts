@@ -1,5 +1,6 @@
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+
 import { TranslateServiceStub } from '../../../../../test/translateServiceStub.js';
 import { SlickEvent, SlickEventData, SlickGrid, type SlickDataView } from '../../core/index.js';
 import { ExtensionUtility } from '../../extensions/extensionUtility.js';

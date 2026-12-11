@@ -1,4 +1,5 @@
 import { titleCase, toKebabCase } from '@slickgrid-universal/utils';
+
 import { type BasePubSubService } from './types/basePubSubService.interface.js';
 import { type EventNamingStyle } from './types/eventNamingStyle.type.js';
 import { type EventSubscription, type Subscription } from './types/eventSubscription.interface.js';

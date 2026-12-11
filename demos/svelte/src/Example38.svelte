@@ -13,6 +13,7 @@
     type OnRowCountChangedEventArgs,
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
+
   import customerData from './data/customers_100.json';
 
   const CARET_HTML_ESCAPED = '%5E';

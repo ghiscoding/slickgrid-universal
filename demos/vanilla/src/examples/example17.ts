@@ -9,6 +9,7 @@ import {
   type Grouping,
 } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 // use any of the Styling Theme
 // import '../material-styles.scss';

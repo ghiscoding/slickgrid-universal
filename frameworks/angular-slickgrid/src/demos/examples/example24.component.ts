@@ -2,6 +2,7 @@ import { Component, inject, signal, ViewEncapsulation, type OnDestroy, type OnIn
 import { TranslateService } from '@ngx-translate/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import type { Subscription } from 'rxjs';
+
 import {
   AngularSlickgridComponent,
   Filters,

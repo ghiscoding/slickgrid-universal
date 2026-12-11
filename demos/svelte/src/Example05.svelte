@@ -12,6 +12,7 @@
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
   import { tick } from 'svelte';
+
   import { getCustomerDataApiMock } from './data/odataMock.js';
 
   const defaultPageSize = 20;

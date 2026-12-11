@@ -1,5 +1,6 @@
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { Editors, type AureliaGridInstance, type Column, type GridOption, type ItemMetadata } from 'aurelia-slickgrid';
+
 import './example43.scss';
 
 export class Example43 {

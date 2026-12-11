@@ -1,6 +1,7 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement, emptyElement } from '@slickgrid-universal/utils';
+
 import { Constants } from '../constants.js';
 import { SlickEventHandler, type SlickEventData } from '../core/slickCore.js';
 import { type SlickDataView } from '../core/slickDataView.js';

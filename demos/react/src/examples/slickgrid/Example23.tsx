@@ -19,6 +19,7 @@ import {
   type SlickgridReactInstance,
   type SliderRangeOption,
 } from 'slickgrid-react';
+
 import { CustomInputFilter } from './custom-inputFilter.js';
 
 const NB_ITEMS = 1500;

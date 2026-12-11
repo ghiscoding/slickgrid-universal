@@ -3,6 +3,7 @@ import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
 // import { TOptions as I18NOptions } from 'i18next';
 import { resolve } from 'aurelia';
 import { Editors, Formatters, type AureliaGridInstance, type Column, type GridOption } from 'aurelia-slickgrid';
+
 import './example35.scss';
 
 const NB_ITEMS = 20;

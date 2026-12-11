@@ -2,6 +2,7 @@ import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService, type FormulaCustomFunctionParams, type FormulaStoreSnapshot } from '@slickgrid-universal/formula-editor';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import '@slickgrid-universal/formula-editor/dist/styles/css/slick-formula-salesforce.css';
+
 import './example59.scss';
 import {
   Aggregators,

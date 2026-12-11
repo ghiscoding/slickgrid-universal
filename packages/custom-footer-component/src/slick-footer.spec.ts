@@ -1,6 +1,7 @@
 import { SlickEvent, type CustomFooterOption, type GridOption, type SlickGrid } from '@slickgrid-universal/common';
 import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { TranslateServiceStub } from '../../../test/translateServiceStub.js';
 import { SlickFooterComponent } from './slick-footer.component.js';
 

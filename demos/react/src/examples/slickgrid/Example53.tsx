@@ -11,6 +11,7 @@ import {
   type SlickGrid,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example53.scss';
 
 const NB_ITEMS = 2000;

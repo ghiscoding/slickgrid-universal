@@ -1,4 +1,5 @@
 import { removeAccentFromText } from '@slickgrid-universal/utils';
+
 import { SortDirectionNumber } from '../enums/sortDirectionNumber.enum.js';
 import type { Column, GridOption, SortComparer } from '../interfaces/index.js';
 

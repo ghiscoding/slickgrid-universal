@@ -31,6 +31,7 @@ import {
   toArithmeticNumber,
   unwrapFormulaReference,
 } from '@slickgrid-universal/formula-engine';
+
 import {
   compactFormulaRange,
   expandFormulaRanges,

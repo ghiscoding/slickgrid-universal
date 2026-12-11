@@ -15,6 +15,7 @@ import {
   type CSSStyleDeclarationWritable,
 } from '@slickgrid-universal/utils';
 import type { TrustedHTML } from 'trusted-types/lib';
+
 import { Constants } from '../constants.js';
 import type { SelectionModel } from '../enums/index.js';
 import { copyCellToClipboard } from '../formatters/formatterUtilities.js';

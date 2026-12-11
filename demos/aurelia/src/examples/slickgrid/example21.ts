@@ -1,5 +1,6 @@
 import { bindable } from 'aurelia';
 import { Formatters, type AureliaGridInstance, type Column, type GridOption, type OperatorType } from 'aurelia-slickgrid';
+
 import './example21.scss';
 
 export class Example21 {

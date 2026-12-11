@@ -8,6 +8,7 @@ import {
   type GridStateChange,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example10.scss'; // provide custom CSS/SASS styling
 
 const Example10: React.FC = () => {

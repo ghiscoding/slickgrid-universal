@@ -11,6 +11,7 @@ import {
   type GridOption,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import { showToast } from './utilities.js';
 import './example09.scss'; // provide custom CSS/SASS styling
 

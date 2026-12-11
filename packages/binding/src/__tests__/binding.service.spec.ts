@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { BindingService } from '../binding.service.js';
 
 class InspectableBinding extends BindingService {

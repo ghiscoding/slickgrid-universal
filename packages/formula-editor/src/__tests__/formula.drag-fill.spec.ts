@@ -1,6 +1,7 @@
 import { SlickRange } from '@slickgrid-universal/common';
 import type { Column } from '@slickgrid-universal/common';
 import { describe, expect, it, vi } from 'vitest';
+
 import { getFillSeriesValue, handleFormulaDragFill, translateFormulaReferences } from '../formula.drag-fill.js';
 import type { FormulaDragFillContext } from '../interfaces/index.js';
 

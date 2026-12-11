@@ -1,4 +1,5 @@
 import { createDomElement } from '@slickgrid-universal/common';
+
 import type { SalesforceGridOption } from './salesforce-grid-option.interface.js';
 import { AUTO_FIX_RESIZE_EXECUTIONS_PER_MINUTE } from './salesforce-resizer.service.js';
 

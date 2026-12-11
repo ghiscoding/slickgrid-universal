@@ -2,6 +2,7 @@ import { Component, ViewEncapsulation, type OnDestroy, type OnInit } from '@angu
 import { FormsModule } from '@angular/forms';
 import { faker } from '@faker-js/faker';
 import { AngularRowDetailView } from '@slickgrid-universal/angular-row-detail-plugin';
+
 import { AngularSlickgridComponent, type AngularGridInstance, type Column, type GridOption } from '../../library';
 import { Example45DetailComponent, type Distributor, type OrderData } from './example45-detail.component';
 import { RowDetailPreloadComponent } from './rowdetail-preload.component';

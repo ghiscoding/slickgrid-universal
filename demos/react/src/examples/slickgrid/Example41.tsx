@@ -7,6 +7,7 @@ import {
   type GridOption,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example41.scss';
 
 const Example41: React.FC = () => {

@@ -12,6 +12,7 @@ import {
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService } from '@slickgrid-universal/formula-editor';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import './example49.scss';
 

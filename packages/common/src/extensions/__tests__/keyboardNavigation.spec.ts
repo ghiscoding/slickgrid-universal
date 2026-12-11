@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 // Wire up keyboard navigation through its public entry point.
 import { wireMenuKeyboardNavigation } from '../keyboardNavigation.js';
 

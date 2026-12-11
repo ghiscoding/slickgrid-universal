@@ -12,6 +12,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { onBeforeMount, ref, type Ref } from 'vue';
+
 import './example53.scss';
 
 const NB_ITEMS = 2000;

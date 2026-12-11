@@ -8,6 +8,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { inject, onBeforeMount, onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+
 import type Example45 from './Example45.vue';
 
 export interface Distributor {

@@ -1,4 +1,5 @@
 import { format } from '@formkit/tempo';
+
 import { resizeColumn } from '../../../../../test/cypress/support/resizeColumn';
 
 describe('Example 15: Grid State & Presets using Local Storage', () => {

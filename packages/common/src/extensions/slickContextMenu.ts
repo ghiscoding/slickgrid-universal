@@ -1,5 +1,6 @@
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { extend, isDefined } from '@slickgrid-universal/utils';
+
 import type { SlickEventData } from '../core/slickCore.js';
 import { copyCellToClipboard, getCopyCellValue } from '../formatters/formatterUtilities.js';
 import type {

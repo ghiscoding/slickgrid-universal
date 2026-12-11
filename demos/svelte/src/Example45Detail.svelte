@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SlickgridSvelte, type Column, type GridOption, type GridState, type SlickgridSvelteInstance } from 'slickgrid-svelte';
   import { onMount, untrack } from 'svelte';
+
   import type { Distributor } from './data/example45.model.js';
 
   let { model }: { model: Distributor } = $props();

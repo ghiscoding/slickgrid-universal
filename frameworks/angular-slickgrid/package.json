@@ -25,6 +25,9 @@
     "directory": "dist"
   },
   "main": "src/public_api.ts",
+  "exports": {
+    ".": "./src/public_api.ts"
+  },
   "funding": {
     "type": "ko_fi",
     "url": "https://ko-fi.com/ghiscoding"
@@ -34,9 +37,7 @@
     "angular:cypress": "cypress open --config-file test/cypress.config.ts",
     "angular:cypress:ci": "cypress run --config-file test/cypress.config.ts",
     "angular:preview": "vite preview --outDir=website --port=4300",
-    "build": "pnpm packagr && pnpm run copy:i18n",
-    "packagr": "ng-packagr -p ng-package.json -c tsconfig.json",
-    "copy:i18n": "copyfiles \"src/assets/i18n/*.json\" dist/i18n --flat --stat",
+    "build": "ng run angular-slickgrid:build-library",
     "delete:dist": "remove dist",
     "build:demo": "ng build --configuration=production --base-href=''",
     "lint": "oxlint .",
@@ -106,8 +107,6 @@
     "globals": "catalog:",
     "jsdom": "catalog:",
     "jsdom-global": "catalog:",
-    "native-copyfiles": "catalog:",
-    "ng-packagr": "^22.3.0",
     "ngx-bootstrap": "^22.0.0",
     "oxlint": "catalog:",
     "remove-glob": "catalog:",

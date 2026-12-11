@@ -3,6 +3,7 @@ import { type EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { ReactRowDetailView, RowDetailPortalHost } from '@slickgrid-universal/react-row-detail-plugin';
 import React, { useEffect, useRef, useState } from 'react';
 import { SlickgridReact, type Column, type GridOption, type SlickgridReactInstance } from 'slickgrid-react';
+
 import Example45DetailView, { RowDetailContext, type Distributor, type OrderData } from './Example45-detail-view.js';
 import { Example45Preload } from './Example45-preload.js';
 

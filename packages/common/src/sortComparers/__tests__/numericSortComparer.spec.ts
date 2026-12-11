@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { SortDirectionNumber } from '../../enums/sortDirectionNumber.enum.js';
 import type { Column } from '../../interfaces/column.interface.js';
 import { numericSortComparer } from '../numericSortComparer.js';

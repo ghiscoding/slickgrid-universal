@@ -8,6 +8,7 @@ import {
   type ItemMetadata,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import './example44.scss';
 
 export default function Example44() {

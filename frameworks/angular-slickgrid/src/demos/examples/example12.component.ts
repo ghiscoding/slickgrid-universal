@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { TextExportService } from '@slickgrid-universal/text-export';
 import type { Subscription } from 'rxjs';
+
 import {
   AngularSlickgridComponent,
   Filters,

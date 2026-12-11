@@ -18,6 +18,7 @@
     type SlickgridSvelteInstance,
     type VanillaCalendarOption,
   } from 'slickgrid-svelte';
+
   import COUNTRIES_COLLECTION_URL from './data/countries.json?url';
 
   const NB_ITEMS = 400;

@@ -14,6 +14,7 @@
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
   import { onMount } from 'svelte';
+
   import { companyLogoFormatter } from './utilities.js';
 
   const NB_ITEMS = 200;

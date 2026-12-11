@@ -1,4 +1,5 @@
 import { Component, signal, type OnInit } from '@angular/core';
+
 import {
   AngularSlickgridComponent,
   Formatters,

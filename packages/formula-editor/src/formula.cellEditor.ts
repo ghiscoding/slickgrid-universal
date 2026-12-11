@@ -2,6 +2,7 @@ import { BindingEventService } from '@slickgrid-universal/binding';
 import type { Editor, EditorArguments, EditorValidationResult, SelectionModel } from '@slickgrid-universal/common';
 import { createDomElement, SlickRange } from '@slickgrid-universal/common';
 import { isFormulaPositionInString } from '@slickgrid-universal/formula-engine';
+
 import {
   buildFormulaReferenceCssHash,
   findFormulaReferenceTokens,

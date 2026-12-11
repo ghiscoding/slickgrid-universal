@@ -69,6 +69,7 @@ import { RxJsResource } from '@slickgrid-universal/rxjs-observable';
 import { extend } from '@slickgrid-universal/utils';
 import { dequal } from 'dequal/lite';
 import { Observable } from 'rxjs';
+
 import { GlobalGridOptions } from '../global-grid-options';
 import type { AngularGridInstance, ExternalTestingDependencies, GridOption } from '../models/index';
 import { AngularUtilService } from '../services/angularUtil.service';
@@ -1545,7 +1546,8 @@ export class AngularSlickgridComponent<TData = any> implements AfterViewInit, On
 
     if (this.options.enableRowDetailView) {
       const RowDetailClass = this._registeredResources.find((res: any) => res.pluginName === 'AngularRowDetailView') as
-        ExternalResourceConstructor | undefined;
+        | ExternalResourceConstructor
+        | undefined;
       if (!RowDetailClass) {
         throw new Error(
           '[Angular-Slickgrid] You enabled the Row Detail View feature but you did not provide the "AngularRowDetailView" class as an external resource.'

@@ -10,6 +10,7 @@ import {
   type TreeToggledItem,
   type TreeToggleStateChange,
 } from 'slickgrid-react';
+
 import './example27.scss'; // provide custom CSS/SASS styling
 
 const NB_ITEMS = 500;

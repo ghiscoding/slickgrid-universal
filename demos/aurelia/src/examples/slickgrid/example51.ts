@@ -13,6 +13,7 @@ import {
   type Grouping,
   type MenuCommandItem,
 } from 'aurelia-slickgrid';
+
 import './example51.scss';
 
 const NB_ITEMS = 4000;

@@ -45,15 +45,9 @@ function callParentMethod(model: Item) {
     <h3>{{ model.title }}</h3>
     <div class="row">
       <div class="col-3 detail-label"><label>Assignee:</label> <input :value="model.assignee" class="form-control" /></div>
-      <div class="col-3 detail-label">
-        <label>Reporter:</label> <span>{{ model.reporter }}</span>
-      </div>
-      <div class="col-3 detail-label">
-        <label>Duration:</label> <span>{{ model.duration }}</span>
-      </div>
-      <div class="col-3 detail-label">
-        <label>% Complete:</label> <span>{{ model.percentComplete }}</span>
-      </div>
+      <div class="col-3 detail-label"><label>Reporter:</label> <span>{{ model.reporter }}</span></div>
+      <div class="col-3 detail-label"><label>Duration:</label> <span>{{ model.duration }}</span></div>
+      <div class="col-3 detail-label"><label>% Complete:</label> <span>{{ model.percentComplete }}</span></div>
     </div>
 
     <div class="row">

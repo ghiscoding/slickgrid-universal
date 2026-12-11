@@ -1,4 +1,5 @@
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
+
 import type { SlickGrid } from '../core/slickGrid.js';
 import type { PaginationService } from '../services/pagination.service.js';
 import type { TranslaterService } from '../services/translater.service.js';

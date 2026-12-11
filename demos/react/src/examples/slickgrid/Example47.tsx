@@ -15,6 +15,7 @@ import {
   type Grouping,
   type SlickgridReactInstance,
 } from 'slickgrid-react';
+
 import { ExampleDetailPreload } from './Example-detail-preload.js';
 import Example47DetailView from './Example47-detail-view.js';
 

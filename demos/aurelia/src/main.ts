@@ -5,6 +5,7 @@ import 'bootstrap';
 // import Fetch from 'i18next-fetch-backend';
 import { AureliaSlickGridConfiguration } from 'aurelia-slickgrid';
 import DOMPurify from 'dompurify';
+
 import localeEn from './assets/i18n/en/aurelia-slickgrid.json';
 import localeFr from './assets/i18n/fr/aurelia-slickgrid.json';
 import { DateFormatValueConverter, DecimalValueConverter, StringifyValueConverter } from './examples/resources/value-converters/index.js';

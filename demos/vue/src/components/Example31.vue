@@ -15,6 +15,7 @@ import {
   type SlickgridVueInstance,
 } from 'slickgrid-vue';
 import { onBeforeMount, ref, type Ref } from 'vue';
+
 import Data from './data/customers_100.json';
 
 const defaultPageSize = 20;

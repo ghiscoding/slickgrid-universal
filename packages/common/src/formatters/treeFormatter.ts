@@ -1,4 +1,5 @@
 import { createDomElement } from '@slickgrid-universal/utils';
+
 import { applyHtmlToElement } from '../core/utils.js';
 import { createDocumentFragmentOrElement, getCellValueFromQueryFieldGetter, getTreeDataPropNames } from '../services/utilities.js';
 import { type Formatter, type LAZY_TYPES, type TreeDataOption } from './../interfaces/index.js';

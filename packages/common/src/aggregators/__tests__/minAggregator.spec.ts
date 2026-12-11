@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import type { GroupTotals } from '../../interfaces/grouping.interface.js';
 import { MinAggregator } from '../minAggregator.js';
 

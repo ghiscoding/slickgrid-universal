@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { FilterConditionOption } from '../../interfaces/index.js';
 import { executeDateFilterCondition, getFilterParsedDates } from '../dateFilterCondition.js';
 import { getParsedSearchTermsByFieldType } from '../filterConditionProcesses.js';

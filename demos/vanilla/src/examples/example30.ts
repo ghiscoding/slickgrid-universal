@@ -7,6 +7,7 @@ import {
   type SliderRangeOption,
 } from '@slickgrid-universal/common';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
+
 import { ExampleGridOptions } from './example-grid-options.js';
 import { CustomPager } from './example30-pager.js';
 

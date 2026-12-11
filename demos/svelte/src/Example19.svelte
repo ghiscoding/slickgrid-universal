@@ -10,6 +10,7 @@
     type SlickgridSvelteInstance,
   } from 'slickgrid-svelte';
   import { onDestroy, tick } from 'svelte';
+
   import Example19Detail from './Example19Detail.svelte';
   import ExampleDetailPreload from './ExampleDetailPreload.svelte';
 

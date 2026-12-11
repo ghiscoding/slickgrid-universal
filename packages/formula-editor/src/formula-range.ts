@@ -1,4 +1,5 @@
 import { parseFormulaFunctionArguments, readFormulaString } from '@slickgrid-universal/formula-engine';
+
 import {
   FORMULA_MAX_REFERENCE_CELLS,
   FORMULA_QUOTED_STRING_PATTERN,

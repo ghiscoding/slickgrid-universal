@@ -1,4 +1,5 @@
 import { FORMULA_QUOTED_STRING_PATTERN } from '@slickgrid-universal/formula-engine';
+
 import type { ScannedCalculatedColumnReferences } from './interfaces/calculatedColumnsInternal.interface.js';
 
 const calculatedColumnReferencePattern = new RegExp(String.raw`${FORMULA_QUOTED_STRING_PATTERN}|\[([^\[\]]+)\]`, 'g');

@@ -2,6 +2,7 @@ import { Component, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { CalculatedColumnsPlugin, type CalculatedColumnDefinition } from '@slickgrid-universal/calculated-columns';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
 import { FormulaService } from '@slickgrid-universal/formula-editor';
+
 import {
   Aggregators,
   AngularSlickgridComponent,

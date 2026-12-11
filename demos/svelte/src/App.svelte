@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack, type Component } from 'svelte';
+
   import SvelteLogo from './assets/svelte.svg';
   import Example01 from './Example01.svelte';
   import Example38 from './Example38.svelte';
@@ -83,7 +84,7 @@
     '!./Example39.svelte',
   ]);
 
-  let current = $state(window.location.hash.match(/^#\/example(\d+)$/)?.[1] ?? (window.location.hash === '#/home' ? 'home' : '01'));
+  let current = $state(window.location.hash.match(/^#\/example(\d+)$/)?.[1] ?? (window.location.hash === '#/home' ? 'home' : '34'));
   let menuOpen = $state(false);
   let CurrentExample: Component | undefined = $state.raw();
   let isLoadingExample = $state(false);
@@ -134,7 +135,7 @@
 
   function syncRoute() {
     const match = window.location.hash.match(/^#\/example(\d+)$/);
-    current = match?.[1] ?? (window.location.hash === '#/home' ? 'home' : '01');
+    current = match?.[1] ?? (window.location.hash === '#/home' ? 'home' : '34');
   }
 
   onMount(() => {

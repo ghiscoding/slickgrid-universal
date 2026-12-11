@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { SlickEvent, type SlickDataView, type SlickGrid } from '../../core/index.js';
 import { defaultOnBeforeMoveRows, defaultOnMoveRows } from '../rowMoveUtils.js';
 

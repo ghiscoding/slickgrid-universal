@@ -1,6 +1,7 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
 import type { BasePubSubService, EventSubscription } from '@slickgrid-universal/event-pub-sub';
 import { classNameToList, createDomElement, emptyElement, isEmptyObject } from '@slickgrid-universal/utils';
+
 import { reconcileColumnOrder, setupColumnReorderDrag, setupDropzonePillDrag } from '../core/slickColumnReorderDrag.js';
 import { SlickEvent, SlickEventData, SlickEventHandler } from '../core/slickCore.js';
 import { type SlickDataView } from '../core/slickDataView.js';

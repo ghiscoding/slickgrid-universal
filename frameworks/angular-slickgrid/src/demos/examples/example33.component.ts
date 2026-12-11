@@ -2,6 +2,7 @@ import { Component, signal, ViewEncapsulation, type OnInit } from '@angular/core
 import { FormsModule } from '@angular/forms';
 import { SlickCustomTooltip } from '@slickgrid-universal/custom-tooltip-plugin';
 import { ExcelExportService } from '@slickgrid-universal/excel-export';
+
 import {
   AngularSlickgridComponent,
   createDomElement,

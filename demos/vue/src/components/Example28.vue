@@ -643,7 +643,7 @@ function vueGridReady(grid: SlickgridVueInstance) {
 
 // create a few 15px indentation multiplied by level number
 @for $i from 1 through 6 {
-  .width-#{$i*15}px {
+  .width-#{$i * 15}px {
     width: #{$i * 15}px;
   }
 }

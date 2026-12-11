@@ -1,4 +1,5 @@
 import { skipFormulaString } from '@slickgrid-universal/formula-engine';
+
 import type { FormulaGridCell, FormulaReferenceColorInfo, FormulaReferenceCssHash, FormulaReferenceToken } from './interfaces/index.js';
 
 export {

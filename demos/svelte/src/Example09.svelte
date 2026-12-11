@@ -9,6 +9,7 @@
     type SliderRangeOption,
   } from 'slickgrid-svelte';
   import { tick } from 'svelte';
+
   import { i18n } from './data/i18n.js';
   import './example09.scss';
 

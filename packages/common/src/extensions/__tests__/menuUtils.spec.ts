@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { MenuCommandItem, MenuDivider } from '../../interfaces/index.js';
 import { commandMatcher, normalizeMenuCommandItems } from '../menuUtils.js';
 

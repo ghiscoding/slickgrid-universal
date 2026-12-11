@@ -17,6 +17,7 @@ import {
 } from '@slickgrid-universal/graphql';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { type MultipleSelectOption } from 'multiple-select-vanilla';
+
 import type { TranslateService } from '../translate.service.js';
 import { ExampleGridOptions } from './example-grid-options.js';
 import './example10.scss';

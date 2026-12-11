@@ -12,6 +12,7 @@ import {
   type MultipleSelectOption,
   type VanillaCalendarOption,
 } from 'aurelia-slickgrid';
+
 import { CustomInputFilter } from './custom-inputFilter.js';
 import SAMPLE_COLLECTION_DATA_URL from './data/collection_500_numbers.json?url';
 

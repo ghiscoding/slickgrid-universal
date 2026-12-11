@@ -5,6 +5,7 @@ import { GridOdataService, type OdataOption, type OdataServiceApi } from '@slick
 import { RxJsResource } from '@slickgrid-universal/rxjs-observable';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import { delay, Observable, of, type Subject } from 'rxjs';
+
 import Data from './data/customers_100.json';
 import { ExampleGridOptions } from './example-grid-options.js';
 import './example15.scss';
