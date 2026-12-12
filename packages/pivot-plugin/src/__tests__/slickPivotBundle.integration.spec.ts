@@ -146,6 +146,78 @@ describe('pivot external resources with the vanilla bundle', () => {
     }
   });
 
+  it.each([true, false])('resizes Pivot header levels and restores service ownership with Pivot first = %s', async (pivotFirst) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const resource = {
+      pluginName: 'HostPreHeader',
+      prepareGridOptions: (options: GridOption) => {
+        options.createPreHeaderPanel = true;
+        options.preHeaderPanelHeight = 31;
+      },
+    };
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region', columnGroup: 'Customer' },
+        { id: 'year', field: 'year', name: 'Year', columnGroup: 'Order' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number', columnGroup: 'Order' },
+      ],
+      {
+        showPreHeaderPanel: true,
+        externalResources: pivotFirst ? [pivot, resource] : [resource, pivot],
+        pivotOptions: {
+          pivotMode: false,
+          headerRowHeight: 17,
+          spec: { rows: ['region'], columns: [], values: [{ field: 'amount', aggregator: 'sum' }] },
+        },
+      },
+      [{ id: 1, region: 'East', year: 2023, amount: 10 }]
+    );
+    try {
+      const grid = bundle.slickGrid!;
+      const panel = grid.getPreHeaderPanel()!;
+      const scroller = panel.parentElement!;
+      const originalHeight = scroller.style.height;
+      const service = bundle.headerGroupingService;
+      service.renderPreHeaderRowGroupingTitles();
+      const dispose = vi.spyOn(service, 'dispose');
+      const init = vi.spyOn(service, 'init');
+
+      await pivot.setPivotMode(true);
+      expect(dispose).toHaveBeenCalledOnce();
+      expect(init).not.toHaveBeenCalled();
+      expect(grid.getOptions().showPreHeaderPanel).toBe(false);
+      expect(panel.querySelectorAll('.slick-pivot-header-row')).toHaveLength(0);
+
+      await pivot.updateSpec({ columns: ['year'] });
+      expect(grid.getOptions().showPreHeaderPanel).toBe(true);
+      expect(panel.querySelectorAll('.slick-pivot-header-row')).toHaveLength(1);
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(17);
+      expect(scroller.style.height).toBe('17px');
+
+      await pivot.updateSpec({ columns: ['year', 'region'] });
+      expect(panel.querySelectorAll('.slick-pivot-header-row')).toHaveLength(2);
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(34);
+      expect(scroller.style.height).toBe('34px');
+
+      await pivot.updateSpec({ columns: [] });
+      expect(grid.getOptions().showPreHeaderPanel).toBe(false);
+      expect(panel.querySelectorAll('.slick-pivot-header-row')).toHaveLength(0);
+      expect(init).not.toHaveBeenCalled();
+
+      await pivot.setPivotMode(false);
+      expect(init).toHaveBeenCalledOnce();
+      expect(grid.getOptions().showPreHeaderPanel).toBe(true);
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(31);
+      expect(scroller.style.height).toBe(originalHeight);
+      await vi.waitFor(() => expect(panel.textContent).toContain('Customer'));
+    } finally {
+      bundle.dispose();
+    }
+  });
+
   it('derives supported field types from columns with empty data and honors Pivot overrides', () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';

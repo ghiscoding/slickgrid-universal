@@ -60,7 +60,7 @@
 - [x] Remove the manual post-initialization `setPivotMode(true)` call from the initial Vanilla example.
 - [x] Verify deferred initial activation, cancellation, and teardown in the Vanilla bundle with the source DataView and GridMenu.
 - [x] Verify Vanilla source header groups, original visibility, and configured height return after Pivot Mode ends and after independent Pivot disposal.
-- [ ] Verify pre-header dimensions and service ownership across additional layout and resource-order combinations. Vanilla integration now covers multi-row Pivot headers and restoration with Draggable Grouping in either the pre-header or top header, including independent Pivot disposal.
+- [x] Verify Vanilla pre-header dimensions and service ownership across resource orders and zero-, one-, and multi-level Pivot layouts. Also verify restoration with Draggable Grouping in either the pre-header or top header, including independent disposal.
 - [x] Suspend Draggable Grouping controls and the drop zone during Pivot Mode, then restore them on mode exit or independent disposal. Verify both top-header and pre-header ownership in Vanilla integration tests.
 - [x] Verify Vanilla resource ordering, mode transitions, independent Pivot disposal, and grid destruction in the bundle integration suite.
 - [ ] Verify independent disposal and mode transitions across the framework wrappers.
