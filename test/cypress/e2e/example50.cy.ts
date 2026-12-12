@@ -1075,4 +1075,72 @@ describe('Example 50 - Pivot Table', () => {
     expectAreaFields('rows', ['region', 'country']);
     expectAreaFields('columns', ['orderDate.year']);
   });
+
+  it('downloads a native Excel PivotTable and text exports for Pivot and source modes', () => {
+    const filePrefix = `example50-text-${Date.now()}`;
+    cy.visit(`${Cypress.config('baseUrl')}/example50`);
+    cy.window().its('pivot').should('exist');
+    cy.get('[data-test="dataset-select"]').select('excel');
+    expectHeaderNames(['Row Labels', 'Apples', 'Bananas', 'Grand Total']);
+    cy.get('[data-test="native-excel"]').check();
+    cy.window().then((win: any) => win.grid.setOptions({ excelExportOptions: { filename: `${filePrefix}-native` } }));
+    let exportStartedAt: number;
+    cy.then(() => {
+      exportStartedAt = Date.now();
+    });
+    cy.contains('button', 'Excel Export').click();
+    cy.then(() =>
+      cy.task('readLatestXlsxExport', {
+        downloadsFolder: Cypress.config('downloadsFolder'),
+        fileNamePrefix: `${filePrefix}-native`,
+        timeoutMs: 15000,
+        minModifiedTime: exportStartedAt,
+        sheetIndex: 2,
+      })
+    ).then((xlsx: any) => {
+      expect(xlsx.sheetNames).to.deep.equal(['Pivot View', 'Pivot Summary', 'Source Data']);
+      expect(xlsx.header).to.deep.equal(['myCol1', 'myCol2', 'myCol3', 'myCol4']);
+      expect(xlsx.rowCount).to.equal(5);
+      expect(xlsx.firstDataRow).to.deep.equal(['1', 'Apples', '43', 'Hot']);
+      expect(xlsx.pivotTables).to.have.length(1);
+      expect(xlsx.pivotTables[0]).to.contain('<rowFields count="1">').and.contain('<colFields count="1">');
+      expect(xlsx.pivotTables[0]).to.contain('name="Sum of myCol1"').and.contain('subtotal="sum"');
+      expect(xlsx.pivotCacheDefinitions).to.have.length(1);
+      expect(xlsx.pivotCacheDefinitions[0]).to.contain('sheet="Source Data"').and.contain('ref="A1:D5"').and.contain('recordCount="4"');
+      expect(xlsx.pivotCacheRecords).to.have.length(1);
+      expect(xlsx.pivotCacheRecords[0]).to.contain('count="4"').and.contain('<s v="Hot"/>');
+    });
+    cy.get('[data-test="native-excel"]').uncheck();
+
+    cy.window().then((win: any) => win.grid.setOptions({ textExportOptions: { filename: filePrefix, menuFormats: ['csv', 'txt'] } }));
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible [data-command="export-csv"]').click();
+    cy.readFile(`${Cypress.config('downloadsFolder')}/${filePrefix}.csv`)
+      .should('contain', '"Row Labels","Apples","Bananas","Grand Total"')
+      .and('contain', '"1","1","","1"')
+      .and('contain', '"Grand Total","3","7","10"');
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible [data-command="export-text-delimited"]').click();
+    cy.readFile(`${Cypress.config('downloadsFolder')}/${filePrefix}.txt`)
+      .should('contain', 'Row Labels\tApples\tBananas\tGrand Total')
+      .and('contain', '1\t1\t\t1')
+      .and('contain', 'Grand Total\t3\t7\t10');
+
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).uncheck();
+    cy.window().then((win: any) =>
+      win.grid.setOptions({ textExportOptions: { filename: `${filePrefix}-source`, menuFormats: ['csv', 'txt'] } })
+    );
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible [data-command="export-csv"]').click();
+    cy.readFile(`${Cypress.config('downloadsFolder')}/${filePrefix}-source.csv`)
+      .should('contain', '"myCol1","myCol2","myCol3","myCol4"')
+      .and('contain', '"1","Apples","43","Hot"');
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible [data-command="export-text-delimited"]').click();
+    cy.readFile(`${Cypress.config('downloadsFolder')}/${filePrefix}-source.txt`)
+      .should('contain', 'myCol1\tmyCol2\tmyCol3\tmyCol4')
+      .and('contain', '1\tApples\t43\tHot');
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).check();
+    cy.get('[data-test="dataset-select"]').select('5000');
+  });
 });

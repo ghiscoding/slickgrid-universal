@@ -1,6 +1,7 @@
 import { Filters, Formatters, type Column, type GridOption } from '@slickgrid-universal/common';
 import { SlickPivot, SlickPivotFieldList, type PivotField, type PivotSpec } from '@slickgrid-universal/pivot-plugin';
 import { ExcelExportService } from '@slickgrid-universal/pivot-plugin/excel';
+import { TextExportService } from '@slickgrid-universal/text-export';
 import { Slicker, type SlickVanillaGridBundle } from '@slickgrid-universal/vanilla-bundle';
 import '@slickgrid-universal/pivot-plugin/dist/styles/css/slick.pivot-salesforce.css';
 
@@ -89,6 +90,7 @@ export default class Example50 {
   pivot?: SlickPivot;
   fieldList?: SlickPivotFieldList;
   excelExportService?: ExcelExportService;
+  private excelPivotOptions = { includeNativeSummary: false };
   savedSpec?: PivotSpec;
   rowCount = 5000;
 
@@ -103,7 +105,7 @@ export default class Example50 {
       return;
     }
     this.pivot = new SlickPivot();
-    this.excelExportService = new ExcelExportService(this.pivot);
+    this.excelExportService = new ExcelExportService(this.pivot, this.excelPivotOptions);
     this.fieldList = new SlickPivotFieldList({
       container,
       pivot: this.pivot,
@@ -168,9 +170,11 @@ export default class Example50 {
       editable: true,
       autoEdit: false,
       enableExcelExport: true,
+      enableTextExport: true,
       excelExportOptions: { filename: 'example50-pivot' },
+      textExportOptions: { filename: 'example50-pivot', menuFormats: ['csv', 'txt'] },
       datasetIdPropertyName: 'orderId',
-      externalResources: [this.pivot, this.fieldList, this.excelExportService],
+      externalResources: [this.pivot, this.fieldList, this.excelExportService, new TextExportService()],
       pivotOptions: {
         fields: Object.entries(pivotFieldOptions).map(([id, options]) => ({ id, ...options })),
         pivotMode: true,
@@ -290,13 +294,13 @@ export default class Example50 {
     }
     gridElement.replaceChildren();
     this.pivot = new SlickPivot();
-    this.excelExportService = new ExcelExportService(this.pivot);
+    this.excelExportService = new ExcelExportService(this.pivot, this.excelPivotOptions);
     this.fieldList = new SlickPivotFieldList({ ...this.fieldList!.getOptions(), pivot: this.pivot });
     this.gridOptions = {
       ...this.gridOptions,
       autoResize: { container: gridSlot, calculateAvailableSizeBy: 'container', resizeDetection: 'container', bottomPadding: 0 },
       rtl,
-      externalResources: [this.pivot, this.fieldList, this.excelExportService],
+      externalResources: [this.pivot, this.fieldList, this.excelExportService, new TextExportService()],
       pivotOptions: { ...options, fields: currentFields, pivotMode: false, spec: currentSpec },
     };
     this.gridBundle = new Slicker.GridBundle(gridElement, this.columns, { ...ExampleGridOptions, ...this.gridOptions }, this.dataset);
@@ -336,6 +340,10 @@ export default class Example50 {
 
   exportToExcel(): void {
     void this.excelExportService?.exportToExcel();
+  }
+
+  includeNativeExcelSummary(enabled: boolean): void {
+    this.excelPivotOptions.includeNativeSummary = enabled;
   }
 
   saveLayout(): void {

@@ -271,8 +271,8 @@ export class TextExportService implements ExternalResource, BaseTextExportServic
       // make sure we have a filled object AND that the item doesn't include the "getItem" method
       // this happen could happen with an opened Row Detail as it seems to include an empty Slick DataView (we'll just skip those lines)
       if (itemObj && !itemObj.hasOwnProperty('getItem')) {
-        // Normal row (not grouped by anything) would have an ID which was predefined in the Grid Columns definition
-        if (!this._dataView.getGrouping || (itemObj[this._datasetIdPropName] !== null && itemObj[this._datasetIdPropName] !== undefined)) {
+        // Only grouped data needs an ID to distinguish ordinary rows from group headers and totals.
+        if (!this._hasGroupedItems || (itemObj[this._datasetIdPropName] !== null && itemObj[this._datasetIdPropName] !== undefined)) {
           // get regular row item data
           outputDataStrings.push(this.readRegularRowData(columns, rowNumber, itemObj, cellReaders));
         } else if (this._hasGroupedItems && itemObj.__groupTotals === undefined) {

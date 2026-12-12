@@ -24,6 +24,9 @@ interface ParsedXlsxExport {
   formulaRows: string[][];
   additionalSheetFormulaRows: string[][][];
   definedNames: Array<{ name: string; formula: string }>;
+  pivotTables: string[];
+  pivotCacheDefinitions: string[];
+  pivotCacheRecords: string[];
 }
 
 function isExcelExportFile(fileName: string): boolean {
@@ -226,6 +229,15 @@ function parseXlsxExport(filePath: string, maxDataRows = 10, sheetIndex = 0): Pa
     firstDataRow,
     dataRows,
     formulaRows,
+    pivotTables: [...entries.entries()]
+      .filter(([name]) => /^xl\/pivotTables\/pivotTable\d+\.xml$/.test(name))
+      .map(([, content]) => content.toString('utf8')),
+    pivotCacheDefinitions: [...entries.entries()]
+      .filter(([name]) => /^xl\/pivotCache\/pivotCacheDefinition\d+\.xml$/.test(name))
+      .map(([, content]) => content.toString('utf8')),
+    pivotCacheRecords: [...entries.entries()]
+      .filter(([name]) => /^xl\/pivotCache\/pivotCacheRecords\d+\.xml$/.test(name))
+      .map(([, content]) => content.toString('utf8')),
     definedNames: [...workbookXml.matchAll(/<definedName\b([^>]*)>([\s\S]*?)<\/definedName>/g)].flatMap((match) => {
       const name = match[1].match(/\bname="([^"]+)"/);
       return name ? [{ name: decodeXmlEntities(name[1]), formula: decodeXmlEntities(match[2]) }] : [];

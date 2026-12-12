@@ -497,7 +497,7 @@ describe('ExportService', () => {
           getLength: () => 1,
           getItem: () => ({ orderId: 1, amount: 10 }),
         };
-        const pivotRows = { getLength: () => 1, getItem: () => ({ id: 'total', amount: 42 }) };
+        const pivotRows = { getGrouping: () => [], getLength: () => 1, getItem: () => ({ id: 'total', amount: 42 }) };
         const getData = vi.fn().mockReturnValue(source);
         service.init(
           {
