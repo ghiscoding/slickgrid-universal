@@ -1794,7 +1794,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         header.classList.add(this._options.unorderableColumnCssClass!);
       }
       // name the header (and the cells described by it) from its title only, excluding the focusable resize separator value
-      const colNameElm = createDomElement('span', { id: `${this.uid + m.id}-name`, className: 'slick-column-name' }, header);
+      const colNameId = `${this.uid}${encodeURIComponent(m.id)}-name`;
+      const colNameElm = createDomElement('span', { id: colNameId, className: 'slick-column-name' }, header);
       header.setAttribute('aria-labelledby', colNameElm.id);
       applyHtmlToElement(colNameElm, m.name, this._options);
 
@@ -5633,7 +5634,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     if (usesStickyTransform) {
       this.applyStickyColumnTransform(cellDiv, cell, 'cell');
     }
-    cellDiv.setAttribute('aria-describedby', `${this.uid + m.id}-name`);
+    cellDiv.setAttribute('aria-describedby', `${this.uid}${encodeURIComponent(m.id)}-name`);
     if (colspan > 1) {
       const visibleColspan = this.columns.slice(cell, cell + colspan).filter((column) => !column.hidden).length;
       if (visibleColspan > 1) {
@@ -6030,10 +6031,11 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   protected removeRowFromCache(row: number): void {
     const cacheEntry = this.rowsCache[row];
     if (cacheEntry?.rowNode) {
+      this.triggerEvent(this.onBeforeRemoveCachedRow, { row });
       if (this.activeCellNode && cacheEntry.rowNode.some((node) => node.contains(this._container.ownerDocument.activeElement))) {
         this._restoreActiveCellFocus = true;
+        this.setFocusSink({ preventScroll: true });
       }
-      this.triggerEvent(this.onBeforeRemoveCachedRow, { row });
       if (this._options.enableAsyncPostRenderCleanup && this.postProcessedRows[row]) {
         this.queuePostProcessedRowForCleanup(cacheEntry, this.postProcessedRows[row], row);
       } else {
@@ -7227,7 +7229,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
       if (needToReselectCell) {
         this.activeCellNode = this.getCellNode(this.activeRow, this.activeCell);
-        if (this._restoreActiveCellFocus) {
+        const focused = this._container.ownerDocument.activeElement;
+        if (this._restoreActiveCellFocus && (focused === this._focusSink || focused === this._focusSink2)) {
           this.setFocus();
         }
       }
@@ -8842,11 +8845,11 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     this.setFocusSink();
   }
 
-  protected setFocusSink(): void {
+  protected setFocusSink(options?: FocusOptions): void {
     if (this.tabbingDirection === -1) {
-      this._focusSink.focus();
+      this._focusSink.focus(options);
     } else {
-      this._focusSink2.focus();
+      this._focusSink2.focus(options);
     }
   }
 

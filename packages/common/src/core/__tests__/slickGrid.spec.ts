@@ -1052,11 +1052,21 @@ describe('SlickGrid core file', () => {
       const previousCell = grid.getCellNode(0, 0);
 
       grid.invalidateRow(0);
+      expect(document.activeElement).toBe(grid['_focusSink2']);
       grid.render();
 
       const rerenderedCell = grid.getCellNode(0, 0);
       expect(rerenderedCell).not.toBe(previousCell);
       expect(document.activeElement).toBe(rerenderedCell);
+    });
+
+    it('should keep focus on the sink when removing the active row resets the active cell', () => {
+      grid.focusGridCell();
+
+      grid.setData([], true);
+      grid.render();
+      expect(document.activeElement).toBe(grid['_focusSink2']);
+      expect(grid.getActiveCell()).toBeNull();
     });
 
     it.each([
@@ -3535,13 +3545,18 @@ describe('SlickGrid core file', () => {
       });
 
       it('should expect the header structure to have required ARIA rowgroup/row roles', () => {
-        grid = new SlickGrid<any, Column>(container, items, columns, { ...defaultOptions, showHeaderRow: true });
+        grid = new SlickGrid<any, Column>(container, items, [{ ...columns[0], id: 'first column' }, ...columns.slice(1)], {
+          ...defaultOptions,
+          showHeaderRow: true,
+        });
 
         const headerColumnElm = container.querySelector('[role="columnheader"]') as HTMLDivElement;
         expect(headerColumnElm).toBeTruthy();
-        expect(document.getElementById(headerColumnElm.getAttribute('aria-labelledby')!)?.classList.contains('slick-column-name')).toBe(true);
+        const labelId = headerColumnElm.getAttribute('aria-labelledby')!;
+        expect(labelId).not.toMatch(/\s/);
+        expect(document.getElementById(labelId)?.classList.contains('slick-column-name')).toBe(true);
         const firstCell = container.querySelector('.slick-row[data-row="0"] .slick-cell') as HTMLDivElement;
-        expect(document.getElementById(firstCell.getAttribute('aria-describedby')!)?.classList.contains('slick-column-name')).toBe(true);
+        expect(firstCell.getAttribute('aria-describedby')).toBe(labelId);
         expect(headerColumnElm.parentElement!.classList.contains('slick-header-columns')).toBe(true);
         expect(headerColumnElm.parentElement!.getAttribute('role')).toBe('row');
         expect(headerColumnElm.parentElement!.parentElement!.getAttribute('role')).toBe('rowgroup');
