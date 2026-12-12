@@ -491,6 +491,34 @@ describe('ExportService', () => {
         expect(spyDownload).toHaveBeenCalledWith({ ...optionExpectation, content: removeMultipleSpaces(contentExpectation) });
       });
 
+      it('exports the active row model after the grid switches data sources', async () => {
+        const source = {
+          getGrouping: () => [],
+          getLength: () => 1,
+          getItem: () => ({ orderId: 1, amount: 10 }),
+        };
+        const pivotRows = { getLength: () => 1, getItem: () => ({ id: 'total', amount: 42 }) };
+        const getData = vi.fn().mockReturnValue(source);
+        service.init(
+          {
+            ...gridStub,
+            getData,
+            getOptions: () => ({ datasetIdPropertyName: 'orderId', enableFormattedDataCache: true }),
+            getColumnsInRenderedOrder: () => [{ id: 'amount', field: 'amount', name: 'Amount' }],
+          } as unknown as SlickGrid,
+          container
+        );
+        const download = vi.spyOn(service, 'startDownloadFile').mockImplementation(() => {});
+
+        getData.mockReturnValue(pivotRows);
+        await service.exportToFile(mockExportCsvOptions);
+        expect(download).toHaveBeenLastCalledWith(expect.objectContaining({ content: '"Amount"\n"42"' }));
+
+        getData.mockReturnValue(source);
+        await service.exportToFile(mockExportCsvOptions);
+        expect(download).toHaveBeenLastCalledWith(expect.objectContaining({ content: '"Amount"\n"10"' }));
+      });
+
       it('should keep text row output parity for cache-off, cache-miss, and cache-hit', () => {
         const columns: Column[] = [
           { id: 'userId', field: 'userId', name: 'User Id', exportCsvForceToKeepAsString: true },

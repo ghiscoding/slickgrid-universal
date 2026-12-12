@@ -349,6 +349,13 @@ export class AppRouting {
         viewModel: () => import('./examples/example49.js'),
         title: 'Example49',
       },
+      {
+        route: 'example50',
+        name: 'example50',
+        view: './examples/example50.html',
+        viewModel: () => import('./examples/example50.js'),
+        title: 'Example50',
+      },
       { route: '', redirect: 'example18' },
       { route: '**', redirect: 'example18' },
     ];
