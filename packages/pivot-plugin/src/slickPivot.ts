@@ -244,6 +244,7 @@ export class SlickPivot implements SlickPlugin {
   protected _spec: PivotSpec;
   protected _result?: PivotResult;
   protected _numberFormatters = new Map<number, Intl.NumberFormat>();
+  protected _customHeaderActions = new WeakSet<(...args: any[]) => any>();
   protected _rows: PivotRowItem[] = [];
   protected _rowIndexById = new Map<string, number>();
   protected _keptSelection?: KeptSelection[];
@@ -1507,6 +1508,27 @@ export class SlickPivot implements SlickPlugin {
     const orderedValueColumns = grandTotalsAtStart ? [...grandTotalColumns, ...valueColumns] : [...valueColumns, ...grandTotalColumns];
     orderedValueColumns.forEach((leaf, index) => this.addValueColumn(columns, leaf, index));
 
+    // HeaderMenu adds built-in commands to column definitions. Copy application templates first so those
+    // additions do not mutate the templates shared by other generated columns or the source grid.
+    this._customHeaderActions = new WeakSet();
+    columns.forEach((column) => {
+      if (column.header) {
+        column.header = { ...column.header };
+      }
+      const menu = column.header?.menu;
+      if (menu?.commandItems) {
+        const commandItems = menu.commandItems.map((item) => {
+          if (typeof item === 'string') {
+            return item;
+          }
+          if (item.action) {
+            this._customHeaderActions.add(item.action);
+          }
+          return { ...item };
+        });
+        column.header = { ...column.header, menu: { ...menu, commandItems } };
+      }
+    });
     this._columns = columns;
   }
 
@@ -2354,6 +2376,17 @@ export class SlickPivot implements SlickPlugin {
   }
 
   protected handleHeaderCellRendered(_e: any, args: { node: HTMLElement; column: Column }): void {
+    args.column.header?.menu?.commandItems?.forEach((item) => {
+      if (typeof item === 'string' || !item.command || (item.action && this._customHeaderActions.has(item.action))) {
+        return;
+      }
+      if (item.command === 'sort-asc' || item.command === 'sort-desc') {
+        const sortAsc = item.command === 'sort-asc';
+        item.action = (event, callbackArgs) => this.handleSort(event, { sortCol: callbackArgs.column, sortAsc });
+      } else if (item.command === 'clear-sort') {
+        item.action = (_event, callbackArgs) => this.clearHeaderSort(callbackArgs.column);
+      }
+    });
     const segment = this._columnInfo.get(args.column.id)?.leafSegment;
     if (segment?.collapsible) {
       const nameElm = args.node.querySelector('.slick-column-name') ?? args.node;
@@ -2370,6 +2403,16 @@ export class SlickPivot implements SlickPlugin {
         e.stopPropagation();
         this.toggleColumn(toggle.dataset.key!);
       });
+    }
+  }
+
+  protected clearHeaderSort(column: Column): void {
+    const info = this._columnInfo.get(column.id);
+    if (info && this._sortIndicator?.semanticKey === info.semanticKey) {
+      const rowFields = this.getRowFieldIds();
+      void this.setSpec({ ...this._spec, sort: (this._spec.sort ?? []).filter((sort) => !rowFields.includes(sort.field)) }).then(() =>
+        this.applySortIndicator()
+      );
     }
   }
 

@@ -88,8 +88,8 @@
 - [x] Verify in Example 50 that GridMenu hides and restores a generated column and ColumnPicker restores it.
 - [x] Verify HeaderMenu hides a generated column and both pickers restore it after a Pivot layout change in Example 50.
 - [x] Verify GridMenu and ColumnPicker retain generated columns and restore a hidden column after a language change; source columns are translated on return to source mode (Vanilla bundle integration).
-- [x] Document HeaderMenu pinning and hiding, the current sort-command limitation, ContextMenu aggregate context, and a usability rule for record-specific commands.
-- [ ] Route HeaderMenu sort and clear-sort commands through the Pivot sort handler while Pivot Mode is active; the host sort service currently handles those commands.
+- [x] Document HeaderMenu sorting, pinning and hiding, ContextMenu aggregate context, and a usability rule for record-specific commands.
+- [x] Route HeaderMenu sort and clear-sort commands through Pivot sorting while Pivot Mode is active, preserving custom command actions and source-mode sorting.
 - [x] Export multi-field native Excel PivotTables with **Source Data** as the refresh source. Keep getter-backed fields separate from raw fields and verify the static fallback.
 - [x] Use the active row model for CSV and tab-delimited exports and verify the switch back to source rows.
 - [x] Verify the static Pivot View export and source column order in Example 50 Cypress.

@@ -60,7 +60,7 @@ The host's local pagination controls operate on a DataView and are not compatibl
 
 ## Menus and aggregate rows
 
-HeaderMenu pinning and hiding operate on the displayed generated columns; GridMenu and ColumnPicker can restore hidden columns. Pivot may reapply its own pinning when the layout refreshes, and the original source-column state is restored on exit. HeaderMenu sort and clear-sort commands currently use the host sort service rather than the Pivot sort handler. Hide those commands when using Pivot, for example with `headerMenu: { hideCommands: ['sort-commands'] }`, and use the generated header click or the Pivot spec for sorting. This grid option also hides those commands in source mode.
+HeaderMenu sorting, pinning, and hiding operate on the displayed generated columns; GridMenu and ColumnPicker can restore hidden columns. HeaderMenu sort and clear-sort use the same Pivot sorting as generated header clicks. Pivot may reapply its own pinning when the layout refreshes, and the original source-column state is restored on exit. Application-provided HeaderMenu command actions remain in control when supplied.
 
 ContextMenu and other application commands should treat every Pivot row type—including a leaf—as an aggregate, not a source record. Built-in copy and export actions use the active grid; applications should disable record-specific commands during Pivot Mode or replace them with aggregate-aware actions. For example:
 

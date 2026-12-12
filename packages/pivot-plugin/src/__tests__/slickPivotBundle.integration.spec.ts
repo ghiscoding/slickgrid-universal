@@ -936,6 +936,116 @@ describe('pivot external resources with the vanilla bundle', () => {
     }
   });
 
+  it('sorts and clears generated columns through HeaderMenu without sorting the source DataView', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region', sortable: true },
+        { id: 'year', field: 'year', name: 'Year' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        enableSorting: true,
+        enableHeaderMenu: true,
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          spec: { rows: ['region'], columns: ['year'], values: [{ field: 'amount', aggregator: 'sum' }] },
+        },
+      },
+      [
+        { id: 1, region: 'East', year: 2023, amount: 10 },
+        { id: 2, region: 'West', year: 2023, amount: 20 },
+      ]
+    );
+    try {
+      const grid = bundle.slickGrid!;
+      const sourceSort = vi.spyOn(bundle.dataView!, 'sort');
+      await pivot.setPivotMode(true);
+      const columnId = grid.getColumns().find((column) => column.name === '2023')!.id;
+      const command = (id: string, targetId = columnId) => {
+        grid.getHeaderColumn(targetId)!.querySelector<HTMLElement>('.slick-header-menu-button')!.click();
+        document.querySelector<HTMLElement>(`.slick-header-menu [data-command="${id}"]`)!.click();
+      };
+      command('sort-desc');
+      await vi.waitFor(() =>
+        expect(pivot.getSpec().sort).toEqual([{ field: 'region', direction: 'desc', by: { valueId: 'sum:amount', columnKey: '[2023]' } }])
+      );
+      expect(pivot.rowModel.getItem(0).__pivot.label).toBe('West');
+      expect(grid.getSortColumns()).toEqual([{ columnId, sortAsc: false }]);
+
+      command('sort-asc');
+      await vi.waitFor(() => expect(pivot.getSpec().sort?.[0].direction).toBe('asc'));
+      expect(pivot.rowModel.getItem(0).__pivot.label).toBe('East');
+      command('clear-sort');
+      await vi.waitFor(() => expect(pivot.getSpec().sort).toEqual([]));
+      expect(grid.getSortColumns()).toEqual([]);
+      command('sort-desc', '__pivot_rows');
+      await vi.waitFor(() => expect(pivot.getSpec().sort).toEqual([{ field: 'region', direction: 'desc' }]));
+      command('clear-sort');
+      expect(pivot.getSpec().sort).toEqual([{ field: 'region', direction: 'desc' }]);
+      command('clear-sort', '__pivot_rows');
+      await vi.waitFor(() => expect(pivot.getSpec().sort).toEqual([]));
+      expect(sourceSort).not.toHaveBeenCalled();
+      await pivot.setPivotMode(false);
+      grid.getHeaderColumn('region')!.querySelector<HTMLElement>('.slick-header-menu-button')!.click();
+      document.querySelector<HTMLElement>('.slick-header-menu [data-command="sort-desc"]')!.click();
+      await vi.waitFor(() => expect(sourceSort).toHaveBeenCalled());
+    } finally {
+      bundle.dispose();
+    }
+  });
+
+  it('preserves custom HeaderMenu actions and does not mutate the value column template', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const customSort = vi.fn();
+    const commandItems = [
+      { command: 'sort-desc', title: 'Custom descending', action: customSort },
+      'divider' as const,
+      { command: 'sort-asc', title: 'Ascending' },
+    ];
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        enableSorting: true,
+        enableHeaderMenu: true,
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          spec: { rows: ['region'], values: [{ field: 'amount', aggregator: 'sum', column: { header: { menu: { commandItems } } } }] },
+        },
+      },
+      [{ id: 1, region: 'East', amount: 10 }]
+    );
+    try {
+      const grid = bundle.slickGrid!;
+      await pivot.setPivotMode(true);
+      const columnId = grid.getColumns().find((column) => pivot.getColumnInfo(column.id)?.type === 'value')!.id;
+      grid.getHeaderColumn(columnId)!.querySelector<HTMLElement>('.slick-header-menu-button')!.click();
+      document.querySelector<HTMLElement>('.slick-header-menu [data-command="sort-desc"]')!.click();
+      expect(customSort).toHaveBeenCalledOnce();
+      expect(pivot.getSpec().sort).toEqual([]);
+      expect(commandItems).toHaveLength(3);
+      expect(commandItems[2]).not.toHaveProperty('action');
+
+      grid.getHeaderColumn(columnId)!.querySelector<HTMLElement>('.slick-header-menu-button')!.click();
+      document.querySelector<HTMLElement>('.slick-header-menu [data-command="sort-asc"]')!.click();
+      await vi.waitFor(() => expect(pivot.getSpec().sort?.[0].direction).toBe('asc'));
+      expect(commandItems[2]).not.toHaveProperty('action');
+    } finally {
+      bundle.dispose();
+    }
+  });
+
   it('restores source selection by ID after rows are reordered while pivoting', async () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';

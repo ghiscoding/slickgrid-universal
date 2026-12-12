@@ -487,6 +487,22 @@ describe('Example 50 - Pivot Table', () => {
     cy.get(cell(0, 0)).should('contain', 'West');
     cy.get(`${grid} .slick-header-column`).contains('Row Labels').click();
     cy.get(cell(0, 0)).should('contain', 'East');
+
+    cy.contains(`${grid} .slick-header-column`, 'Grand Total')
+      .trigger('mouseover')
+      .find('.slick-header-menu-button')
+      .invoke('show')
+      .click();
+    cy.get('.slick-header-menu:visible [data-command="sort-desc"]').click();
+    cy.get(cell(0, 0)).should('contain', 'West');
+    cy.contains(`${grid} .slick-header-column`, 'Grand Total')
+      .trigger('mouseover')
+      .find('.slick-header-menu-button')
+      .invoke('show')
+      .click();
+    cy.get('.slick-header-menu:visible [data-command="clear-sort"]').click();
+    cy.window().should((win: any) => expect(win.pivot.getSpec().sort).to.deep.equal([]));
+    cy.get(cell(0, 0)).should('contain', 'East');
   });
 
   it('should change the summary of a value with the Value Field Settings', () => {
