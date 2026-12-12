@@ -44,3 +44,37 @@ it('renders Pivot Mode on the Svelte grid and restores source mode on the same g
     container.remove();
   }
 });
+
+it('hides local pagination during initial Pivot Mode and restores the source page', async () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const pivot = new SlickPivot();
+  const wrapper = new SlickgridSvelteCore(
+    container,
+    [{ id: 'region', field: 'region', name: 'Region' }],
+    {
+      enablePagination: true,
+      pagination: { pageSize: 1, pageSizes: [1, 2], pageNumber: 2 },
+      externalResources: [pivot],
+      pivotOptions: { pivotMode: true, spec: { rows: ['region'] } },
+    },
+    [
+      { id: 1, region: 'East' },
+      { id: 2, region: 'West' },
+    ]
+  );
+  try {
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(pivot.isPivotMode()).toBe(true);
+    expect(wrapper.showPagination).toBe(false);
+    expect(wrapper.dataView!.getPagingInfo().pageNum).toBe(1);
+    expect(pivot.getResult()?.sourceRowCount).toBe(2);
+    pivot.dispose();
+    expect(wrapper.showPagination).toBe(true);
+    expect(wrapper.slickGrid!.getDataItem(0).id).toBe(2);
+  } finally {
+    wrapper.dispose();
+    container.remove();
+  }
+});

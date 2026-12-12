@@ -130,6 +130,7 @@ interface HostGridState {
   preHeaderWidth: string;
   preHeaderScrollerHeight: string;
   groupingDropzone?: { dropzone: HTMLElement; controls: Array<{ element: Element; anchor: Comment }> };
+  paginationSuspended: boolean;
 }
 
 /** Text of a column name, which can be HTML or an element */
@@ -232,6 +233,8 @@ export class SlickPivot implements SlickPlugin {
     getAllSelectedFilteredIds: () => string[];
     /** Pivot rows are not SlickDataView groups. */
     getGrouping: () => Grouping[];
+    setPagingOptions: SlickDataView['setPagingOptions'];
+    setRefreshHints: SlickDataView['setRefreshHints'];
     expandGroup: (key: string) => void;
     collapseGroup: (key: string) => void;
   };
@@ -366,6 +369,9 @@ export class SlickPivot implements SlickPlugin {
       getAllSelectedIds: getSelectedIds,
       getAllSelectedFilteredIds: getSelectedIds,
       getGrouping: () => [],
+      // Pagination belongs to the source DataView, including its deferred initial setup.
+      setPagingOptions: (options) => this._hostState?.data?.setPagingOptions?.(options),
+      setRefreshHints: (hints) => this._hostState?.data?.setRefreshHints?.(hints),
       expandGroup: (key: string) => this.expandRow(key),
       collapseGroup: (key: string) => this.collapseRow(key),
     };
@@ -446,6 +452,7 @@ export class SlickPivot implements SlickPlugin {
     if (!this._dedicatedGrid) {
       this.stopEditing();
       const gridOptions = grid.getOptions();
+      const pubSub = this._containerService?.get<{ publish: (event: string, args: { visible: boolean }) => unknown }>('PubSubService');
       const preHeaderPanel = grid.getPreHeaderPanel();
       const dropzone = gridOptions.enableDraggableGrouping ? (grid.getTopHeaderPanel?.() ?? preHeaderPanel) : undefined;
       let groupingDropzone: HostGridState['groupingDropzone'];
@@ -492,10 +499,14 @@ export class SlickPivot implements SlickPlugin {
         preHeaderWidth: preHeaderPanel?.style.width ?? '',
         preHeaderScrollerHeight: (preHeaderPanel?.parentElement as HTMLElement | null)?.style.height ?? '',
         groupingDropzone,
+        paginationSuspended: !!gridOptions.enablePagination && !gridOptions.backendServiceApi && !!pubSub,
       };
       grid.resetActiveCell();
       grid.setHeaderRowVisibility(false);
       grid.setData(this.rowModel);
+      if (this._hostState.paginationSuspended) {
+        pubSub?.publish('onPaginationVisibilityChanged', { visible: false });
+      }
       // once the grid shows the pivot, so that a DataView synced with the grid keeps the ids of its selected rows
       this.clearSelection();
       if (this.applyFields(true)) {
@@ -607,6 +618,11 @@ export class SlickPivot implements SlickPlugin {
     // a DataView synced with the grid selects its rows again, which it kept by id while the grid showed the pivot
     (host.data as { resyncGrid?: () => void }).resyncGrid?.();
     grid.resizeCanvas();
+    if (host.paginationSuspended && gridOptions.enablePagination) {
+      this._containerService
+        ?.get<{ publish: (event: string, args: { visible: boolean }) => unknown }>('PubSubService')
+        ?.publish('onPaginationVisibilityChanged', { visible: true });
+    }
   }
 
   /** Commit (or cancel) the cell being edited before the grid changes what it shows */

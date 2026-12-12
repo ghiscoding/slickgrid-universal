@@ -56,7 +56,7 @@ Clicking a sortable generated row-label header sorts the corresponding row field
 
 `grid.getDataLength()` counts displayed Pivot rows, including group, subtotal, and grand-total rows; collapsing groups can change this count without changing the number of source records. For local results, `pivot.getResult()?.sourceRowCount` is the number of loaded input items and `filteredRowCount` is the number left after Pivot filters. The built-in Pivot status uses the displayed row count and `grid.getColumns().length` (including hidden generated columns). Provider counts come from its result.
 
-The host's local pagination controls operate on a DataView and are not compatible with the Pivot row model. Do not change the local page or page size while Pivot Mode is active; hide or disable those controls in the host application and restore them in source mode. Pivot does not paginate its generated rows. Remote pagination and counts depend on the application's backend and provider.
+When Pivot is registered as a Universal external resource on a locally paginated grid, the host pagination controls are hidden during Pivot Mode and restored on exit or independent Pivot disposal. The source page and page size are preserved. Programmatic local pagination changes still apply to the source DataView; they do not paginate the generated Pivot rows or limit local Pivot input. If the application disables pagination while Pivot is active, it remains disabled on exit. Remote pagination and counts depend on the application's backend and provider; applications should manage remote controls for their own Pivot provider.
 
 ## Menus and aggregate rows
 

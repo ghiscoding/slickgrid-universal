@@ -71,7 +71,7 @@
 - [x] Document source and generated row indices and event context across mode switches in the Pivot package README.
 - [x] Verify source and Pivot selections remain separate and restore the source DataView, columns, order, widths, visibility, sorting, pinning, and selection in Vanilla.
 - [x] Document generated-header sorting, displayed and source counts, pagination limitations, and event context for source records, Pivot groups, subtotals, and grand totals. Verify aggregate contexts, counts, and source sort isolation in Vanilla integration.
-- [ ] Integrate or disable host pagination controls during Pivot Mode; local pagination currently expects DataView methods that the Pivot row model does not provide.
+- [x] Hide local host pagination controls during Pivot Mode, restore them without resetting the source page, and forward deferred/programmatic paging to the source DataView. Verify initial activation and disposal in Vanilla and Svelte integration tests.
 - [x] Clear write-back history on DataView dataset replacement and reject undo or redo when a recorded source row is no longer current.
 - [x] Cancel in-flight results when changing providers, including when switching back to local data.
 

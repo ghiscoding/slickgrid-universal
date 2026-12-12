@@ -495,6 +495,85 @@ describe('pivot external resources with the vanilla bundle', () => {
     }
   });
 
+  it.each([false, true])('suspends local pagination without losing the source page when Pivot starts active = %s', async (initialPivot) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [{ id: 'region', field: 'region', name: 'Region' }],
+      {
+        enablePagination: true,
+        pagination: { pageSize: 1, pageSizes: [1, 2], pageNumber: 2 },
+        externalResources: [pivot],
+        pivotOptions: { pivotMode: initialPivot, spec: { rows: ['region'] } },
+      },
+      [
+        { id: 1, region: 'East' },
+        { id: 2, region: 'West' },
+        { id: 3, region: 'North' },
+      ]
+    );
+    try {
+      await Promise.resolve();
+      await Promise.resolve();
+      if (!initialPivot) {
+        expect(bundle.showPagination).toBe(true);
+        expect(bundle.dataView!.getPagingInfo().pageNum).toBe(1);
+        await pivot.setPivotMode(true);
+      }
+      expect(pivot.isPivotMode()).toBe(true);
+      expect(bundle.showPagination).toBe(false);
+      expect(bundle.dataView!.getPagingInfo().pageNum).toBe(1);
+      expect(pivot.getResult()?.sourceRowCount).toBe(3);
+
+      await bundle.paginationService.goToPageNumber(3);
+      expect(bundle.dataView!.getPagingInfo().pageNum).toBe(2);
+      expect(pivot.getResult()?.sourceRowCount).toBe(3);
+      await pivot.setPivotMode(false);
+      expect(bundle.showPagination).toBe(true);
+      expect(bundle.dataView!.getPagingInfo().pageNum).toBe(2);
+      expect(bundle.slickGrid!.getDataItem(0).id).toBe(3);
+      await pivot.setPivotMode(true);
+      pivot.dispose();
+      expect(bundle.showPagination).toBe(true);
+      expect(bundle.dataView!.getPagingInfo().pageNum).toBe(2);
+    } finally {
+      bundle.dispose();
+    }
+  });
+
+  it('respects an application disabling pagination while Pivot Mode is active', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [{ id: 'region', field: 'region', name: 'Region' }],
+      {
+        enablePagination: true,
+        pagination: { pageSize: 1, pageSizes: [1, 2] },
+        externalResources: [pivot],
+        pivotOptions: { pivotMode: false, spec: { rows: ['region'] } },
+      },
+      [
+        { id: 1, region: 'East' },
+        { id: 2, region: 'West' },
+      ]
+    );
+    try {
+      await Promise.resolve();
+      await pivot.setPivotMode(true);
+      bundle.paginationService.togglePaginationVisibility(false);
+      await pivot.setPivotMode(false);
+      expect(bundle.showPagination).toBe(false);
+      expect(bundle.slickGrid!.getOptions().enablePagination).toBe(false);
+      expect(bundle.dataView!.getLength()).toBe(2);
+    } finally {
+      bundle.dispose();
+    }
+  });
+
   it('allows an initial pivot activation to be cancelled before the grid is ready', async () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';
