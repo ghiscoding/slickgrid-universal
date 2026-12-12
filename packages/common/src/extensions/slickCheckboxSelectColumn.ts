@@ -640,11 +640,10 @@ export class SlickCheckboxSelectColumn<T = any> {
     let i = 0;
     let k = 0;
     let disabledCount = 0;
-    if (typeof this._selectableOverride === 'function') {
+    if (typeof this._selectableOverride === 'function' || this._dataView?.getGrouping?.().length) {
       for (k = 0; k < this._grid.getDataLength(); k++) {
-        // If we are allowed to select the row
         const dataItem = this._grid.getDataItem(k);
-        if (!this.checkSelectableOverride(k, dataItem, this._grid)) {
+        if (dataItem?.__group || dataItem?.__groupTotals || !this.checkSelectableOverride(k, dataItem, this._grid)) {
           disabledCount++;
         }
       }

@@ -941,6 +941,30 @@ describe('SlickCheckboxSelectColumn Plugin', () => {
     );
   });
 
+  it.each([true, false])('counts group and total rows for Select All only when grouping is active (%s)', (grouped) => {
+    const rows = [1, 2];
+    const getData = vi.spyOn(gridStub, 'getData').mockReturnValue({
+      ...dataViewStub,
+      getGrouping: () => (grouped ? [{ getter: 'duration' }] : []),
+    } as unknown as ReturnType<SlickGrid['getData']>);
+    vi.spyOn(gridStub, 'getDataLength').mockReturnValue(4);
+    const getDataItem = vi.spyOn(gridStub, 'getDataItem').mockImplementation((row) => ({ id: row, __group: row === 0, __groupTotals: row === 3 }));
+    vi.spyOn(gridStub, 'getSelectedRows').mockReturnValue(rows);
+    const updateColumnHeader = vi.spyOn(gridStub, 'updateColumnHeader');
+
+    plugin = new SlickCheckboxSelectColumn(pubSubServiceStub, { applySelectOnAllPages: false });
+    plugin.init(gridStub);
+    gridStub.onSelectedRowsChanged.notify({ rows, previousSelectedRows: [], grid: gridStub } as OnSelectedRowsChangedEventArgs);
+
+    expect(getDataItem.mock.calls.flat()).toEqual(grouped ? [0, 1, 2, 3, ...rows] : rows);
+    expect(updateColumnHeader).toHaveBeenCalledWith(
+      '_checkbox_selector',
+      plugin.createCheckboxElement(`header-selector${plugin['_selectAll_UID']}`, grouped, true),
+      'Select/Deselect All'
+    );
+    getData.mockRestore();
+  });
+
   it('should trigger "onSelectedRowsChanged" event and invalidate row and render with partial checked icon to be called but without "setSelectedRows" when "applySelectOnAllPages" is disabled & checkSelectableOverride returns True or is not provided', () => {
     const invalidateRowSpy = vi.spyOn(gridStub, 'invalidateRow');
     const renderSpy = vi.spyOn(gridStub, 'render');
