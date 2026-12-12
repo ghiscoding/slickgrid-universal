@@ -729,6 +729,24 @@ describe('PivotEngine', () => {
       expect(result.rawCells![b][ROOT]).toEqual([60, 60, 60, 60, 60, 60]);
     });
 
+    it('preserves ties and skips empty parent intersections when ranking sparse groups', () => {
+      const result = engine.execute(
+        [
+          { cost: 1, r: 'a', c: 'x', amount: 5 },
+          { cost: 1, r: 'b', c: 'x', amount: 5 },
+          { cost: 1, r: 'c', c: 'x', amount: 10 },
+          { cost: 2, r: 'a', c: 'y', amount: 20 },
+        ],
+        { rows: ['cost', 'r'], columns: ['c'], values: [{ field: 'amount', aggregator: 'sum', showAs: 'rankAscending' }] }
+      );
+
+      expect(result.cells[key(1, 'a')][x]).toEqual([1]);
+      expect(result.cells[key(1, 'b')][x]).toEqual([1]);
+      expect(result.cells[key(1, 'c')][x]).toEqual([3]);
+      expect(result.cells[key(1, 'a')][y]).toBeUndefined();
+      expect(result.cells[key(2, 'a')][y]).toEqual([1]);
+    });
+
     it('combines a measure with the aggregated values, not the shown ones', () => {
       const result = engine.execute(rows, {
         rows: ['r'],

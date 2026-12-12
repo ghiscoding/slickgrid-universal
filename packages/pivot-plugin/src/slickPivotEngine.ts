@@ -170,6 +170,8 @@ function normalizeKey(value: any): NormalizedKey {
   return text === BLANK_KEY || text.startsWith('\u0000') ? `\u0000s:${text}` : text;
 }
 
+const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
 function compareNatural(a: any, b: any): number {
   const aBlank = isBlank(a);
   const bBlank = isBlank(b);
@@ -189,7 +191,7 @@ function compareNatural(a: any, b: any): number {
   if (typeof a === 'boolean' && typeof b === 'boolean') {
     return a === b ? 0 : a ? 1 : -1;
   }
-  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+  return naturalCollator.compare(String(a), String(b));
 }
 
 function compareNullableNumbers(a: any, b: any, direction: number): number {
@@ -471,6 +473,24 @@ function createWelfordAggregator(
   };
 }
 
+function createExtremumAggregator(id: string, label: string, direction: 1 | -1): PivotAggregator {
+  return {
+    id,
+    label,
+    resultType: 'same',
+    init: () => ({ value: null, comparable: null }),
+    accumulate: (state: { value: any; comparable: number | null }, value: any) => {
+      const comparable = toComparable(value);
+      if (comparable !== null && (state.comparable === null || direction * (comparable - state.comparable) > 0)) {
+        state.comparable = comparable;
+        state.value = isDate(value) ? value : comparable;
+      }
+      return state;
+    },
+    result: (state: { value: any }) => state.value,
+  };
+}
+
 const builtInAggregators: PivotAggregator[] = [
   {
     id: 'sum',
@@ -565,36 +585,8 @@ const builtInAggregators: PivotAggregator[] = [
       return allocated.map((value, i) => (value === null ? values[i] : rounded[next++]));
     },
   },
-  {
-    id: 'max',
-    label: 'Max',
-    resultType: 'same',
-    init: () => ({ value: null, comparable: null }),
-    accumulate: (state: { value: any; comparable: number | null }, value: any) => {
-      const comparable = toComparable(value);
-      if (comparable !== null && (state.comparable === null || comparable > state.comparable)) {
-        state.comparable = comparable;
-        state.value = isDate(value) ? value : comparable;
-      }
-      return state;
-    },
-    result: (state: { value: any }) => state.value,
-  },
-  {
-    id: 'min',
-    label: 'Min',
-    resultType: 'same',
-    init: () => ({ value: null, comparable: null }),
-    accumulate: (state: { value: any; comparable: number | null }, value: any) => {
-      const comparable = toComparable(value);
-      if (comparable !== null && (state.comparable === null || comparable < state.comparable)) {
-        state.comparable = comparable;
-        state.value = isDate(value) ? value : comparable;
-      }
-      return state;
-    },
-    result: (state: { value: any }) => state.value,
-  },
+  createExtremumAggregator('max', 'Max', 1),
+  createExtremumAggregator('min', 'Min', -1),
   {
     id: 'product',
     label: 'Product',
@@ -1634,6 +1626,11 @@ export class PivotEngine {
             .filter((parent) => parent.children.length)
             .forEach((parent) => {
               others.forEach((other) => {
+                // Every populated child cell contributes to the parent intersection.
+                const parentCell = alongRows ? rawCells[parent.key]?.[other.key] : rawCells[other.key]?.[parent.key];
+                if (!parentCell) {
+                  return;
+                }
                 const siblings = parent.children.map((child) => {
                   const rowKey = alongRows ? child.key : other.key;
                   const columnKey = alongRows ? other.key : child.key;
@@ -1662,13 +1659,14 @@ export class PivotEngine {
                 } else if (showAs.type === 'rankAscending' || showAs.type === 'rankDescending') {
                   const direction = showAs.type === 'rankAscending' ? 1 : -1;
                   const ranked = siblings.filter((sibling) => sibling.value !== null).sort((a, b) => (a.value! - b.value!) * direction);
-                  siblings.forEach((sibling) => {
-                    setShown(
-                      sibling.rowKey,
-                      sibling.columnKey,
-                      index,
-                      sibling.value === null ? null : ranked.findIndex((item) => item.value === sibling.value) + 1
-                    );
+                  const ranks = new Map<number, number>();
+                  ranked.forEach(({ value }, rank) => {
+                    if (!ranks.has(value!)) {
+                      ranks.set(value!, rank + 1);
+                    }
+                  });
+                  siblings.forEach(({ rowKey, columnKey, value }) => {
+                    setShown(rowKey, columnKey, index, value === null ? null : ranks.get(value));
                   });
                 }
               });

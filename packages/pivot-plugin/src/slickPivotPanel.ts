@@ -1590,7 +1590,7 @@ export class SlickPivotPanel {
     this.positionFloating(popup, anchor);
     this.bindOutsideClose(popup, () => this.closePopup());
 
-    const items: PivotFieldItem[] = await this.pivot.getFieldItems(fieldId);
+    const fieldItems: PivotFieldItem[] = await this.pivot.getFieldItems(fieldId);
     if (this._popupElm !== popup) {
       return;
     }
@@ -1598,29 +1598,29 @@ export class SlickPivotPanel {
     const keyOf = (value: any) => PivotEngine.getNodeKey([value]);
     const include = filter?.include ? new Set(filter.include.map(keyOf)) : undefined;
     const exclude = filter?.exclude ? new Set(filter.exclude.map(keyOf)) : undefined;
-    const checked = new Map<string, boolean>(
-      items.map((item) => {
-        const key = keyOf(item.value);
-        return [key, include ? include.has(key) : !exclude?.has(key)];
-      })
-    );
+    const items = fieldItems.map((item) => ({ ...item, key: keyOf(item.value), searchLabel: item.label.toLowerCase() }));
+    const checked = new Map(items.map(({ key }) => [key, include ? include.has(key) : !exclude?.has(key)]));
 
     const renderItems = () => {
       Utils.emptyElement(listElm);
       const search = searchInput.value.trim().toLowerCase();
-      const visible = items.filter((item) => !search || item.label.toLowerCase().includes(search));
+      const visible = items.filter((item) => !search || item.searchLabel.includes(search));
       const shown = visible.slice(0, this._options.maxFilterItems);
       const allLabel = Utils.createDomElement(
         'label',
         { className: 'slick-pivot-filter-item slick-pivot-filter-all' },
         Utils.createDomElement('li', {}, listElm)
       );
-      const allChecked = visible.every((item) => checked.get(keyOf(item.value)));
-      const allCheckbox = Utils.createDomElement('input', { type: 'checkbox', checked: allChecked }, allLabel);
-      allCheckbox.indeterminate = !allChecked && visible.some((item) => checked.get(keyOf(item.value)));
+      const allCheckbox = Utils.createDomElement('input', { type: 'checkbox' }, allLabel);
+      const updateAllCheckbox = () => {
+        const selectedCount = visible.reduce((count, { key }) => count + Number(checked.get(key)), 0);
+        allCheckbox.checked = selectedCount === visible.length;
+        allCheckbox.indeterminate = selectedCount > 0 && !allCheckbox.checked;
+      };
+      updateAllCheckbox();
       Utils.createDomElement('span', { textContent: search ? '(Select All Search Results)' : '(Select All)' }, allLabel);
       allCheckbox.addEventListener('change', () => {
-        visible.forEach((item) => checked.set(keyOf(item.value), allCheckbox.checked));
+        visible.forEach((item) => checked.set(item.key, allCheckbox.checked));
         renderItems();
       });
       shown.forEach((item) => {
@@ -1629,15 +1629,13 @@ export class SlickPivotPanel {
           { className: 'slick-pivot-filter-item' },
           Utils.createDomElement('li', {}, listElm)
         );
-        const checkbox = Utils.createDomElement('input', { type: 'checkbox', checked: !!checked.get(keyOf(item.value)) }, itemLabel);
-        checkbox.dataset.key = keyOf(item.value);
+        const checkbox = Utils.createDomElement('input', { type: 'checkbox', checked: !!checked.get(item.key) }, itemLabel);
+        checkbox.dataset.key = item.key;
         Utils.createDomElement('span', { textContent: item.label }, itemLabel);
         Utils.createDomElement('span', { className: 'slick-pivot-filter-count', textContent: String(item.count) }, itemLabel);
         checkbox.addEventListener('change', () => {
-          checked.set(keyOf(item.value), checkbox.checked);
-          const all = visible.every((visibleItem) => checked.get(keyOf(visibleItem.value)));
-          allCheckbox.checked = all;
-          allCheckbox.indeterminate = !all && visible.some((visibleItem) => checked.get(keyOf(visibleItem.value)));
+          checked.set(item.key, checkbox.checked);
+          updateAllCheckbox();
         });
       });
       noteElm.textContent =
@@ -1651,8 +1649,11 @@ export class SlickPivotPanel {
       anchor.isConnected && anchor.focus();
     };
     okButton.addEventListener('click', () => {
-      const selected = items.filter((item) => checked.get(keyOf(item.value))).map((item) => item.value);
-      const unselected = items.filter((item) => !checked.get(keyOf(item.value))).map((item) => item.value);
+      const selected: any[] = [];
+      const unselected: any[] = [];
+      for (const { key, value } of items) {
+        (checked.get(key) ? selected : unselected).push(value);
+      }
       this.closePopup();
       if (!unselected.length) {
         this.setFieldFilter(fieldId);

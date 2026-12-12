@@ -11,6 +11,18 @@ import type { PivotGrandTotals, PivotNumberFormat } from './pivot.models.js';
 import type { SlickPivot } from './slickPivot.js';
 import { PIVOT_DATE_LEVELS, PIVOT_VALUES_FIELD, PivotEngine } from './slickPivotEngine.js';
 
+export function getPivotSourceColumns(pivot: SlickPivot) {
+  return (pivot.getSourceColumns() ?? []).flatMap((column) => {
+    const { field, name } = column;
+    return !column.hidden && field ? [{ field, header: typeof name === 'string' ? name : (name?.textContent ?? String(field)) }] : [];
+  });
+}
+
+export function getPivotSourceRows(pivot: SlickPivot): Promise<any[]> {
+  const rootKey = PivotEngine.getNodeKey([]);
+  return pivot.getCellSourceRows(rootKey, rootKey);
+}
+
 /** The options of a native Excel PivotTable showing what the grid shows, or why that is not possible */
 export type NativePivotOptions = { options: PivotWorkbookOptions } | { reason: string };
 
@@ -92,9 +104,9 @@ function toExcelNumberFormat(format: PivotNumberFormat | undefined): string | un
  * It gives the reason why the layout cannot be a native PivotTable instead (a calculation that Excel does not
  * have, for example), so that the caller can show the layout as it is without it.
  */
-export async function getNativePivotOptions(pivot: SlickPivot): Promise<NativePivotOptions> {
+export async function getNativePivotOptions(pivot: SlickPivot, loadRows = () => getPivotSourceRows(pivot)): Promise<NativePivotOptions> {
   try {
-    return { options: await createNativePivotOptions(pivot) };
+    return { options: await createNativePivotOptions(pivot, loadRows) };
   } catch (error) {
     if (error instanceof UnsupportedPivotError) {
       return { reason: error.message };
@@ -103,7 +115,7 @@ export async function getNativePivotOptions(pivot: SlickPivot): Promise<NativePi
   }
 }
 
-async function createNativePivotOptions(pivot: SlickPivot): Promise<PivotWorkbookOptions> {
+async function createNativePivotOptions(pivot: SlickPivot, loadRows: () => Promise<any[]>): Promise<PivotWorkbookOptions> {
   const pivotOptions = pivot.getOptions();
   const engine = pivot.getEngine();
   const spec = pivot.getSpec();
@@ -129,18 +141,15 @@ async function createNativePivotOptions(pivot: SlickPivot): Promise<PivotWorkboo
     unsupported('it repeats the item labels');
   }
 
-  const rootKey = PivotEngine.getNodeKey([]);
-  const sourceRows = await pivot.getCellSourceRows(rootKey, rootKey);
+  const sourceRows = await loadRows();
   if (!sourceRows.length) {
     unsupported('there are no source rows');
   }
 
   // the source columns of the grid come first, in their order
-  const sourceColumns = (pivot.getSourceColumns() ?? []).filter((column) => !column.hidden && column.field);
-  const headers = sourceColumns.map((column) =>
-    typeof column.name === 'string' ? column.name : (column.name?.textContent ?? String(column.field))
-  );
-  const getters = sourceColumns.map((column) => (row: any) => row[column.field!]);
+  const sourceColumns = getPivotSourceColumns(pivot);
+  const headers = sourceColumns.map((column) => column.header);
+  const getters = sourceColumns.map((column) => (row: any) => row[column.field]);
   const headerOfField = new Map<string, string>();
   const useField = (fieldId: string): string => {
     if (!headerOfField.has(fieldId)) {

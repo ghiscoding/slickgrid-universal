@@ -97,6 +97,29 @@ describe('ExcelExportService', () => {
     }
   });
 
+  it('exports grouped Pivot captions and the caption of an extra grid column', async () => {
+    const { container, grid, service } = createExportGrid({
+      spec: {
+        rows: ['region'],
+        columns: ['date.year'],
+        values: [
+          { field: 'amount', aggregator: 'sum' },
+          { field: 'amount', aggregator: 'count' },
+        ],
+      },
+    });
+    try {
+      grid.setColumns([...grid.getColumns(), { id: 'notes', field: 'notes', name: '<b>Notes</b>' }]);
+      await expect(service.exportToExcel()).resolves.toBe(true);
+      const [workbook] = downloadExcelFile.mock.calls[0];
+      expect(workbook.worksheets[0].data[0]).toContainEqual(expect.objectContaining({ value: 'Notes' }));
+      expect(workbook.worksheets[0].data[0]).toContainEqual(expect.objectContaining({ value: '2023 › Sum of Amount' }));
+    } finally {
+      grid.destroy();
+      container.remove();
+    }
+  });
+
   it('opens the native PivotTable workbook on the renamed Pivot View', async () => {
     const { container, grid, service } = createExportGrid({ includeNativeSummary: true, excelExportOptions: { sheetName: 'Sales Pivot' } });
     try {
@@ -151,7 +174,8 @@ describe('ExcelExportService', () => {
   });
 
   it('exports the static sheets when the Excel writer rejects the data', async () => {
-    const { container, grid, service } = createExportGrid({ includeNativeSummary: true });
+    const { container, grid, service, pivot } = createExportGrid({ includeNativeSummary: true });
+    const loadRows = vi.spyOn(pivot, 'getCellSourceRows');
     const error = new Error('rejected');
     vi.mocked(createPivotWorkbook).mockImplementationOnce(() => {
       throw error;
@@ -159,6 +183,7 @@ describe('ExcelExportService', () => {
     try {
       await expect(service.exportToExcel()).resolves.toBe(true);
       expect(downloadExcelFile.mock.calls[0][0].worksheets.map((sheet) => sheet.name)).toEqual(['Pivot View', 'Source Data']);
+      expect(loadRows).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith('[SlickPivot] the Excel PivotTable was skipped because the Excel writer rejected the data.', error);
     } finally {
       grid.destroy();

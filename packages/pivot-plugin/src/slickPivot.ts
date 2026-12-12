@@ -1,5 +1,5 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
-import { Editors, SlickEvent, SlickEventHandler, SlickRange } from '@slickgrid-universal/common';
+import { Editors, SlickDataView, SlickEvent, SlickEventHandler, SlickRange } from '@slickgrid-universal/common';
 import type {
   ColumnSort,
   ContainerService,
@@ -65,6 +65,14 @@ interface HeaderSegment {
   nodeKey?: string;
   collapsible?: boolean;
   collapsed?: boolean;
+}
+
+interface ValueColumnLeaf {
+  node: PivotHeaderNode;
+  valueIndex: number;
+  segments: HeaderSegment[];
+  isTotal: boolean;
+  isGrandTotal: boolean;
 }
 
 /** Row label shown in one row header cell */
@@ -231,6 +239,7 @@ export class SlickPivot implements SlickPlugin {
   protected _options: ResolvedPivotOption;
   protected _spec: PivotSpec;
   protected _result?: PivotResult;
+  protected _numberFormatters = new Map<number, Intl.NumberFormat>();
   protected _rows: PivotRowItem[] = [];
   protected _rowIndexById = new Map<string, number>();
   protected _keptSelection?: KeptSelection[];
@@ -317,6 +326,7 @@ export class SlickPivot implements SlickPlugin {
         locale: this._options.locale ?? this._options.numberFormat?.locale,
       });
       this._spec = this._engine.normalizeSpec(options.spec ?? this._spec);
+      this._numberFormatters.clear();
       this._pivotMode = this._options.pivotMode;
       this.watchSource(this._options.source);
     }
@@ -680,6 +690,7 @@ export class SlickPivot implements SlickPlugin {
   setOptions(options: Partial<Omit<PivotOption, 'fields' | 'spec' | 'source'>>): Promise<void> {
     const { provider, aggregators, ...others } = options;
     Utils.extend(true, this._options, others);
+    this._numberFormatters.clear();
     if ('provider' in options) {
       if (provider !== this._options.provider) {
         this._abortController?.abort();
@@ -732,6 +743,7 @@ export class SlickPivot implements SlickPlugin {
   setSpec(spec: Partial<PivotSpec>): Promise<void> {
     const previousSpec = this._spec;
     this._spec = this._engine.normalizeSpec(spec);
+    this._numberFormatters.clear();
     if (!this.isSameSort(previousSpec, this._spec)) {
       this._sortIndicator = undefined;
     }
@@ -996,8 +1008,16 @@ export class SlickPivot implements SlickPlugin {
   protected takeHistoryEntry(stack: WriteBackHistoryEntry[]): WriteBackHistoryEntry | undefined {
     const entry = stack[stack.length - 1] as WriteBackHistoryEntry | undefined;
     if (entry) {
-      const currentRows = new Set(this.getSourceRows());
-      if (entry.changes.some((change) => !currentRows.has(change.row))) {
+      const source = this._options.source;
+      let hasStaleRows: boolean;
+      if (source instanceof SlickDataView) {
+        const idProperty = source.getIdPropertyName();
+        hasStaleRows = entry.changes.some(({ row }) => source.getItemById(row[idProperty]) !== row);
+      } else {
+        const currentRows = new Set(this.getSourceRows());
+        hasStaleRows = entry.changes.some(({ row }) => !currentRows.has(row));
+      }
+      if (hasStaleRows) {
         this.clearHistory();
         return undefined;
       }
@@ -1217,6 +1237,7 @@ export class SlickPivot implements SlickPlugin {
     if (prune && !this.knowsSpecFields()) {
       const previousSpec = this._spec;
       this._spec = this._engine.normalizeSpec(this.pruneSpec(this._spec));
+      this._numberFormatters.clear();
       this.onSpecChanged.notify({ spec: this._spec, previousSpec });
     }
     return true;
@@ -1259,6 +1280,7 @@ export class SlickPivot implements SlickPlugin {
 
   protected applyResult(result: PivotResult): void {
     this._result = result;
+    this._numberFormatters.clear();
     const indexNodes = (index: Map<string, PivotHeaderNode>, tree: PivotHeaderNode) => {
       index.clear();
       const indexNode = (node: PivotHeaderNode) => {
@@ -1301,20 +1323,15 @@ export class SlickPivot implements SlickPlugin {
     if (!this._result) {
       return;
     }
-    const keep = (set: Set<string>, root: PivotHeaderNode) => {
-      if (!set.size) {
-        return;
+    const keep = (keys: Set<string>, index: Map<string, PivotHeaderNode>) => {
+      for (const key of keys) {
+        if (!index.has(key)) {
+          keys.delete(key);
+        }
       }
-      const keys = new Set<string>();
-      const visit = (node: PivotHeaderNode) => {
-        keys.add(node.key);
-        node.children.forEach(visit);
-      };
-      visit(root);
-      Array.from(set).forEach((key) => !keys.has(key) && set.delete(key));
     };
-    keep(this._collapsedRows, this._result.rowTree);
-    keep(this._collapsedColumns, this._result.columnTree);
+    keep(this._collapsedRows, this._rowNodeIndex);
+    keep(this._collapsedColumns, this._columnNodeIndex);
   }
 
   protected setRowCollapsed(key: string, collapsed: boolean): void {
@@ -1444,8 +1461,10 @@ export class SlickPivot implements SlickPlugin {
     }
 
     // 2. value columns
-    const valueColumns = this.buildValueColumns(result);
-    const grandTotalColumns = this.buildGrandTotalColumns(result);
+    const visibleValues = this.getVisibleValueIndexes();
+    const totalsOnly = new Set(spec.values.filter((value) => value.totalsOnly).map((value) => value.id));
+    const valueColumns = this.buildValueColumns(result, visibleValues, totalsOnly);
+    const grandTotalColumns = this.buildGrandTotalColumns(result, visibleValues, totalsOnly);
     const grandTotalsAtStart = spec.grandTotals?.columns === 'start';
     const orderedValueColumns = grandTotalsAtStart ? [...grandTotalColumns, ...valueColumns] : [...valueColumns, ...grandTotalColumns];
     orderedValueColumns.forEach((leaf, index) => this.addValueColumn(columns, leaf, index));
@@ -1476,20 +1495,20 @@ export class SlickPivot implements SlickPlugin {
 
   /** Leaves of the column header tree, combined with the values */
   protected buildValueColumns(
-    result: PivotResult
-  ): Array<{ node: PivotHeaderNode; valueIndex: number; segments: HeaderSegment[]; isTotal: boolean; isGrandTotal: boolean }> {
+    result: PivotResult,
+    visibleValues: number[],
+    totalsOnly: ReadonlySet<string | undefined>
+  ): ValueColumnLeaf[] {
     const spec = this._spec;
     const columnFieldCount = this.getColumnFieldIds().length;
     // the values shown in the grand total columns only are not repeated under every column item
-    const totalsOnly = new Set(spec.values.filter((value) => value.totalsOnly).map((value) => value.id));
-    const visibleValues = this.getVisibleValueIndexes().filter((index) => !totalsOnly.has(result.values[index].id));
+    visibleValues = visibleValues.filter((index) => !totalsOnly.has(result.values[index].id));
     const showValueLevel = visibleValues.length > 1;
     const valuesPosition =
       spec.columns.indexOf(PIVOT_VALUES_FIELD) >= 0
         ? spec.columns.slice(0, spec.columns.indexOf(PIVOT_VALUES_FIELD)).filter((id) => id !== PIVOT_VALUES_FIELD).length
         : columnFieldCount;
-    const leaves: Array<{ node: PivotHeaderNode; valueIndex: number; segments: HeaderSegment[]; isTotal: boolean; isGrandTotal: boolean }> =
-      [];
+    const leaves: Array<ValueColumnLeaf> = [];
 
     if (!columnFieldCount) {
       // no column field: one column per value, which are the grand total columns
@@ -1551,15 +1570,16 @@ export class SlickPivot implements SlickPlugin {
   }
 
   protected buildGrandTotalColumns(
-    result: PivotResult
-  ): Array<{ node: PivotHeaderNode; valueIndex: number; segments: HeaderSegment[]; isTotal: boolean; isGrandTotal: boolean }> {
+    result: PivotResult,
+    visibleValues: number[],
+    totalsOnly: ReadonlySet<string | undefined>
+  ): ValueColumnLeaf[] {
     const spec = this._spec;
     const hasColumnFields = this.getColumnFieldIds().length > 0;
     if (hasColumnFields && spec.grandTotals?.columns === false) {
       return [];
     }
     const root = result.columnTree;
-    let visibleValues = this.getVisibleValueIndexes();
     if (hasColumnFields && spec.grandTotals?.values?.length) {
       const allowed = new Set(spec.grandTotals.values);
       visibleValues = visibleValues.filter((index) => allowed.has(result.values[index].id));
@@ -1569,7 +1589,6 @@ export class SlickPivot implements SlickPlugin {
       label: hasColumnFields ? (spec.grandTotals?.label ?? this._options.grandTotalLabel) : '',
     };
     // row totals (values shown in the grand total columns only) are captioned by their own label, like "Total Of Amount"
-    const totalsOnly = new Set(spec.values.filter((value) => value.totalsOnly).map((value) => value.id));
     const onlyRowTotals = visibleValues.length > 0 && visibleValues.every((index) => totalsOnly.has(result.values[index].id));
     return visibleValues.map((valueIndex) => {
       const valueSegment: HeaderSegment = { key: `${root.key}|v${valueIndex}`, label: result.values[valueIndex].label };
@@ -1583,11 +1602,7 @@ export class SlickPivot implements SlickPlugin {
     });
   }
 
-  protected addValueColumn(
-    columns: Column[],
-    leaf: { node: PivotHeaderNode; valueIndex: number; segments: HeaderSegment[]; isTotal: boolean; isGrandTotal: boolean },
-    index: number
-  ): void {
+  protected addValueColumn(columns: Column[], leaf: ValueColumnLeaf, index: number): void {
     const options = this._options;
     const resultValue = this._result!.values[leaf.valueIndex];
     const template = resultValue.isMeasure
@@ -1688,7 +1703,12 @@ export class SlickPivot implements SlickPlugin {
       };
       if (withValues) {
         const rowCells = result.cells[node.key];
-        valueColumns.forEach(({ id, info }) => (item[id] = rowCells?.[info.columnKey!]?.[info.valueIndex!]));
+        valueColumns.forEach(({ id, info }) => {
+          const cell = rowCells?.[info.columnKey!];
+          if (cell) {
+            item[id] = cell[info.valueIndex!];
+          }
+        });
       }
       return item;
     };
@@ -1926,8 +1946,13 @@ export class SlickPivot implements SlickPlugin {
       return this._options.emptyCellText;
     }
     if (typeof value === 'number') {
-      const { locale, ...format } = this.getNumberFormat(valueIndex) ?? {};
-      return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, ...format }).format(value);
+      let formatter = this._numberFormatters.get(valueIndex);
+      if (!formatter) {
+        const { locale, ...format } = this.getNumberFormat(valueIndex) ?? {};
+        formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, ...format });
+        this._numberFormatters.set(valueIndex, formatter);
+      }
+      return formatter.format(value);
     }
     if (Object.prototype.toString.call(value) === '[object Date]') {
       return value.toLocaleDateString();

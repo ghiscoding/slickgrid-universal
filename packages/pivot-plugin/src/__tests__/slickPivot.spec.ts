@@ -506,11 +506,21 @@ describe('SlickPivot plugin', () => {
 
       expect(render(pivot, 0, 1)).toBe('150');
       expect(render(pivot, 2, 2)).toBe('-');
+      expect(pivot.rowModel.getItems()[2]).not.toHaveProperty(pivot.getColumns()[2].id);
       expect(pivot.formatValue(1234.567, 0)).toBe('1,234.57');
       expect(pivot.formatValue(null, 0)).toBe('-');
       expect(pivot.formatValue(NaN, 0)).toBe('-');
       expect(pivot.formatValue('text', 0)).toBe('text');
       expect(pivot.formatValue(new Date(2024, 0, 15), 0)).toBe(new Date(2024, 0, 15).toLocaleDateString());
+    });
+
+    it('refreshes numeric formatting after options and value formats change', async () => {
+      const { pivot } = createPivot({ numberFormat: { locale: 'en-US', maximumFractionDigits: 1 } });
+      expect(pivot.formatValue(1.234, 0)).toBe('1.2');
+      await pivot.setOptions({ numberFormat: { maximumFractionDigits: 2 } });
+      expect(pivot.formatValue(1.234, 0)).toBe('1.23');
+      await pivot.updateSpec({ values: [{ field: 'amount', aggregator: 'sum', numberFormat: { maximumFractionDigits: 0 } }] });
+      expect(pivot.formatValue(1.234, 0)).toBe('1');
     });
 
     it('merges the column templates into the generated columns and formats currencies and percentages', () => {
