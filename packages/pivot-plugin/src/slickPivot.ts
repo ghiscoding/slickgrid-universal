@@ -452,7 +452,12 @@ export class SlickPivot implements SlickPlugin {
   protected attachToGrid(): Promise<void> {
     const grid = this._grid!;
     if (!this._dedicatedGrid) {
+      const wasEditing = grid.getEditorLock()?.isActive();
       this.stopEditing();
+      // Editors may mutate a source item without sending a DataView change event.
+      if (wasEditing) {
+        this._stale = true;
+      }
       const gridOptions = grid.getOptions();
       const pubSub = this._containerService?.get<{ publish: (event: string, args: { visible: boolean }) => unknown }>('PubSubService');
       const preHeaderPanel = grid.getPreHeaderPanel();
@@ -564,6 +569,10 @@ export class SlickPivot implements SlickPlugin {
   /** Stop showing the pivot in the grid and, unless the grid is being destroyed, give it back its own data, columns and options */
   protected detachFromGrid(): void {
     const grid = this._grid!;
+    // Commit while the Pivot cell-change handler is still subscribed, so write-back is not lost.
+    if (this._hostState && !this._gridDestroying) {
+      this.stopEditing();
+    }
     this._gridHandler.unsubscribeAll();
     this._bindingEventService.unbindAll();
     this._resizeObserver?.disconnect();
@@ -584,7 +593,6 @@ export class SlickPivot implements SlickPlugin {
     if (!host || this._gridDestroying) {
       return;
     }
-    this.stopEditing();
     grid.resetActiveCell();
     this.clearSelection();
     const gridOptions = grid.getOptions();

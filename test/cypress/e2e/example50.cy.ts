@@ -217,6 +217,84 @@ describe('Example 50 - Pivot Table', () => {
     });
   });
 
+  it('commits a valid source edit and cancels an invalid edit when switching to Pivot Mode', () => {
+    let originalTotal: number;
+    cy.window().then((win: any) => {
+      originalTotal = win.pivot.getResult().cells['["East","China"]']['[2023]'][0];
+    });
+    const editUnits = (value: string) => {
+      cy.window().then((win: any) => {
+        win.grid.setActiveCell(
+          0,
+          win.grid.getColumns().findIndex((column: any) => column.id === 'units')
+        );
+        win.grid.editActiveCell();
+        expect(win.grid.getEditorLock().isActive()).to.equal(true);
+      });
+      cy.get(`${grid} .slick-cell.active input`).clear().type(value);
+      cy.window().its('grid').invoke('getEditorLock').invoke('isActive').should('eq', true);
+    };
+    const switchToPivot = () => {
+      cy.get(`${panel} .slick-pivot-mode-checkbox`).check();
+      cy.window().its('pivot').invoke('isPivotMode').should('eq', true);
+    };
+
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).uncheck();
+    cy.window().its('grid').invoke('getDataItem', 0).its('units').should('eq', 1);
+    editUnits('9');
+    switchToPivot();
+    cy.window().should((win: any) => {
+      expect(win.pivot.getSourceRows()[0].units).to.equal(9);
+      expect(win.pivot.getResult().cells['["East","China"]']['[2023]'][0]).to.equal(originalTotal + 40);
+      expect(win.grid.getEditorLock().isActive()).to.equal(false);
+    });
+
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).uncheck();
+    editUnits('-1');
+    switchToPivot();
+    cy.window().should((win: any) => {
+      expect(win.pivot.getSourceRows()[0].units).to.equal(9);
+      expect(win.pivot.getResult().cells['["East","China"]']['[2023]'][0]).to.equal(originalTotal + 40);
+      expect(win.grid.getEditorLock().isActive()).to.equal(false);
+    });
+
+    // Restore the fixture for the remaining serial tests.
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).uncheck();
+    editUnits('1');
+    switchToPivot();
+    cy.window().should((win: any) => {
+      expect(win.pivot.getSourceRows()[0].units).to.equal(1);
+      expect(win.pivot.getResult().cells['["East","China"]']['[2023]'][0]).to.equal(originalTotal);
+    });
+  });
+
+  it('writes an active Pivot edit back before returning to source mode', () => {
+    cy.get('[data-test="write-back"]').check();
+    cy.get(`${areaList('values')} .slick-pivot-pill`).should('have.length', 2);
+    let originalUnits: number;
+    cy.window().then((win: any) => {
+      originalUnits = win.grid.getDataItem(1)[win.grid.getColumns()[2].field];
+      win.grid.setActiveCell(1, 2);
+      win.grid.editActiveCell();
+      expect(win.grid.getEditorLock().isActive()).to.equal(true);
+    });
+    cy.get(`${grid} .slick-cell.active input`).clear().type('1000');
+    cy.window().its('grid').invoke('getEditorLock').invoke('isActive').should('eq', true);
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).uncheck();
+    cy.window().should((win: any) => {
+      const rows = win.pivot.getEngine().getSourceRows(win.pivot.getSourceRows(), win.pivot.getSpec(), '["East","China"]', '[2023]');
+      expect(rows.reduce((sum: number, row: any) => sum + row.units, 0)).to.equal(1000);
+      expect(win.grid.getEditorLock().isActive()).to.equal(false);
+    });
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).check();
+    cy.get(cell(1, 2)).should('have.text', '1,000');
+    cy.window().then((win: any) => win.pivot.undo());
+    cy.get(cell(1, 2)).should(($cell) => expect($cell.text()).to.equal(originalUnits.toLocaleString('en-US')));
+    cy.get('[data-test="write-back"]').uncheck();
+    cy.contains('button', 'Reset layout').click();
+    cy.get(`${areaList('values')} .slick-pivot-pill`).should('have.length', 1);
+  });
+
   it('manages pivot columns in the grid menu and keeps cells aligned after clearing pinning', () => {
     cy.get(`${grid} .slick-grid-menu-button`).click();
     cy.get('.slick-grid-menu:visible .slick-column-picker-list').should('contain', '2025').and('not.contain', 'Country');

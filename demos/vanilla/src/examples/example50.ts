@@ -1,4 +1,4 @@
-import { Filters, Formatters, type Column, type GridOption } from '@slickgrid-universal/common';
+import { Editors, Filters, Formatters, type Column, type GridOption } from '@slickgrid-universal/common';
 import { SlickPivot, SlickPivotFieldList, type PivotField, type PivotSpec } from '@slickgrid-universal/pivot-plugin';
 import { ExcelExportService } from '@slickgrid-universal/pivot-plugin/excel';
 import { TextExportService } from '@slickgrid-universal/text-export';
@@ -137,7 +137,16 @@ export default class Example50 {
         filterable: true,
         filter: { model: Filters.compoundDate },
       },
-      { id: 'units', field: 'units', name: 'units', type: 'number', filterable: true, filter: { model: Filters.compoundInputNumber } },
+      {
+        id: 'units',
+        field: 'units',
+        name: 'units',
+        type: 'number',
+        editor: { model: Editors.integer },
+        validator: (value: number) => ({ valid: value >= 0, msg: 'Units must be zero or greater' }),
+        filterable: true,
+        filter: { model: Filters.compoundInputNumber },
+      },
       {
         id: 'unitPrice',
         field: 'unitPrice',

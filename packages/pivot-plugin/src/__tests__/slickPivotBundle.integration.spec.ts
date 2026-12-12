@@ -495,7 +495,8 @@ describe('pivot external resources with the vanilla bundle', () => {
     );
     const grid = bundle.slickGrid!;
     const commit = vi.fn(() => {
-      bundle.dataView!.updateItem(1, { id: 1, region: 'North' });
+      // A grid editor can mutate the item without calling DataView.updateItem().
+      bundle.dataView!.getItemById(1).region = 'North';
       return true;
     });
     const editorLock = vi.spyOn(grid, 'getEditorLock').mockReturnValue({ isActive: () => true, commitCurrentEdit: commit } as any);
