@@ -50,7 +50,7 @@ function toCell(value: unknown): PivotCellValue {
  * Excel number format code of a value format, or undefined (Excel's General format) for the formats that Excel
  * cannot show the same way, such as compact notation. A number of decimals that varies is shown with its largest.
  */
-export function toExcelNumberFormat(format: PivotNumberFormat | undefined): string | undefined {
+function toExcelNumberFormat(format: PivotNumberFormat | undefined): string | undefined {
   if (!format) {
     return undefined;
   }

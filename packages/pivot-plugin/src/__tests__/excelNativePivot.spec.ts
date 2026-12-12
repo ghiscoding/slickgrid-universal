@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getNativePivotOptions, toExcelNumberFormat } from '../excelNativePivot.js';
-import type { PivotField, PivotSpec } from '../pivot.models.js';
+import { getNativePivotOptions } from '../excelNativePivot.js';
+import type { PivotField, PivotNumberFormat, PivotSpec } from '../pivot.models.js';
 import { SlickPivot } from '../slickPivot.js';
 
 const fields: PivotField[] = [
@@ -252,8 +252,8 @@ describe('getNativePivotOptions', () => {
   });
 });
 
-describe('toExcelNumberFormat', () => {
-  it.each<[string, Parameters<typeof toExcelNumberFormat>[0], string | undefined]>([
+describe('native Excel PivotTable number formats', () => {
+  it.each<[string, PivotNumberFormat | undefined, string | undefined]>([
     ['no format', undefined, undefined],
     ['a number with its default digits', {}, '#,##0.00'],
     ['whole numbers', { maximumFractionDigits: 0 }, '#,##0'],
@@ -265,7 +265,9 @@ describe('toExcelNumberFormat', () => {
     ['a currency after the number', { locale: 'de-DE', style: 'currency', currency: 'EUR' }, '#,##0.00"\u00a0€"'],
     ['a compact notation', { notation: 'compact' }, undefined],
     ['a unit', { style: 'unit', unit: 'kilometer' }, undefined],
-  ])('converts %s', (_name, format, expected) => {
-    expect(toExcelNumberFormat(format)).toBe(expected);
+  ])('converts %s', async (_name, numberFormat, expected) => {
+    const pivot = create({ values: [{ field: 'amount', aggregator: 'sum', numberFormat }] });
+
+    expect((await optionsOf(pivot)).values[0].numberFormat).toBe(expected);
   });
 });

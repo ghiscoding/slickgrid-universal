@@ -59,11 +59,11 @@ const gridOptions = {
 
 Source mode uses the ordinary grid Excel exporter. In Pivot mode the workbook opens on **Pivot View** with the current rows, columns, totals, and display-formatted values as text. **Source Data** follows the source grid's column order and includes the records available through Pivot drill-down. The `sheetName` export option renames **Pivot View**, and `customExcelHeader` adds its rows above the Pivot View. Excel cell providers, such as formulas, apply to source columns and are only used by the source-mode export.
 
-These two sheets are snapshots. To also include a refreshable Excel PivotTable, use `new ExcelExportService(pivot, { includeNativeSummary: true })`. The experimental writer supports one text field and one Sum. When the layout supplies both, this option adds **Pivot Summary** and a two-column **Pivot Input** sheet. Edit **Pivot Input** and refresh the summary in Excel.
+To add a refreshable **Pivot Summary** sheet, use `new ExcelExportService(pivot, { includeNativeSummary: true })`. With `excel-builder-vanilla` 5.5, the native PivotTable supports multiple row and column fields, multiple aggregations, report filters, and date grouping. Edit **Source Data** and refresh the PivotTable in Excel. If the layout is unsupported or the writer rejects the data, the export logs a warning and includes the static **Pivot View** and **Source Data** sheets.
 
 The main Pivot package entry point leaves the Excel exporter out of the application's bundle. The service loads the experimental PivotTable writer from `excel-builder-vanilla/pivot` when it needs the native summary.
 
-For a custom export action, the same entry point also exposes `downloadPivotExcelFile`. It accepts a supported local `SlickPivot` instance with one text row field and one visible Sum, or explicit `{ rowField, valueField, rows }` options with optional `view` and `sourceColumns`.
+For a custom export action, `downloadPivotExcelFile(pivot, filename)` exports a native PivotTable from a supported local `SlickPivot` instance and throws if Excel cannot represent the layout. You can also pass `PivotExcelExportOptions` with `source`, `rowFields`, and `values`, plus an optional `view` to include the current grid as **Pivot View**.
 
 ## Drill-down details
 
