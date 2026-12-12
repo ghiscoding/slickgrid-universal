@@ -67,7 +67,7 @@
 ### 4. Source rows versus displayed pivot rows
 
 - [x] Verify Vanilla DataView replacement and incremental updates, source selection by ID, active editor commit on mode change, and drill-down rows.
-- [ ] Document source and generated row indices and event context across mode switches.
+- [x] Document source and generated row indices and event context across mode switches in the Pivot package README.
 - [x] Verify source and Pivot selections remain separate and restore the source DataView, columns, order, widths, visibility, sorting, pinning, and selection in Vanilla.
 - [ ] Define generated-column sorting, pagination/item counts, and event context for source records, pivot groups, subtotals, and grand totals.
 - [x] Clear write-back history on DataView dataset replacement and reject undo or redo when a recorded source row is no longer current.
@@ -122,7 +122,7 @@
 - [x] Verify details row limits, value formatting, custom columns, RTL recreation, and close/disposal in the dialog tests.
 - [x] Verify provider drill-down and empty results through the Vanilla grid and details dialog.
 - [x] Set initial focus on the Close button with the native dialog autofocus attribute. Example 50 Cypress checks the initial focus.
-- [ ] Verify Escape dismissal and focus restoration in the browser.
+- [x] Verify Escape dismissal and focus restoration to the activated Pivot cell in Example 50 Cypress (headless Chrome).
 
 ### 11. Feature size is large
 

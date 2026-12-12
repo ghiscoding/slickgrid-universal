@@ -528,6 +528,14 @@ describe('Example 50 - Pivot Table', () => {
     cy.get(`${details} .slick-pivot-details-close`).click();
     cy.get(details).should('not.be.visible');
 
+    // Native Escape closes the modal and restores focus to the activated grid cell.
+    cy.get(cell(1, 1)).dblclick();
+    cy.get(details).should('be.visible');
+    cy.focused().should('have.class', 'slick-pivot-details-close');
+    cy.focused().realPress('Escape');
+    cy.get(details).should('not.be.visible');
+    cy.focused().should('match', cell(1, 1));
+
     // a click on the backdrop closes it too
     cy.get(cell(0, 4)).dblclick();
     cy.get(`${details} .slick-pivot-details-title`).should('contain', 'East');

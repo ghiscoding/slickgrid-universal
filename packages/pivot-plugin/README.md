@@ -36,6 +36,14 @@ For a local DataView, Pivot reads the source with `getItems()` and applies the P
 
 For a remote dataset, a local pivot can only use the items loaded in the browser. A Pivot provider can compute results from a different dataset, such as one held by a server, according to the provider's implementation.
 
+## Row indices and event context
+
+Grid row and cell indices refer to the currently displayed grid data and columns. In source mode, the row index refers to the source DataView's current view; it is not necessarily the index in `getItems()`. In Pivot Mode, it refers to a generated row, not a source record. Indices can change after sorting, filtering, expanding groups, or switching modes, so do not retain them as source record identifiers.
+
+In a grid event handler with `args.row` and `args.cell`, use the active grid to resolve the displayed item and column. In Pivot Mode, `pivot.getRowInfo(args.row)` describes the generated row as a `leaf`, `group`, `subtotal`, or `grandTotal`; `pivot.getColumnInfo(column.id)` identifies row-header and value columns. ContextMenu callbacks likewise receive the displayed Pivot row as `dataContext` while Pivot Mode is active, and a source record after returning to source mode. Record-specific commands should check the mode before using that context.
+
+To obtain the source records behind an aggregate, use `onPivotCellDrillDown` as shown below. Its row and column paths and keys describe the aggregate; the provider determines the returned records when one is configured. Pivot and source selections are separate, and source selection is restored by ID when returning to source mode.
+
 ## Export an Excel PivotTable (experimental)
 
 Use the usual **Export to Excel** grid menu command or call `exportToExcel()` from your own button. On a Pivot grid, import the Excel service from the Pivot package and pass it the grid's Pivot instance. Example 50 uses this setup.
