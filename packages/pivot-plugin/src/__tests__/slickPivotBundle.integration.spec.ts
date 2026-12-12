@@ -252,6 +252,89 @@ describe('pivot external resources with the vanilla bundle', () => {
     bundle.dispose();
   });
 
+  it('uses field overrides for date hierarchies, value restrictions, formatting and derived write-back', async () => {
+    const container = document.createElement('div');
+    const gridElement = document.createElement('div');
+    container.appendChild(gridElement);
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const fieldList = new SlickPivotFieldList({ container, pivot });
+    const hostFormatter = vi.fn(() => 'source format');
+    const pivotFormatter = vi.fn((_row, _cell, value) => `amount: ${value}`);
+    const rows = [
+      { id: 1, when: '31/12/2023', cents: 1000 },
+      { id: 2, when: '02/01/2024', cents: 2000 },
+    ];
+    const bundle = new SlickVanillaGridBundle(
+      gridElement,
+      [
+        { id: 'when', field: 'when', name: 'When', type: 'dateEuro' },
+        { id: 'amount', field: 'cents', name: 'Amount', type: 'number', formatter: hostFormatter },
+      ],
+      {
+        externalResources: [pivot, fieldList],
+        pivotOptions: {
+          pivotMode: false,
+          enableWriteBack: true,
+          fields: [
+            {
+              id: 'when',
+              type: 'date',
+              dateHierarchy: ['year', 'month'],
+              allowedAreas: ['rows', 'columns', 'values'],
+              getter: (row) => {
+                const [day, month, year] = row.when.split('/').map(Number);
+                return new Date(year, month - 1, day);
+              },
+            },
+            {
+              id: 'amount',
+              type: 'number',
+              allowedAreas: ['values'],
+              getter: (row) => row.cents / 100,
+              setter: (row, value) => (row.cents = Math.round(value * 100)),
+            },
+          ],
+          spec: {
+            rows: ['when.year'],
+            values: [{ field: 'amount', aggregator: 'sum', column: { formatter: pivotFormatter } }],
+          },
+        },
+      },
+      rows
+    );
+    try {
+      const panel = fieldList.getPanel()!;
+      expect(
+        pivot
+          .getEngine()
+          .getDateHierarchy('when')
+          .map((field) => field.id)
+      ).toEqual(['when.year', 'when.month']);
+      expect(pivot.getEngine().getField('when.quarter')).toBeUndefined();
+      expect(panel.canDrop('amount', 'rows')).toBe(false);
+      expect(panel.canDrop('amount', 'values')).toBe(true);
+      await pivot.setPivotMode(true);
+      expect(pivot.getResult()!.rowTree.children.map((node) => node.label)).toEqual(['2023', '2024']);
+      expect(pivot.getResult()!.cells['[]']['[]']).toEqual([30]);
+      const grid = bundle.slickGrid!;
+      const valueColumn = grid.getColumns().find((column) => pivot.getColumnInfo(column.id)?.type === 'value')!;
+      const columnIndex = grid.getColumns().indexOf(valueColumn);
+      const item = grid.getDataItem(0);
+      expect(valueColumn.formatter!(0, columnIndex, item[valueColumn.field as string], valueColumn, item, grid)).toBe('amount: 10');
+      expect(pivotFormatter).toHaveBeenCalled();
+      expect(hostFormatter).not.toHaveBeenCalled();
+
+      panel.addField('when.year', 'values');
+      await vi.waitFor(() => expect(pivot.getSpec().values).toHaveLength(2));
+      expect(pivot.getSpec().values[1].aggregator).toBe('count');
+      await expect(pivot.setCellValue({ rowKey: '[]', columnKey: '[]', valueId: 'sum:amount' }, 60)).resolves.toBe(true);
+      expect(rows.map((row) => row.cents)).toEqual([2000, 4000]);
+    } finally {
+      bundle.dispose();
+    }
+  });
+
   it('leaves the HeaderGroupingService alone when Draggable Grouping owns the pre-header', async () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';

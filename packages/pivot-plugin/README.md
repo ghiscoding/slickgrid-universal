@@ -30,6 +30,16 @@ When Pivot is registered as a Universal external resource, values supplied in `g
 
 Initial Pivot Mode is activated after synchronous grid initialization so Universal services can initialize with the source DataView. The pivot displays aggregated rows while active. Application handlers, menus, exports, filtering, and selection logic that expect source records must account for pivot mode. See Vanilla Example 50 for a complete example.
 
+## Field types, hierarchies, and formatting
+
+Inference examines up to 50 non-blank values: JavaScript numbers, booleans, and `Date` objects retain those types; strings, mixed types, and empty data fall back to `string`. It does not parse a column's display format. For a format such as `dateEuro`, provide a Pivot field override with `type: 'date'` and a getter that returns a `Date`. Date hierarchy levels use JavaScript date parsing and local calendar components, including for columns declared `dateUtc`; use an application-defined getter or fields when a different calendar or time-zone policy is needed.
+
+Date fields expose year, quarter, month, and day levels by default. Set `dateHierarchy` on a field to choose levels or `false` to disable them; the field list's `autoDateGrouping` controls which available levels it adds when a date is dropped into rows or columns. A field's `allowedAreas` also applies to its generated date levels. These restrictions and the `numericOnly` aggregator flag govern field-list choices; an application setting a Pivot spec directly is responsible for choosing compatible fields and aggregators.
+
+A field getter can calculate a value from each source record. For local write-back, a getter-backed field also needs a setter, and the chosen aggregator and allocation method must support write-back. DataView aggregator adapters read a source property directly and cannot aggregate getter-backed fields; use a Pivot aggregator for those fields. See the restoration example below for a getter, setter, and custom aggregator.
+
+Source column formatters are not automatically used for aggregate cells. Configure a formatter through a value's `column.formatter` or `pivotOptions.columnDefaults.formatter`; the value template takes precedence. Otherwise Pivot formats numeric aggregates using the value's `numberFormat` over the Pivot-wide `numberFormat` and locale. `itemFormatter` controls field-item captions, and `comparer` controls item ordering.
+
 ## Source filtering and pagination
 
 The current local behavior is:

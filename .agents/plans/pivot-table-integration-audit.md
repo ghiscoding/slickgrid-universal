@@ -45,14 +45,14 @@
 - [x] Document pre-header preparation order and verify that Pivot preserves an application-specified height in Vanilla.
 - [x] Verify both preparation orders when another Vanilla resource supplies the pre-header height. Confirm the host header groups return after leaving Pivot Mode.
 - [x] Correct Pivot JSDoc and the missing-pre-header warning to use ordinary grid options for direct SlickGrid usage.
-- [ ] Reconsider the fork separately: `grid.registerPlugin()` normally runs after grid construction, so the Universal hook is not automatically a direct upstream patch.
+- [x] Reconsider the fork separately: its plugin is registered after grid creation, so the Universal preparation hook is not a direct upstream patch. The upstream discussion accepts ordinary `createPreHeaderPanel` grid options and leaves dynamic creation as a separate core improvement ([discussion](https://github.com/6pac/SlickGrid/pull/1334#issuecomment-7183983869)).
 
 ### 2. Host grid options, columns, and initial layout
 
 - [x] Keep ordinary columns, grid options, and dataset as the primary configuration. Document and test host `pivotOptions` precedence over constructor options.
 - [x] Derive field IDs and captions from host columns and allow Pivot-specific field overrides.
 - [x] Derive supported numeric, date, boolean, and string types from column definitions and honor explicit Pivot overrides.
-- [ ] Review remaining type formats and overrides for hierarchies, calculated fields, formatting, aggregation restrictions, getters/setters, and write-back.
+- [x] Review and document field inference, date hierarchy and time-zone behavior, calculated fields, formatting precedence, field-list restrictions, getters/setters, and write-back. Verify the combined override behavior in Vanilla integration.
 - [x] Verify that replacing Vanilla source columns and data refreshes the field schema, including updated captions, hidden columns, and removed value fields.
 
 ### 3. Initialization, pre-header ownership, and teardown
@@ -77,7 +77,7 @@
 
 ### 5. Source filters and pivot filters
 
-- [ ] Align with the proposed upstream `sourceItems: 'filtered' | 'all'` API after it lands. The proposed default is filtered source rows before Pivot filters, across loaded local pages. The package README documents the current `getItems()` behavior.
+- [ ] Align with the proposed upstream `sourceItems: 'filtered' | 'all'` API after it lands. The upstream draft's head `246efd6a` still lacks this option as of 2026-12-12. The package README documents the current `getItems()` behavior.
 - [x] Specify the current interaction of source filters, Pivot filters, pagination, and remote/provider data in the Pivot README, including what “all” means for partially loaded datasets. Verify the local filter and pagination behavior in the Vanilla bundle integration test.
 - [x] Hide the source filter row during Pivot Mode and restore its prior visibility on exit or disposal. Test filters before, during, and after Pivot Mode.
 - [x] Keep literal strings distinct from reserved blank and date keys.
