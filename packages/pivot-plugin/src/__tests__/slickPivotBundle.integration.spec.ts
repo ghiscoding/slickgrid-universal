@@ -1,6 +1,8 @@
 import { SlickEventData, type GridOption } from '@slickgrid-universal/common';
+import { EventPubSubService } from '@slickgrid-universal/event-pub-sub';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { TranslateServiceStub } from '../../../../test/translateServiceStub.js';
 import { SlickVanillaGridBundle } from '../../../vanilla-bundle/src/components/slick-vanilla-grid-bundle.js';
 import { SlickPivot } from '../slickPivot.js';
 import { SlickPivotDetails } from '../slickPivotDetails.js';
@@ -12,6 +14,76 @@ Object.defineProperty(document.styleSheets[0], 'ownerNode', { get: () => Array.f
 describe('pivot external resources with the vanilla bundle', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('keeps generated columns in both pickers after a language change', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const translaterService = new TranslateServiceStub();
+    const eventPubSubService = new EventPubSubService(container);
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', nameKey: 'TITLE', name: 'Title' },
+        { id: 'year', field: 'year', name: 'Year' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        enableTranslate: true,
+        enableGridMenu: true,
+        enableColumnPicker: true,
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          spec: { rows: ['region'], columns: ['year'], values: [{ field: 'amount', aggregator: 'sum' }] },
+        },
+      },
+      [
+        { id: 1, region: 'East', year: 2023, amount: 10 },
+        { id: 2, region: 'West', year: 2024, amount: 20 },
+      ],
+      undefined,
+      { translaterService, eventPubSubService }
+    );
+    try {
+      const grid = bundle.slickGrid!;
+      const gridMenu = bundle.extensionService.getExtensionInstanceByName('gridMenu');
+      await pivot.setPivotMode(true);
+      const columnId = String(grid.getColumns().find((column) => column.name === '2023')!.id);
+      grid.updateColumnById(columnId, { hidden: true });
+      grid.updateColumns();
+
+      await translaterService.use('fr');
+      eventPubSubService.publish('onLanguageChange', { language: 'fr' });
+      expect(grid.getColumns().find((column) => column.id === columnId)?.hidden).toBe(true);
+
+      gridMenu.openGridMenu();
+      expect(document.querySelector('.slick-grid-menu')?.textContent).toContain('Colonnes');
+      const gridMenuInput = document.querySelector<HTMLInputElement>(`.slick-grid-menu input[data-columnid="${columnId}"]`)!;
+      expect(gridMenuInput).not.toBeNull();
+      expect(gridMenuInput.checked).toBe(false);
+      expect(gridMenuInput.closest('li')?.textContent).toContain('2023');
+      gridMenuInput.click();
+      expect(grid.getColumns().find((column) => column.id === columnId)?.hidden).toBe(false);
+      document.querySelector<HTMLButtonElement>('.slick-grid-menu .close')?.click();
+
+      grid.updateColumnById(columnId, { hidden: true });
+      grid.updateColumns();
+      grid.getHeaderColumn(grid.getVisibleColumns()[0].id)!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      expect(document.querySelector('.slick-column-picker')?.textContent).toContain('Colonnes');
+      const pickerInput = document.querySelector<HTMLInputElement>(`.slick-column-picker input[data-columnid="${columnId}"]`)!;
+      expect(pickerInput).not.toBeNull();
+      expect(pickerInput.checked).toBe(false);
+      expect(pickerInput.closest('li')?.textContent).toContain('2023');
+      pickerInput.click();
+      expect(grid.getColumns().find((column) => column.id === columnId)?.hidden).toBe(false);
+
+      await pivot.setPivotMode(false);
+      expect(grid.getColumns().find((column) => column.id === 'region')?.name).toBe('Titre');
+    } finally {
+      bundle.dispose();
+    }
   });
 
   it('uses host Pivot options over constructor options and preserves configured pre-header height', () => {
@@ -134,6 +206,69 @@ describe('pivot external resources with the vanilla bundle', () => {
     bundle.dispose();
   });
 
+  it.each([false, true])('restores grouping UI and pre-header dimensions with a top header = %s', async (topHeader) => {
+    const container = document.createElement('div');
+    container.className = 'slickgrid-container';
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'year', field: 'year', name: 'Year' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        createTopHeaderPanel: topHeader,
+        enableDraggableGrouping: true,
+        preHeaderPanelHeight: 37,
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          headerRowHeight: 19,
+          spec: { rows: ['region'], columns: ['year', 'region'], values: [{ field: 'amount', aggregator: 'sum' }] },
+        },
+      },
+      [{ id: 1, region: 'East', year: 2023, amount: 10 }]
+    );
+    try {
+      const grid = bundle.slickGrid!;
+      const preHeader = grid.getPreHeaderPanel()!;
+      const scroller = preHeader.parentElement!;
+      const originalHeight = scroller.style.height;
+      const owner = topHeader ? grid.getTopHeaderPanel()! : preHeader;
+      const placeholder = owner.querySelector('.slick-draggable-dropzone-placeholder');
+      expect(placeholder).not.toBeNull();
+      bundle.dataView!.setGrouping({ getter: 'region' });
+      expect(bundle.gridStateService.getCurrentGrouping()).toEqual(['region']);
+
+      await pivot.setPivotMode(true);
+      expect(bundle.gridStateService.getCurrentGrouping()).toEqual([]);
+      const rows = preHeader.querySelectorAll<HTMLElement>('.slick-pivot-header-row');
+      expect(rows.length).toBeGreaterThan(1);
+      expect(Array.from(rows, (row) => row.style.height)).toEqual(Array(rows.length).fill('19px'));
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(rows.length * 19);
+      expect(scroller.style.height).toBe(`${rows.length * 19}px`);
+      if (topHeader) {
+        expect(owner.contains(placeholder)).toBe(true);
+      }
+
+      await pivot.setPivotMode(false);
+      expect(bundle.gridStateService.getCurrentGrouping()).toEqual(['region']);
+      expect(owner.contains(placeholder)).toBe(true);
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(37);
+      expect(scroller.style.height).toBe(originalHeight);
+
+      await pivot.setPivotMode(true);
+      pivot.dispose();
+      expect(owner.contains(placeholder)).toBe(true);
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(37);
+      expect(scroller.style.height).toBe(originalHeight);
+    } finally {
+      bundle.dispose();
+    }
+  });
+
   it('shows data values in generated headers as text', async () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';
@@ -220,6 +355,52 @@ describe('pivot external resources with the vanilla bundle', () => {
     pivot.dispose();
     expect(grid.getOptions().showHeaderRow).toBe(visible);
     bundle.dispose();
+  });
+
+  it('applies Pivot filters to all loaded source items independently of the source filter and current page', async () => {
+    const container = document.createElement('div');
+    container.className = 'slickgrid-container';
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const rows = [
+      { id: 1, region: 'East', amount: 10 },
+      { id: 2, region: 'West', amount: 20 },
+      { id: 3, region: 'East', amount: 30 },
+      { id: 4, region: 'West', amount: 40 },
+    ];
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          spec: { rows: ['region'], values: [{ field: 'amount', aggregator: 'sum' }], filters: [{ field: 'region', include: ['West'] }] },
+        },
+      },
+      rows
+    );
+    try {
+      const dataView = bundle.dataView!;
+      dataView.setFilter((row) => row.region === 'East');
+      dataView.setPagingOptions({ dataView, pageNum: 0, pageSize: 1 });
+      expect(dataView.getLength()).toBe(1);
+      expect(dataView.getItem(0).id).toBe(1);
+
+      await pivot.setPivotMode(true);
+      expect(pivot.getResult()).toEqual(expect.objectContaining({ sourceRowCount: 4, filteredRowCount: 2 }));
+      expect(pivot.getResult()!.cells['[]']['[]']).toEqual([60]);
+      expect(await pivot.getCellSourceRows('[]', '[]')).toEqual([rows[1], rows[3]]);
+
+      await pivot.setPivotMode(false);
+      expect(dataView.getLength()).toBe(1);
+      expect(dataView.getItem(0).id).toBe(1);
+    } finally {
+      bundle.dispose();
+    }
   });
 
   it('allows an initial pivot activation to be cancelled before the grid is ready', async () => {

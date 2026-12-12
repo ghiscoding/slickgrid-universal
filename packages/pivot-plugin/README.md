@@ -32,9 +32,17 @@ Initial Pivot Mode is activated after synchronous grid initialization so Univers
 
 ## Source filtering and pagination
 
-For a local DataView, Pivot reads the source with `getItems()` and applies the Pivot spec's filters to those items. Regular grid filters do not restrict the rows used for Pivot aggregation, drill-down, or write-back. The local pivot uses all items currently loaded in the DataView, including items outside the current page. The source filter row is hidden during Pivot Mode and its previous visibility is restored when Pivot Mode ends.
+The current local behavior is:
 
-For a remote dataset, a local pivot can only use the items loaded in the browser. A Pivot provider can compute results from a different dataset, such as one held by a server, according to the provider's implementation.
+1. Pivot reads its input from the source array or the DataView's `getItems()`. With a DataView, this is the complete set of items currently loaded in it, before the regular grid filter and local pagination. The current source page does not limit Pivot input.
+2. The engine applies the Pivot spec's row filters, followed by any top/bottom filters, before calculating groups, totals, and measures. Local drill-down and write-back use the source rows that pass those Pivot filters. Filter-list items are built from the loaded source items, independently of the current Pivot filters.
+3. In Pivot Mode the grid displays generated Pivot rows. The source filter row is hidden; its previous visibility and the source DataView are restored when Pivot Mode ends. A source filter remains a source-mode filter and does not constrain Pivot aggregation.
+
+For example, if four items are loaded, a source filter matches two East items, and the current page shows one of them, a Pivot filter for West still aggregates the two loaded West items. It does not aggregate the visible East item. The result's `sourceRowCount` is four and `filteredRowCount` is two.
+
+“All” here means all items **loaded in the local source**, not all records on a server. If remote pagination has loaded only one server page into the browser, a local Pivot sees only that page; it does not fetch the other pages. To aggregate a larger remote dataset, supply a Pivot provider. Its `execute` method receives the Pivot spec and field descriptions and is responsible for selecting data, applying filters, and computing the result; ordinary grid filters and pagination are not automatically included in the request. Coordinate those separately in the provider if needed. Provider drill-down uses `getSourceRows`, and provider filter lists use `getItems` when supplied; otherwise filter-list items come from the local source.
+
+These statements describe the current implementation. A proposed upstream option to select filtered or all source items is tracked separately and is not yet a Pivot option in this package.
 
 ## Row indices and event context
 
@@ -43,6 +51,8 @@ Grid row and cell indices refer to the currently displayed grid data and columns
 In a grid event handler with `args.row` and `args.cell`, use the active grid to resolve the displayed item and column. In Pivot Mode, `pivot.getRowInfo(args.row)` describes the generated row as a `leaf`, `group`, `subtotal`, or `grandTotal`; `pivot.getColumnInfo(column.id)` identifies row-header and value columns. ContextMenu callbacks likewise receive the displayed Pivot row as `dataContext` while Pivot Mode is active, and a source record after returning to source mode. Record-specific commands should check the mode before using that context.
 
 To obtain the source records behind an aggregate, use `onPivotCellDrillDown` as shown below. Its row and column paths and keys describe the aggregate; the provider determines the returned records when one is configured. Pivot and source selections are separate, and source selection is restored by ID when returning to source mode.
+
+Pivot rows are not DataView groups. Grid State reports an empty DataView grouping while Pivot Mode is active; the source DataView's grouping is available again after returning to source mode. Use Draggable Grouping controls in source mode: those controls operate on a DataView, not the Pivot row model.
 
 ## Export an Excel PivotTable (experimental)
 

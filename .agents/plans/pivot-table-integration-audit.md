@@ -60,7 +60,8 @@
 - [x] Remove the manual post-initialization `setPivotMode(true)` call from the initial Vanilla example.
 - [x] Verify deferred initial activation, cancellation, and teardown in the Vanilla bundle with the source DataView and GridMenu.
 - [x] Verify Vanilla source header groups, original visibility, and configured height return after Pivot Mode ends and after independent Pivot disposal.
-- [ ] Verify pre-header dimensions and service ownership across additional layout and resource-order combinations.
+- [ ] Verify pre-header dimensions and service ownership across additional layout and resource-order combinations. Vanilla integration now covers multi-row Pivot headers and restoration with Draggable Grouping in either the pre-header or top header, including independent Pivot disposal.
+- [ ] Define how Draggable Grouping controls in a top header should behave during Pivot Mode; they operate on a DataView and remain visible while Pivot displays its own row model.
 - [x] Verify Vanilla resource ordering, mode transitions, independent Pivot disposal, and grid destruction in the bundle integration suite.
 - [ ] Verify independent disposal and mode transitions across the framework wrappers.
 
@@ -76,7 +77,7 @@
 ### 5. Source filters and pivot filters
 
 - [ ] Align with the proposed upstream `sourceItems: 'filtered' | 'all'` API after it lands. The proposed default is filtered source rows before Pivot filters, across loaded local pages. The package README documents the current `getItems()` behavior.
-- [ ] Specify the order and interaction of source filters, pivot filters, pagination, and remote/provider data; explain what “all” means when only part of a dataset is loaded.
+- [x] Specify the current interaction of source filters, Pivot filters, pagination, and remote/provider data in the Pivot README, including what “all” means for partially loaded datasets. Verify the local filter and pagination behavior in the Vanilla bundle integration test.
 - [x] Hide the source filter row during Pivot Mode and restore its prior visibility on exit or disposal. Test filters before, during, and after Pivot Mode.
 - [x] Keep literal strings distinct from reserved blank and date keys.
 - [x] Apply Select All to all filter matches, including items beyond the display limit.
@@ -85,7 +86,7 @@
 
 - [x] Verify in Example 50 that GridMenu hides and restores a generated column and ColumnPicker restores it.
 - [x] Verify HeaderMenu hides a generated column and both pickers restore it after a Pivot layout change in Example 50.
-- [ ] Validate picker behavior after translation.
+- [x] Verify GridMenu and ColumnPicker retain generated columns and restore a hidden column after a language change; source columns are translated on return to source mode (Vanilla bundle integration).
 - [ ] Define HeaderMenu sorting, pinning and hiding; ContextMenu and record-specific commands; and meaningful usability rules and callback context for aggregate rows.
 - [x] Export multi-field native Excel PivotTables with **Source Data** as the refresh source. Keep getter-backed fields separate from raw fields and verify the static fallback.
 - [x] Use the active row model for CSV and tab-delimited exports and verify the switch back to source rows.

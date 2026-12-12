@@ -4,6 +4,7 @@ import type {
   ColumnSort,
   ContainerService,
   ExtensionService,
+  Grouping,
   HeaderGroupingService,
   PinningOption,
   SlickGrid,
@@ -228,6 +229,8 @@ export class SlickPivot implements SlickPlugin {
     getRowById: (id: string) => number | undefined;
     getAllSelectedIds: () => string[];
     getAllSelectedFilteredIds: () => string[];
+    /** Pivot rows are not SlickDataView groups. */
+    getGrouping: () => Grouping[];
     expandGroup: (key: string) => void;
     collapseGroup: (key: string) => void;
   };
@@ -360,6 +363,7 @@ export class SlickPivot implements SlickPlugin {
       getRowById: (id: string) => this._rowIndexById.get(id),
       getAllSelectedIds: getSelectedIds,
       getAllSelectedFilteredIds: getSelectedIds,
+      getGrouping: () => [],
       expandGroup: (key: string) => this.expandRow(key),
       collapseGroup: (key: string) => this.collapseRow(key),
     };
