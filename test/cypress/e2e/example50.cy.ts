@@ -99,6 +99,35 @@ describe('Example 50 - Pivot Table', () => {
     });
   }
 
+  function clearPinningAndCheckVisibleCells() {
+    cy.get(`${grid} .slick-horizontal-scroller`).should(($scroller) => expect(Math.abs($scroller[0].scrollLeft)).to.be.greaterThan(0));
+    cy.window().should((win: any) => {
+      const { left = [], right = [] } = win.grid.getOptions().pinning.columns;
+      expect(left.length + right.length).to.be.greaterThan(0);
+    });
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible').contains('Clear all Pinning').click();
+    cy.window().should((win: any) => {
+      expect(win.grid.getOptions().pinning.columns).to.deep.equal({ left: [], right: [] });
+      const columns = win.grid.getColumns();
+      const viewport = win.document.querySelector(`${grid} .slick-viewport`).getBoundingClientRect();
+      const cells = Array.from<HTMLElement>(win.document.querySelectorAll(`${grid} .slick-row[data-row="1"] .slick-cell`)).filter(
+        (cell) => {
+          const rect = cell.getBoundingClientRect();
+          return rect.right > viewport.left + 2 && rect.left < viewport.right - 2;
+        }
+      );
+      expect(cells.length).to.be.greaterThan(0);
+      cells.forEach((cell) => {
+        const index = Number(/\bl(\d+)\b/.exec(cell.className)![1]);
+        const header = win.grid.getHeaderColumn(columns[index].id).getBoundingClientRect();
+        const rect = cell.getBoundingClientRect();
+        expect(Math.abs(header.left - rect.left)).to.be.lessThan(2.5);
+        expect(Math.abs(header.right - rect.right)).to.be.lessThan(2.5);
+      });
+    });
+  }
+
   // a test failing with the details dialog open would leave the page behind it out of reach
   afterEach(() => {
     cy.window().then((win: any) => win.fieldList?.getDetails()?.close());
@@ -216,6 +245,37 @@ describe('Example 50 - Pivot Table', () => {
     cy.window().should((win: any) => {
       expect(win.grid.getColumns().find((column: any) => column.name === '2025').hidden).to.equal(false);
     });
+  });
+
+  it('restores HeaderMenu-hidden columns through both pickers after a layout change', () => {
+    cy.get(`${toolbarItem('layout')} select`).select('tabular');
+    expectHeaderNames(['Region', 'Country', '2023', '2024', '2025', 'Grand Total']);
+
+    const hide2025 = () => {
+      cy.contains(`${grid} .slick-header-column`, '2025').trigger('mouseover').find('.slick-header-menu-button').invoke('show').click();
+      cy.get('.slick-header-menu:visible [data-command="hide-column"]').click();
+      cy.window().should((win: any) => {
+        expect(win.grid.getColumns().find((column: any) => column.name === '2025').hidden).to.equal(true);
+      });
+    };
+
+    hide2025();
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible .slick-column-picker-list').contains('2025').click();
+    cy.get('.slick-grid-menu:visible .close').click();
+    cy.window().should((win: any) => {
+      expect(win.grid.getColumns().find((column: any) => column.name === '2025').hidden).to.equal(false);
+    });
+
+    hide2025();
+    cy.get(`${grid} .slick-header-column`).first().trigger('contextmenu');
+    cy.get('.slick-column-picker:visible .slick-column-picker-list').contains('2025').click();
+    cy.get('.slick-column-picker:visible .close').click();
+    cy.window().should((win: any) => {
+      expect(win.grid.getColumns().find((column: any) => column.name === '2025').hidden).to.equal(false);
+    });
+    cy.get(`${toolbarItem('layout')} select`).select('compact');
+    expectHeaderNames(['Row Labels', '2023', '2024', '2025', 'Grand Total']);
   });
 
   it('restores source column pinning after switching pivot mode', () => {
@@ -752,6 +812,8 @@ describe('Example 50 - Pivot Table', () => {
     expectDockedGroupsAligned();
     scrollHorizontally(1);
     expectDockedGroupsAligned();
+    clearPinningAndCheckVisibleCells();
+    cy.window().then((win: any) => win.pivot.refresh());
 
     cy.get('[data-test="grand-total-column-docking"]').select('sticky');
     cy.window().its('grid').invoke('getOptions').its('pinning.columns.right').should('have.length', 0);
@@ -796,6 +858,8 @@ describe('Example 50 - Pivot Table', () => {
       .first()
       .should('have.attr', 'style')
       .and('contain', 'margin-inline-start: 15px');
+    clearPinningAndCheckVisibleCells();
+    cy.window().then((win: any) => win.pivot.refresh());
   });
 
   it('keeps wide pivot columns readable after changing direction', () => {

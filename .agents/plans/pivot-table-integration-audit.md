@@ -84,14 +84,15 @@
 ### 6. Menus, commands, and exports
 
 - [x] Verify in Example 50 that GridMenu hides and restores a generated column and ColumnPicker restores it.
-- [ ] Validate picker behavior after spec changes and translation. Hide a generated column through HeaderMenu and restore it through each picker.
+- [x] Verify HeaderMenu hides a generated column and both pickers restore it after a Pivot layout change in Example 50.
+- [ ] Validate picker behavior after translation.
 - [ ] Define HeaderMenu sorting, pinning and hiding; ContextMenu and record-specific commands; and meaningful usability rules and callback context for aggregate rows.
 - [x] Export multi-field native Excel PivotTables with **Source Data** as the refresh source. Keep getter-backed fields separate from raw fields and verify the static fallback.
 - [x] Use the active row model for CSV and tab-delimited exports and verify the switch back to source rows.
 - [x] Verify the static Pivot View export and source column order in Example 50 Cypress.
 - [ ] Verify native PivotTable and text exports in the browser, and refresh in desktop Excel.
 - [x] Verify header and cell alignment after Clear all Pinning and source pinning restoration after mode switches in Example 50.
-- [ ] Repeat Clear all Pinning after horizontal scrolling and in RTL.
+- [x] Repeat Clear all Pinning after horizontal scrolling in both LTR and RTL, checking pinning state and visible header/cell alignment in Example 50.
 
 ### 7. Grid State and Presets
 
