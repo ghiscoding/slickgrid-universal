@@ -57,7 +57,7 @@ describe('Example 50 - Pivot Table', () => {
   }
 
   /** The group header cells of the pinned and sticky columns are drawn exactly above the header cells of their columns */
-  function expectDockedGroupsAligned() {
+  function expectDockedGroupsAligned(context = '') {
     cy.window().should((win: any) => {
       const cells = Array.from<HTMLElement>(win.document.querySelectorAll(`${grid} .slick-pivot-header-group-docked`));
       expect(cells.length).to.be.greaterThan(0);
@@ -65,8 +65,14 @@ describe('Example 50 - Pivot Table', () => {
         const first = win.grid.getHeaderColumn(cell.dataset.firstColumn).getBoundingClientRect();
         const last = win.grid.getHeaderColumn(cell.dataset.lastColumn).getBoundingClientRect();
         const rect = cell.getBoundingClientRect();
-        expect(Math.abs(rect.left - Math.min(first.left, last.left)), `left of "${cell.textContent}"`).to.be.lessThan(1.5);
-        expect(Math.abs(rect.right - Math.max(first.right, last.right)), `right of "${cell.textContent}"`).to.be.lessThan(1.5);
+        expect(
+          Math.abs(rect.left - Math.min(first.left, last.left)),
+          `${context} left of "${cell.textContent}" (${cell.className})`
+        ).to.be.lessThan(1.5);
+        expect(
+          Math.abs(rect.right - Math.max(first.right, last.right)),
+          `${context} right of "${cell.textContent}" (${cell.className})`
+        ).to.be.lessThan(1.5);
       });
     });
   }
@@ -906,6 +912,90 @@ describe('Example 50 - Pivot Table', () => {
     expectHeaderNames(['Row Labels', '2023', '2024', '2025', 'Grand Total']);
     expectAreaFields('columns', ['orderDate.year']);
     cy.get(`${areaList('values')} .slick-pivot-pill`).should('have.length', 1);
+  });
+
+  it('keeps docked group headers aligned across themes, viewport sizes and reading directions', () => {
+    cy.visit(`${Cypress.config('baseUrl')}/example50`);
+    cy.window().its('pivot').should('exist');
+    cy.window().then((win: any) => win.pivot.updateSpec({ columns: ['orderDate.year', 'orderDate.quarter', 'country'] }));
+    cy.window().its('grid').invoke('getColumns').should('have.length.greaterThan', 20);
+
+    for (const theme of ['default', 'bootstrap', 'fluent', 'material', 'salesforce']) {
+      cy.readFile(`packages/common/dist/styles/css/slickgrid-theme-${theme}.css`).then((gridCss: string) => {
+        cy.readFile(`packages/pivot-plugin/dist/styles/css/slick.pivot-${theme}.css`).then((pivotCss: string) => {
+          cy.document().then((doc) => {
+            doc.querySelector('#pivot-test-theme')?.remove();
+            const style = doc.createElement('style');
+            style.id = 'pivot-test-theme';
+            style.textContent = `${gridCss}\n${pivotCss}`;
+            doc.head.appendChild(style);
+          });
+        });
+      });
+
+      for (const width of [1100, 1450]) {
+        cy.viewport(width, 900);
+        for (const rtl of [false, true]) {
+          if (rtl) {
+            cy.get('[data-test="rtl"]').check();
+          } else {
+            cy.get('[data-test="rtl"]').uncheck();
+          }
+          cy.window().then((win: any) => win.grid.resizeCanvas());
+          cy.get('[data-test="grand-total-column-docking"]').select('pinned');
+          scrollHorizontally(0.5);
+          expectDockedGroupsAligned(`${theme}, ${width}px, ${rtl ? 'RTL' : 'LTR'}, pinned`);
+          cy.get('[data-test="grand-total-column-docking"]').select('sticky');
+          scrollHorizontally(1);
+          expectDockedGroupsAligned(`${theme}, ${width}px, ${rtl ? 'RTL' : 'LTR'}, sticky`);
+        }
+      }
+    }
+
+    cy.get('[data-test="rtl"]').uncheck();
+    cy.get('[data-test="grand-total-column-docking"]').select('pinned');
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    let hiddenColumns: number;
+    cy.window().then((win: any) => {
+      hiddenColumns = win.grid.getColumns().filter((column: any) => column.hidden).length;
+    });
+    cy.get('.slick-grid-menu:visible .slick-column-picker-list li').first().click();
+    cy.window().should((win: any) => {
+      expect(win.grid.getColumns().filter((column: any) => column.hidden)).to.have.length(hiddenColumns + 1);
+    });
+    expectDockedGroupsAligned('after hiding a column');
+    cy.get('.slick-grid-menu:visible .slick-column-picker-list li').first().click();
+    cy.window().should((win: any) => {
+      expect(win.grid.getColumns().filter((column: any) => column.hidden)).to.have.length(hiddenColumns);
+    });
+    expectDockedGroupsAligned('after showing a column');
+    cy.get('.slick-grid-menu:visible .close').click();
+
+    cy.get(`${grid} .slick-header-column[data-id="__pivot_rows"] .slick-resizable-handle`).then(($handle) => {
+      const initialWidth = $handle.closest('.slick-header-column')[0].getBoundingClientRect().width;
+      cy.wrap($handle).trigger('mousedown', { which: 1, pageX: 100, clientX: 100, force: true });
+      cy.get('body').trigger('mousemove', { which: 1, pageX: 150, clientX: 150, force: true });
+      cy.get('body').trigger('mouseup', { which: 1, pageX: 150, clientX: 150, force: true });
+      cy.get(`${grid} .slick-header-column[data-id="__pivot_rows"]`).should(($header) => {
+        expect($header[0].getBoundingClientRect().width).to.be.greaterThan(initialWidth);
+      });
+    });
+    expectDockedGroupsAligned('after resizing a column');
+
+    cy.get(`${pivotTable} .slick-pivot-layout-splitter`)
+      .invoke('attr', 'aria-valuenow')
+      .then((width) => {
+        pressKey(cy.get(`${pivotTable} .slick-pivot-layout-splitter`).focus(), 'ArrowLeft');
+        cy.get(`${pivotTable} .slick-pivot-layout-splitter`).should('not.have.attr', 'aria-valuenow', width);
+      });
+    expectDockedGroupsAligned('after resizing the sidebar');
+    cy.get(`${panel} .slick-pivot-mode-checkbox`).uncheck().check();
+    expectDockedGroupsAligned('after switching modes');
+
+    cy.get('[data-test="grand-total-column-docking"]').select('none');
+    cy.contains('button', 'Reset layout').click();
+    cy.document().then((doc) => doc.querySelector('#pivot-test-theme')?.remove());
+    cy.viewport(1200, 1050);
   });
 
   it('downloads the Pivot view and preserves reordered source columns', () => {

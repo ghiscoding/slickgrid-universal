@@ -2323,8 +2323,7 @@ export class SlickPivot implements SlickPlugin {
     const cells = Array.from(
       panel.querySelectorAll<HTMLElement>(onlySticky ? '.slick-pivot-header-group-sticky' : '.slick-pivot-header-group-docked')
     );
-    // read everything first, then write, so that a sync forces one layout at most
-    const offsets = cells.map((cell) => {
+    const bounds = cells.map((cell) => {
       const first = grid.getHeaderColumn(cell.dataset.firstColumn!);
       const last = grid.getHeaderColumn(cell.dataset.lastColumn!) ?? first;
       if (!first) {
@@ -2334,14 +2333,26 @@ export class SlickPivot implements SlickPlugin {
       const lastRect = last.getBoundingClientRect();
       const target = Math.min(firstRect.left, lastRect.left);
       const width = Math.max(firstRect.right, lastRect.right) - target;
+      return { target, width };
+    });
+    // Width changes move flex items in RTL and can move their siblings in either direction.
+    // Apply all widths before measuring positions so the offsets use the final layout.
+    cells.forEach((cell, i) => {
+      if (bounds[i]) {
+        cell.style.width = `${bounds[i]!.width}px`;
+      }
+    });
+    const offsets = cells.map((cell, i) => {
+      const target = bounds[i]?.target;
+      if (target === undefined) {
+        return undefined;
+      }
       const offset = parseFloat(cell.style.getPropertyValue('--slick-pivot-dock-offset')) || 0;
-      return { offset: Math.round(offset + target - cell.getBoundingClientRect().left), width };
+      return Math.round(offset + target - cell.getBoundingClientRect().left);
     });
     cells.forEach((cell, i) => {
-      const alignment = offsets[i];
-      if (alignment) {
-        cell.style.setProperty('--slick-pivot-dock-offset', `${alignment.offset}px`);
-        cell.style.width = `${alignment.width}px`;
+      if (offsets[i] !== undefined) {
+        cell.style.setProperty('--slick-pivot-dock-offset', `${offsets[i]}px`);
       }
     });
   }

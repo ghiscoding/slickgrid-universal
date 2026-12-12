@@ -11,7 +11,17 @@
 - Pivot remains a **separate optional package / external resource**. Applications that do not import it should not pay for its engine or UI. Generic core hooks may support resources without importing Pivot.
 - Create a normal grid with the application's `columns`, `gridOptions`, and `dataset`; explicitly register the pivot resources through `externalResources`. Framework wrappers must not require a `SlickPivot.getGridOptions()` wrapper around grid construction.
 - Pivot Mode operates on the **same application-owned grid**. Do not reintroduce `SlickPivotTable`, a second grid for the main data, or a wrapper on top of framework wrappers. Preserve the separate sidebar.
-- Respect existing grid services, extensions, translations, events, lifecycle, Grid State, and Presets. Define their behavior with generated columns and aggregate rows.
+- Respect existing grid services, extensions, translations, events, and lifecycle. Full Pivot integration with Grid State and Presets is deferred from the initial release.
+
+## Remaining work
+
+This is the single list of outstanding work. The completed audit below is retained as evidence, and the UI table provides review details. Resolve new findings within the relevant item instead of adding separate checklist entries.
+
+- [ ] **Framework integration:** Add representative framework examples and E2E coverage; verify initialization, rendering, mode transitions, independent disposal, and host-service ownership across Angular, Aurelia, React, and Vue. Svelte has DOM integration coverage for mode changes, independent disposal, source columns, filter-row visibility, GridMenu ownership, and local pagination; retain it alongside the framework checks.
+- [x] **Docked header alignment:** Verify supported themes, viewport sizes, horizontal scrolling, leading/trailing pinning, sticky columns, and RTL. Cover hide/show, Clear all Pinning, column and sidebar resizing, and mode switches; compare upstream behavior before proposing a fork patch.
+- [ ] **Exports:** Verify native PivotTable and text downloads in the browser, then refresh the generated PivotTable in desktop Excel. Static Pivot View and source-sheet export already have Example 50 Cypress coverage.
+- [ ] **Source filtering:** Align with the upstream `sourceItems: 'filtered' | 'all'` API after it lands, including filtering across loaded pages, drill-down, write-back, and the documented remote-data limitation. Upstream draft head `246efd6a` did not contain the option as of 2026-12-12.
+- [ ] **Final UI and release review:** Review the controls, localization, accessibility, responsiveness, and feature-size/menu-reuse questions in the UI table below with the user. Verify actual editor interaction in the browser, update applicable framework documentation, and run the full build and required focused coverage, lint, formatting, and integration checks before the draft PR is ready.
 
 ## Current implementation snapshot
 
@@ -19,7 +29,7 @@
 - The generic `ExternalResource.prepareGridOptions` hook prepares pre-header infrastructure before grid creation. Example 50 configures `pivotMode: true` and derives fields from ordinary columns with Pivot-specific overrides. Initial activation is deferred by a microtask so synchronous Vanilla resource initialization can finish. Verify lifecycle and cleanup, including resources registered after grid creation.
 - Local DataView sources currently use `getItems()`, so ordinary DataView filtering does not automatically limit pivot inputs. Pivot hides the source filter row while active and restores its prior visibility on exit or disposal.
 - Keep the built-in drill-down dialog for now. It creates a separate basic SlickGrid, not a Vanilla bundle or framework wrapper. `details: false` leaves the drill-down event available for application-owned UI.
-- GridMenu and ColumnPicker synchronize with generated columns. Example 50 Cypress passed 39 tests, including visibility across layout changes, HeaderMenu sorting, Clear all Pinning, source pinning restoration, source filters, and RTL.
+- GridMenu and ColumnPicker synchronize with generated columns. Example 50 Cypress passed 40 tests, including visibility across layout changes, HeaderMenu sorting, Clear all Pinning, source pinning restoration, source filters, and RTL.
 - The default footer now omits computation time. `PivotResult.duration` remains available to a custom status formatter. Toolbar labels and status text are configurable, while automatic integration with Universal's translation service remains to be investigated.
 - Vanilla integration tests verify that deferred activation is cancelled when the bundle is disposed, that disposing Pivot restores the source DataView and columns while leaving GridMenu registered, and that DataView additions recompute the pivot and remain available after switching back. Further lifecycle and source-state scenarios remain open.
 - Vanilla integration tests also cover adding, updating, deleting, and replacing DataView items while pivoting, deriving a changed source-column caption on the next mode switch, and aborting an in-flight provider request when Pivot is disposed.
@@ -40,7 +50,6 @@
 - [x] Verify `prepareGridOptions` runs before grid creation for resource instances in Vanilla without importing Pivot into core.
 - [x] Verify in source that Angular, Aurelia, React, Svelte, Vue, and Vanilla invoke the shared pre-creation hook.
 - [x] Verify Pivot startup, generated columns and values, and source-mode restoration through the Svelte wrapper core in a DOM integration test.
-- [ ] Verify Pivot initialization and rendering in the framework demos.
 - [x] Document pre-header preparation order and verify that Pivot preserves an application-specified height in Vanilla.
 - [x] Verify both preparation orders when another Vanilla resource supplies the pre-header height. Confirm the host header groups return after leaving Pivot Mode.
 - [x] Correct Pivot JSDoc and the missing-pre-header warning to use ordinary grid options for direct SlickGrid usage.
@@ -62,7 +71,6 @@
 - [x] Verify Vanilla pre-header dimensions and service ownership across resource orders and zero-, one-, and multi-level Pivot layouts. Also verify restoration with Draggable Grouping in either the pre-header or top header, including independent disposal.
 - [x] Suspend Draggable Grouping controls and the drop zone during Pivot Mode, then restore them on mode exit or independent disposal. Verify both top-header and pre-header ownership in Vanilla integration tests.
 - [x] Verify Vanilla resource ordering, mode transitions, independent Pivot disposal, and grid destruction in the bundle integration suite.
-- [ ] Verify independent disposal and mode transitions across the framework wrappers. Svelte now has DOM integration coverage for mode changes, independent disposal, source columns, filter-row visibility, and GridMenu ownership; the other wrappers remain open.
 
 ### 4. Source rows versus displayed pivot rows
 
@@ -76,7 +84,6 @@
 
 ### 5. Source filters and pivot filters
 
-- [ ] Align with the proposed upstream `sourceItems: 'filtered' | 'all'` API after it lands. The upstream draft's head `246efd6a` still lacks this option as of 2026-12-12. The package README documents the current `getItems()` behavior.
 - [x] Specify the current interaction of source filters, Pivot filters, pagination, and remote/provider data in the Pivot README, including what “all” means for partially loaded datasets. Verify the local filter and pagination behavior in the Vanilla bundle integration test.
 - [x] Hide the source filter row during Pivot Mode and restore its prior visibility on exit or disposal. Test filters before, during, and after Pivot Mode.
 - [x] Keep literal strings distinct from reserved blank and date keys.
@@ -92,32 +99,30 @@
 - [x] Export multi-field native Excel PivotTables with **Source Data** as the refresh source. Keep getter-backed fields separate from raw fields and verify the static fallback.
 - [x] Use the active row model for CSV and tab-delimited exports and verify the switch back to source rows.
 - [x] Verify the static Pivot View export and source column order in Example 50 Cypress.
-- [ ] Verify native PivotTable and text exports in the browser, and refresh in desktop Excel.
 - [x] Verify header and cell alignment after Clear all Pinning and source pinning restoration after mode switches in Example 50.
 - [x] Repeat Clear all Pinning after horizontal scrolling in both LTR and RTL, checking pinning state and visible header/cell alignment in Example 50.
 
-### 7. Grid State and Presets
+### 7. Grid State and Presets (deferred)
 
-- [ ] Integrate pivot state with host Grid State capture, change events, and initial Presets. Example 50's in-memory `savedSpec` is not Grid State integration.
+Full Pivot persistence through Grid State and Presets is deferred from the initial release because demand is uncertain and minimizing package size is a priority. Do not increase the common package for this feature. Applications can use `getSpec()` and `setSpec()` for spec-only persistence; these do not persist the complete Pivot layout.
+
 - [x] Decide what to persist: mode, serializable spec, collapsed groups, and generated column widths and visibility; keep source state separate as described below.
-- [ ] Separate source and generated column state and define restoration order relative to datasets, filters, resource registration, and mode activation.
 - [x] Document restoring getters, setters, predicates, and custom aggregators from application registries, with a tested serialized-layout example in the Pivot README.
 
-**State contract to implement:** Store a versioned Pivot payload under `GridState.extensions.Pivot`. Include Pivot Mode; field assignments, value/aggregator IDs, serializable filters, sort, layout and total settings from the spec; collapsed row and column keys; and user widths and visibility keyed by the generated column's semantic identity. Generated column IDs such as `__pv_0` are positional and must not be persisted as stable identities. Pivot row selection, source data, providers, and functions are not part of this payload. Source columns, sorting, filters, pagination, pinning, and selection remain in their existing host Grid State fields.
+**Ideas for a future implementation:** A versioned Pivot payload could include Pivot Mode; field assignments, value/aggregator IDs, serializable filters, sort, layout and total settings from the spec; collapsed row and column keys; and user widths and visibility keyed by the generated column's semantic identity. Generated column IDs such as `__pv_0` are positional and must not be persisted as stable identities. Pivot row selection, source data, providers, and functions would remain outside this payload. Source columns, sorting, filters, pagination, pinning, and selection would need to remain separate.
 
-Restore source columns and data, register the application's fields, provider and custom functions, and apply the source Grid State before activating Pivot. Restore the Pivot spec and collapse/column state after those dependencies are ready; apply generated widths and visibility once the result has built its columns. Ignore or report missing fields and stale group/column keys rather than applying them to unrelated generated columns. Non-serializable predicates, measures, formatters and aggregators must be reattached from application-managed identifiers; never silently restore a different filter because its predicate was lost. The exact Pivot state API should align with upstream once it lands. This contract is a decision, not an implementation claim.
+A future implementation would need to restore source columns and data, register the application's fields, provider and custom functions, and apply the source state before activating Pivot. It would then restore the Pivot spec and collapse/column state once the result has built its columns. Missing fields and stale keys need handling, and non-serializable functions must be reattached without silently changing filters. Revisit the API and the upstream implementation if demand warrants the feature.
 
 ### 8. Docked grouped-header alignment
 
-- [ ] Validate `syncDockedHeaderGroups()` across supported themes, viewport sizes, horizontal scrolling, leading/trailing pinning, sticky columns, and RTL.
-- [ ] Check hide/show, Clear all Pinning, resizing, sidebar resizing, and mode switches. Compare upstream behavior before suggesting a fork patch.
 - [x] Account for the intentional 2px last-header GridMenu resize-handle compensation in the Example 50 geometry assertions.
+
+Example 50 checks pinned and sticky group alignment in LTR and RTL at two viewport widths using all five built grid and Pivot theme stylesheets layered over the demo's Salesforce styles. It also checks visibility changes, column and sidebar resizing, mode switches, and Clear all Pinning. Widths are applied before dock offsets are measured, so RTL flex layout changes do not shift groups after alignment. Upstream PR 1334 measures the group offset but does not synchronize its width; the Universal fix therefore needs its own width-aware handling.
 
 ### 9. Acceptance example and integration tests
 
 - [x] Start with ordinary grid data, columns and options; explicitly register resources and mount the separate sidebar. Switch modes without replacing the host grid.
 - [x] Exercise source updates, field changes, menus, filters, selection, source-state restoration, and host-owned extension cleanup in Vanilla integration and Example 50 tests.
-- [ ] Once Vanilla is complete, add representative framework integration examples and end-to-end coverage.
 - [x] Example 50 Cypress and the focused unit, coverage, lint, formatting and typecheck checks pass on CI. A full build and the framework wrapper checks remain open. Meet the repository's changed-file statement/line coverage requirement.
 
 ### 10. Drill-down details dialog
@@ -162,10 +167,4 @@ Do not assume the current controls are all necessary, correctly named, or in the
 | Grid and menus | Generated headers, group toggles, HeaderMenu, GridMenu, ColumnPicker | Review appropriate commands, hiding/restoring, sorting, pinning, clear pinning, and exports. |
 | Details dialog | Double-click, title/count, sorting, close | Review row limit, formatting, basic grid limitations, and replacement via the event. |
 
-## Suggested resume order
-
-1. Verify Vanilla initialization and cleanup, source updates, selection, menu state, and restoration of the original grid.
-2. Finish the Vanilla UI review. Excel has equivalent layout and totals controls in its PivotTable ribbon. Defer localization until near the end, including automatic translation of the toolbar, field list, details dialog, and status bar.
-3. Recheck upstream filtering and state APIs, then integrate source filtering and Grid State/Presets.
-4. Maintain 100% line and statement coverage for changed Pivot source files.
-5. Validate browser exports and desktop Excel refresh. Complete framework integrations after Vanilla, followed by documentation and draft PR validation.
+The remaining-work list above is the priority order. Defer localization until near the end, including automatic translation of the toolbar, field list, details dialog, and status bar. Maintain 100% line and statement coverage for changed Pivot source files.

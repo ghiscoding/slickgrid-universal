@@ -350,6 +350,26 @@ describe('SlickPivot plugin', () => {
     expect(cell.style.getPropertyValue('--slick-pivot-dock-offset')).toBe('5px');
   });
 
+  it('measures docked positions after changing widths in RTL', () => {
+    const { pivot, grid, preHeaderPanel } = createPivot();
+    const cell = document.createElement('div');
+    cell.className = 'slick-pivot-header-group-docked';
+    cell.dataset.firstColumn = 'total';
+    cell.dataset.lastColumn = 'total';
+    cell.style.width = '100px';
+    preHeaderPanel.appendChild(cell);
+    const header = document.createElement('div');
+    vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({ left: 100, right: 198 } as DOMRect);
+    // An RTL flex item keeps its right edge as its width changes.
+    vi.spyOn(cell, 'getBoundingClientRect').mockImplementation(() => ({ left: 198 - parseFloat(cell.style.width) }) as DOMRect);
+    vi.mocked(grid.getHeaderColumn).mockReturnValue(header);
+
+    (pivot as any).syncDockedHeaderGroups();
+
+    expect(cell.style.width).toBe('98px');
+    expect(cell.style.getPropertyValue('--slick-pivot-dock-offset')).toBe('0px');
+  });
+
   it('resynchronizes sticky headers after scrolling and cancels pending frames on disposal', () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
