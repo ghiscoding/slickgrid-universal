@@ -1615,12 +1615,12 @@ export class SlickPivotPanel {
         { className: 'slick-pivot-filter-item slick-pivot-filter-all' },
         Utils.createDomElement('li', {}, listElm)
       );
-      const allChecked = shown.every((item) => checked.get(keyOf(item.value)));
+      const allChecked = visible.every((item) => checked.get(keyOf(item.value)));
       const allCheckbox = Utils.createDomElement('input', { type: 'checkbox', checked: allChecked }, allLabel);
-      allCheckbox.indeterminate = !allChecked && shown.some((item) => checked.get(keyOf(item.value)));
+      allCheckbox.indeterminate = !allChecked && visible.some((item) => checked.get(keyOf(item.value)));
       Utils.createDomElement('span', { textContent: search ? '(Select All Search Results)' : '(Select All)' }, allLabel);
       allCheckbox.addEventListener('change', () => {
-        shown.forEach((item) => checked.set(keyOf(item.value), allCheckbox.checked));
+        visible.forEach((item) => checked.set(keyOf(item.value), allCheckbox.checked));
         renderItems();
       });
       shown.forEach((item) => {
@@ -1635,9 +1635,9 @@ export class SlickPivotPanel {
         Utils.createDomElement('span', { className: 'slick-pivot-filter-count', textContent: String(item.count) }, itemLabel);
         checkbox.addEventListener('change', () => {
           checked.set(keyOf(item.value), checkbox.checked);
-          const all = shown.every((shownItem) => checked.get(keyOf(shownItem.value)));
+          const all = visible.every((visibleItem) => checked.get(keyOf(visibleItem.value)));
           allCheckbox.checked = all;
-          allCheckbox.indeterminate = !all && shown.some((shownItem) => checked.get(keyOf(shownItem.value)));
+          allCheckbox.indeterminate = !all && visible.some((visibleItem) => checked.get(keyOf(visibleItem.value)));
         });
       });
       noteElm.textContent =

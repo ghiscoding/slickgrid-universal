@@ -42,6 +42,32 @@ async function reasonOf(pivot: SlickPivot) {
 }
 
 describe('getNativePivotOptions', () => {
+  it('uses a separate source column for a getter based on another exported field', async () => {
+    const pivot = create(
+      {
+        values: [
+          { field: 'amount', aggregator: 'sum' },
+          { field: 'dollars', aggregator: 'sum' },
+        ],
+      },
+      {},
+      rows,
+      [...fields, { id: 'dollars', field: 'amount', label: 'Dollars', getter: (row) => row.amount / 100 }]
+    );
+    vi.spyOn(pivot, 'getSourceColumns').mockReturnValue([{ id: 'amount', field: 'amount', name: 'Cents' }]);
+
+    const options = await optionsOf(pivot);
+    expect(options.values.map((value) => value.field)).toEqual(['Cents', 'Dollars']);
+    expect(options.source).toEqual({
+      columns: ['Cents', 'region', 'Dollars'],
+      rows: [
+        [100, 'West', 1],
+        [70, 'East', 0.7],
+        [50, 'West', 0.5],
+      ],
+    });
+  });
+
   it('maps the layout of the Pivot to the options of the Excel PivotTable', async () => {
     const pivot = create(
       {

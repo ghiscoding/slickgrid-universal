@@ -29,9 +29,9 @@
 - The Pivot row model exposes selected Pivot row IDs for Grid State. A Vanilla integration test verifies Pivot selection, source selection restoration, and hidden source-column state through a mode round trip. Pivot and source IDs remain separate.
 - Vanilla selection coverage includes source rows being reordered or a selected source record being deleted while Pivot Mode is active.
 - Vanilla integration coverage also verifies source column order, width and sort indicators after a mode round trip. ContextMenu usability callbacks receive the displayed Pivot row in Pivot Mode and the source record after returning to ordinary mode. Example 50 Cypress verifies source column pinning restoration and hiding or restoring a Pivot column through GridMenu and ColumnPicker.
-- The focused Pivot unit suite now reports 100% line and statement coverage across the package. Branch coverage remains informational.
+- The focused Pivot unit suite reports 100% line coverage. All source files changed by the audit fixes have 100% line and statement coverage. One statement in `excel.ts` remains uncovered.
 - An isolated esbuild browser bundle of `SlickGrid` using the built common package contained no Pivot inputs. Adding `SlickPivot` and `SlickPivotFieldList` from Pivot source increased minified JavaScript by 189,701 bytes and gzip by 48,535 bytes. This measurement excludes CSS and represents the tested build, not every application's final bundle.
-- Excel export is available through `@slickgrid-universal/pivot-plugin/excel` (optional peer dependencies `@slickgrid-universal/excel-export` and `excel-builder-vanilla`): Pivot View and Source Data sheets, honoring `sheetName` and `customExcelHeader`. Text export is still deferred, and the existing text export retains the source DataView while the grid displays generated Pivot columns. A native Excel PivotTable beyond one text row field and one Sum depends on `excel-builder-vanilla` support.
+- Excel export uses `excel-builder-vanilla` 5.5 to add a multi-field native PivotTable that refreshes from **Source Data**. Unsupported layouts fall back to the static sheets. CSV and tab-delimited exports use the grid's active row model, so their rows and columns follow the current mode.
 - Master was merged in `b252f17f4`. The subsequent Pivot initialization and footer changes should be checked with `git status` before resuming or committing.
 
 ## Upstream feedback and Universal follow-up
@@ -39,7 +39,8 @@
 ### 1. Pre-header preparation and normal grid construction
 
 - [x] Verify `prepareGridOptions` runs before grid creation for resource instances in Vanilla without importing Pivot into core.
-- [ ] Verify the pre-creation hook in the framework wrappers after Vanilla is complete.
+- [x] Verify in source that Angular, Aurelia, React, Svelte, Vue, and Vanilla invoke the shared pre-creation hook.
+- [ ] Verify Pivot initialization and rendering in the framework demos.
 - [x] Document pre-header preparation order and verify that Pivot preserves an application-specified height in Vanilla.
 - [ ] Verify pre-header ownership across multiple resources with conflicting requirements.
 - [x] Correct Pivot JSDoc and the missing-pre-header warning to use ordinary grid options for direct SlickGrid usage.
@@ -66,18 +67,24 @@
 - [ ] Define dataset replacement and incremental updates, source column changes, row identity and indices, active/edit state, and drill-down.
 - [x] Verify source and Pivot selections remain separate and restore the source DataView, columns, order, widths, visibility, sorting, pinning, and selection in Vanilla.
 - [ ] Define generated-column sorting, pagination/item counts, and event context for source records, pivot groups, subtotals, and grand totals.
+- [x] Clear write-back history on DataView dataset replacement and reject undo or redo when a recorded source row is no longer current.
+- [x] Cancel in-flight results when changing providers, including when switching back to local data.
 
 ### 5. Source filters and pivot filters
 
 - [ ] Align with the proposed upstream `sourceItems: 'filtered' | 'all'` API after it lands. The proposed default is filtered source rows before Pivot filters, across loaded local pages. The package README documents the current `getItems()` behavior.
 - [ ] Specify the order and interaction of source filters, pivot filters, pagination, and remote/provider data; explain what “all” means when only part of a dataset is loaded.
 - [x] Hide the source filter row during Pivot Mode and restore its prior visibility on exit or disposal. Test filters before, during, and after Pivot Mode.
+- [x] Keep literal strings distinct from reserved blank and date keys.
+- [x] Apply Select All to all filter matches, including items beyond the display limit.
 
 ### 6. Menus, commands, and exports
 
 - [ ] Validate ColumnPicker/GridMenu with generated and hidden columns, spec changes, reordering, translation, and source state restoration. Hide a generated column via HeaderMenu and restore it through each picker.
 - [ ] Define HeaderMenu sorting, pinning and hiding; ContextMenu and record-specific commands; and meaningful usability rules and callback context for aggregate rows.
-- [ ] Revisit exports later. For initial Excel support, export source rows with matching source columns. Define source filtering and revisit native Excel PivotTable export after `excel-builder-vanilla` supports it.
+- [x] Export multi-field native Excel PivotTables with **Source Data** as the refresh source. Keep getter-backed fields separate from raw fields and verify the static fallback.
+- [x] Use the active row model for CSV and tab-delimited exports and verify the switch back to source rows.
+- [ ] Exercise Pivot exports in the browser and verify native PivotTable refresh in desktop Excel.
 - [ ] Verify Clear all Pinning and other commands leave pivot headers, cells, docking options, and source state consistent, including RTL and horizontal scrolling.
 
 ### 7. Grid State and Presets
@@ -144,5 +151,5 @@ Do not assume the current controls are all necessary, correctly named, or in the
 1. Verify Vanilla initialization and cleanup, source updates, selection, menu state, and restoration of the original grid.
 2. Finish the Vanilla UI review. Excel has equivalent layout and totals controls in its PivotTable ribbon. Defer localization until near the end, including automatic translation of the toolbar, field list, details dialog, and status bar.
 3. Recheck upstream filtering and state APIs, then integrate source filtering and Grid State/Presets.
-4. Maintain the Pivot package's 100% unit-test line and statement coverage as implementation work continues.
-5. Revisit export separately. Complete framework integrations only after Vanilla is complete, followed by documentation and draft PR validation.
+4. Maintain 100% line and statement coverage for changed Pivot source files.
+5. Validate browser exports and desktop Excel refresh. Complete framework integrations after Vanilla, followed by documentation and draft PR validation.

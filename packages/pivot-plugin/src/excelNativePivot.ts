@@ -146,9 +146,9 @@ async function createNativePivotOptions(pivot: SlickPivot): Promise<PivotWorkboo
     if (!headerOfField.has(fieldId)) {
       const field = engine.getField(fieldId) ?? unsupported(`the field "${fieldId}" is unknown`);
       const getter = (row: any) => engine.getFieldValue(fieldId, row);
-      const index = sourceColumns.findIndex((column) => column.field === (field.field ?? field.id));
+      const index = field.getter ? -1 : sourceColumns.findIndex((column) => column.field === (field.field ?? field.id));
       if (index >= 0) {
-        // the cells hold the values the pivot uses, which a getter of the field can derive
+        // Read the same value as the engine, including its date conversion.
         getters[index] = getter;
       } else {
         headers.push(engine.getFieldLabel(fieldId));

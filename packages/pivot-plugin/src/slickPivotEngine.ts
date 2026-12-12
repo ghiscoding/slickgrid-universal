@@ -163,10 +163,11 @@ function normalizeKey(value: any): NormalizedKey {
     const time = value.getTime();
     return isNaN(time) ? BLANK_KEY : `\u0000d:${time}`;
   }
-  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') {
+  if (typeof value === 'number' || typeof value === 'boolean') {
     return value;
   }
-  return String(value);
+  const text = String(value);
+  return text === BLANK_KEY || text.startsWith('\u0000') ? `\u0000s:${text}` : text;
 }
 
 function compareNatural(a: any, b: any): number {

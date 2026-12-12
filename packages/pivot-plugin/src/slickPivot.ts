@@ -682,6 +682,9 @@ export class SlickPivot implements SlickPlugin {
     Utils.extend(true, this._options, others);
     if ('provider' in options) {
       if (provider !== this._options.provider) {
+        this._abortController?.abort();
+        this._abortController = undefined;
+        this.setLoading(false);
         // the history holds rows of the local source, which a provider does not use
         this.clearHistory();
       }
@@ -708,6 +711,7 @@ export class SlickPivot implements SlickPlugin {
   setFields(fields: PivotField[]): Promise<void> {
     this._options.fields = fields;
     this.applyFields();
+    this.clearHistory();
     return this.setSpec(this.pruneSpec(this._spec));
   }
 
@@ -949,7 +953,7 @@ export class SlickPivot implements SlickPlugin {
    * total in again would allocate it anew), then re-pivot. Resolves to false when there is nothing to undo.
    */
   async undo(): Promise<boolean> {
-    const entry = this._undoStack.pop();
+    const entry = this.takeHistoryEntry(this._undoStack);
     if (!entry) {
       return false;
     }
@@ -969,7 +973,7 @@ export class SlickPivot implements SlickPlugin {
 
   /** Apply the last undone write-back again, then re-pivot. Resolves to false when there is nothing to redo. */
   async redo(): Promise<boolean> {
-    const entry = this._redoStack.pop();
+    const entry = this.takeHistoryEntry(this._redoStack);
     if (!entry) {
       return false;
     }
@@ -987,6 +991,18 @@ export class SlickPivot implements SlickPlugin {
       this._redoStack = [];
       this.notifyHistoryChanged();
     }
+  }
+
+  protected takeHistoryEntry(stack: WriteBackHistoryEntry[]): WriteBackHistoryEntry | undefined {
+    const entry = stack[stack.length - 1] as WriteBackHistoryEntry | undefined;
+    if (entry) {
+      const currentRows = new Set(this.getSourceRows());
+      if (entry.changes.some((change) => !currentRows.has(change.row))) {
+        this.clearHistory();
+        return undefined;
+      }
+    }
+    return stack.pop();
   }
 
   protected addToHistory(entry: WriteBackHistoryEntry): void {
@@ -1015,8 +1031,11 @@ export class SlickPivot implements SlickPlugin {
       const idProperty = dataView.getIdPropertyName?.() ?? 'id';
       const rows = new Set(changes.map((change) => change.row));
       dataView.beginUpdate?.();
-      rows.forEach((row) => dataView.updateItem(row[idProperty], row));
-      dataView.endUpdate?.();
+      try {
+        rows.forEach((row) => dataView.updateItem(row[idProperty], row));
+      } finally {
+        dataView.endUpdate?.();
+      }
     }
     return this.refresh();
   }
@@ -1211,7 +1230,10 @@ export class SlickPivot implements SlickPlugin {
         this._sourceHandler.subscribe(dataView.onRowsOrCountChanged, () => this.scheduleRefresh());
       }
       if (dataView.onSetItemsCalled) {
-        this._sourceHandler.subscribe(dataView.onSetItemsCalled, () => this.scheduleRefresh());
+        this._sourceHandler.subscribe(dataView.onSetItemsCalled, () => {
+          this.clearHistory();
+          this.scheduleRefresh();
+        });
       }
     }
   }

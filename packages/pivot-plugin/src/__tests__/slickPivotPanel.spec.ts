@@ -1300,6 +1300,18 @@ describe('SlickPivotPanel', () => {
       expect(popup()?.querySelector('.slick-pivot-filter-note')?.textContent).toBe('');
     });
 
+    it('applies Select All Search Results to matches beyond the display limit', async () => {
+      createPanel({ maxFilterItems: 1 });
+      await openFilter('rows', 'country', 1);
+      const searchInput = popup()!.querySelector<HTMLInputElement>('.slick-pivot-filter-search')!;
+      searchInput.value = 'an';
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      selectAll().click();
+      popup()!.querySelector<HTMLButtonElement>('.slick-pivot-dialog-ok')!.click();
+
+      expect(pivot.getSpec().filters).toEqual([{ field: 'channel' }, { field: 'country', exclude: ['France', 'Japan'] }]);
+    });
+
     it('closes when clicking outside of it', async () => {
       createPanel();
       await openFilter('rows', 'region', 2);

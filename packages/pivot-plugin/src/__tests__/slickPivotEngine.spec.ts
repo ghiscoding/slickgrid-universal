@@ -570,6 +570,18 @@ describe('PivotEngine', () => {
       expect(sizeEngine.execute(sizes, { rows: ['plain'], columns: [], values: [] }).rowTree.children.map((node) => node.label)).toEqual(['L', 'M', 'S']);
     });
 
+    it('keeps literal strings distinct from reserved blank and date keys', () => {
+      const values = [null, '^@blank', new Date(0), '\u0000d:0', '\u0000s:^@blank'];
+      const engine = new PivotEngine({ fields: [{ id: 'g' }] });
+      const { rowTree } = engine.execute(
+        values.map((g) => ({ g })),
+        { rows: ['g'] }
+      );
+
+      expect(new Set(values.map((value) => key(value))).size).toBe(values.length);
+      expect(rowTree.children).toHaveLength(values.length);
+    });
+
     it('keeps 1 and "1" apart, groups the blanks together and sorts numbers before text and blanks last', () => {
       const rows = [{ g: 'b' }, { g: '1' }, { g: 1 }, { g: null }, { g: '' }, { g: undefined }, { g: NaN }];
       const result = new PivotEngine({ fields: [{ id: 'g' }] }).execute(rows, { rows: ['g'], columns: [], values: [{ field: 'g', aggregator: 'count' }] });

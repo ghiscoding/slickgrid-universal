@@ -120,6 +120,7 @@ export class TextExportService implements ExternalResource, BaseTextExportServic
 
     return new Promise((resolve) => {
       this._pubSubService?.publish(`onBeforeExportToTextFile`, true);
+      this._dataView = this._grid.getData<SlickDataView>();
       this._exportOptions = extend(true, {}, { ...DEFAULT_EXPORT_OPTIONS, ...this._gridOptions.textExportOptions, ...options });
       this._delimiter = this._exportOptions.delimiterOverride || this._exportOptions.delimiter || '';
       this._fileFormat = this._exportOptions.format || 'csv';
@@ -218,7 +219,7 @@ export class TextExportService implements ExternalResource, BaseTextExportServic
 
     // get grouped column titles and if found, we will add a "Group by" column at the first column index
     // if it's a CSV format, we'll escape the text in double quotes
-    const grouping = this._dataView.getGrouping();
+    const grouping = this._dataView.getGrouping?.();
     if (Array.isArray(grouping) && grouping.length > 0) {
       this._hasGroupedItems = true;
       outputDataString +=
@@ -271,7 +272,7 @@ export class TextExportService implements ExternalResource, BaseTextExportServic
       // this happen could happen with an opened Row Detail as it seems to include an empty Slick DataView (we'll just skip those lines)
       if (itemObj && !itemObj.hasOwnProperty('getItem')) {
         // Normal row (not grouped by anything) would have an ID which was predefined in the Grid Columns definition
-        if (itemObj[this._datasetIdPropName] !== null && itemObj[this._datasetIdPropName] !== undefined) {
+        if (!this._dataView.getGrouping || (itemObj[this._datasetIdPropName] !== null && itemObj[this._datasetIdPropName] !== undefined)) {
           // get regular row item data
           outputDataStrings.push(this.readRegularRowData(columns, rowNumber, itemObj, cellReaders));
         } else if (this._hasGroupedItems && itemObj.__groupTotals === undefined) {
@@ -327,7 +328,7 @@ export class TextExportService implements ExternalResource, BaseTextExportServic
   ): string {
     const rowOutputStrings = [];
     const exportQuoteWrapper = this._exportQuoteWrapper;
-    const isColspanHiddenCell = createColspanHiddenCellChecker(this._dataView.getItemMetadata(row));
+    const isColspanHiddenCell = createColspanHiddenCellChecker(this._dataView.getItemMetadata?.(row));
 
     // if we are grouping, the 1st column is used by the grouping text:: Group by [columnX]
     if (this._hasGroupedItems) {
@@ -361,7 +362,7 @@ export class TextExportService implements ExternalResource, BaseTextExportServic
         // Try cache first when enabled, otherwise keep the existing formatter path.
         let itemData =
           this._gridOptions.enableFormattedDataCache && columnDef.id != null
-            ? this._dataView.getFormattedCellValue(row, columnId, undefined, itemObj)
+            ? this._dataView.getFormattedCellValue?.(row, columnId, undefined, itemObj)
             : undefined;
 
         if (itemData === undefined) {

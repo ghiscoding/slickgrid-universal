@@ -59,6 +59,8 @@ const gridOptions = {
 
 Source mode uses the ordinary grid Excel exporter. In Pivot mode the workbook opens on **Pivot View** with the current rows, columns, totals, and display-formatted values as text. **Source Data** follows the source grid's column order and includes the records available through Pivot drill-down. The `sheetName` export option renames **Pivot View**, and `customExcelHeader` adds its rows above the Pivot View. Excel cell providers, such as formulas, apply to source columns and are only used by the source-mode export.
 
+With the text export service registered, CSV and tab-delimited exports use the rows and columns of the active mode.
+
 To add a refreshable **Pivot Summary** sheet, use `new ExcelExportService(pivot, { includeNativeSummary: true })`. With `excel-builder-vanilla` 5.5, the native PivotTable supports multiple row and column fields, multiple aggregations, report filters, and date grouping. Edit **Source Data** and refresh the PivotTable in Excel. If the layout is unsupported or the writer rejects the data, the export logs a warning and includes the static **Pivot View** and **Source Data** sheets.
 
 The main Pivot package entry point leaves the Excel exporter out of the application's bundle. The service loads the experimental PivotTable writer from `excel-builder-vanilla/pivot` when it needs the native summary.

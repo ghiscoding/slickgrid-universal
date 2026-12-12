@@ -1245,6 +1245,26 @@ describe('SlickPivot plugin', () => {
         expect(pivot.canRedo()).toBe(false);
       });
 
+      it.each(['setItems', 'updateItem'] as const)('does not undo into a DataView row replaced by %s', async (method) => {
+        const source = new SlickDataView<SalesRow>();
+        source.setItems(createRows());
+        const pivot = new SlickPivot({ fields, source, spec: writeBackSpec, enableWriteBack: true });
+        try {
+          expect(await pivot.setCellValue(chinaUnits, 60)).toBe(true);
+          const replacement = { ...createRows()[0], units: 999 };
+          if (method === 'setItems') {
+            source.setItems([replacement, ...createRows().slice(1)]);
+          } else {
+            source.updateItem(replacement.id, replacement);
+          }
+          expect(await pivot.undo()).toBe(false);
+          expect(pivot.canRedo()).toBe(false);
+          expect(source.getItemById(replacement.id)).toBe(replacement);
+        } finally {
+          pivot.dispose();
+        }
+      });
+
       it('does not keep the edits of a provider, which writes the data itself', async () => {
         const engine = new PivotEngine({ fields });
         const provider = { execute: vi.fn((request: PivotRequest) => engine.execute(createRows(), request.spec)), writeBack: vi.fn(async () => undefined) };
@@ -1529,6 +1549,22 @@ describe('SlickPivot plugin', () => {
         { value: 'East', label: 'East', count: 3 },
         { value: 'West', label: 'West', count: 2 },
       ]);
+    });
+
+    it('keeps the local result when a removed provider resolves late', async () => {
+      const { pivot } = createPivot();
+      let resolve!: (result: PivotResult) => void;
+      const execute = vi.fn((_request: PivotRequest, _context: { signal: AbortSignal }) => new Promise<PivotResult>((done) => (resolve = done)));
+      const pending = pivot.setOptions({ provider: { execute } });
+      expect(pivot.isLoading()).toBe(true);
+      await pivot.setOptions({ provider: undefined });
+
+      expect(execute.mock.calls[0][1].signal.aborted).toBe(true);
+      expect(pivot.isLoading()).toBe(false);
+      const localResult = pivot.getResult();
+      resolve(engine.execute([], pivot.getSpec()));
+      await pending;
+      expect(pivot.getResult()).toBe(localResult);
     });
 
     it('aborts a superseded request and reports a failing provider', async () => {
