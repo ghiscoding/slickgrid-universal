@@ -70,7 +70,7 @@ When Pivot is registered as a Universal external resource on a locally paginated
 
 ## Menus and aggregate rows
 
-HeaderMenu sorting, pinning, and hiding operate on the displayed generated columns; GridMenu and ColumnPicker can restore hidden columns. HeaderMenu sort and clear-sort use the same Pivot sorting as generated header clicks. Pivot may reapply its own pinning when the layout refreshes, and the original source-column state is restored on exit. Application-provided HeaderMenu command actions remain in control when supplied.
+HeaderMenu sorting, pinning, and hiding operate on the displayed generated columns; GridMenu and ColumnPicker can restore hidden columns. Generated-column visibility is kept across spec and mode changes, even if a column temporarily disappears, and is reset by `pivot.load()`. HeaderMenu sort and clear-sort use the same Pivot sorting as generated header clicks. Pivot may reapply its own pinning when the layout refreshes, and the original source-column state is restored on exit. Application-provided HeaderMenu command actions remain in control when supplied.
 
 ContextMenu and other application commands should treat every Pivot row type—including a leaf—as an aggregate, not a source record. Built-in copy and export actions use the active grid; applications should disable record-specific commands during Pivot Mode or replace them with aggregate-aware actions. For example:
 
@@ -140,7 +140,7 @@ const pivot = new SlickPivot({
 // then call await pivot.setPivotMode(true) after the grid is ready.
 ```
 
-In a real application, validate the saved schema and its field, aggregator, and predicate IDs, and migrate old versions before restoring. Reattach all configured functions from trusted application registries; never evaluate saved function text. For an existing resource, register aggregators with `setOptions`, then restore fields and spec with `load`. `load` resets expansion and saved Pivot column widths. When using host `gridOptions.pivotOptions`, remember that its values and field list take precedence over constructor options.
+In a real application, validate the saved schema and its field, aggregator, and predicate IDs, and migrate old versions before restoring. Reattach all configured functions from trusted application registries; never evaluate saved function text. For an existing resource, register aggregators with `setOptions`, then restore fields and spec with `load`. `load` resets expansion and generated-column widths and visibility. When using host `gridOptions.pivotOptions`, remember that its values and field list take precedence over constructor options.
 
 For a provider, `createRequest()` omits functions from the request; implement their equivalents on the provider side. A custom aggregator needs an allocation method for write-back, except with the `fill` method when its result type is `same`. Built-in `sum` can use the field's setter, as in the example.
 

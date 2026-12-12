@@ -260,6 +260,11 @@ describe('Example 50 - Pivot Table', () => {
     };
 
     hide2025();
+    cy.get(`${toolbarItem('layout')} select`).select('compact');
+    cy.window().should((win: any) => {
+      expect(win.grid.getColumns().find((column: any) => column.name === '2025').hidden).to.equal(true);
+    });
+    cy.get(`${toolbarItem('layout')} select`).select('tabular');
     cy.get(`${grid} .slick-grid-menu-button`).click();
     cy.get('.slick-grid-menu:visible .slick-column-picker-list').contains('2025').click();
     cy.get('.slick-grid-menu:visible .close').click();

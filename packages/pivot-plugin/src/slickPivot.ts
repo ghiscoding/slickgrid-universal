@@ -263,6 +263,8 @@ export class SlickPivot implements SlickPlugin {
   protected _collapsedRows = new Set<string>();
   protected _collapsedColumns = new Set<string>();
   protected _userWidths = new Map<string, number>();
+  protected _userVisibility = new Map<string, boolean>();
+  protected _updatingColumns = false;
   protected _eventHandler: SlickEventHandler;
   protected _gridHandler: SlickEventHandler;
   protected _bindingEventService: BindingEventService;
@@ -525,6 +527,14 @@ export class SlickPivot implements SlickPlugin {
       .subscribe(grid.onColumnsResized, this.handleColumnsResized.bind(this))
       .subscribe(grid.onColumnsDrag, () => this.renderHeaderGroups())
       .subscribe(grid.onAfterUpdateColumns, () => {
+        if (!this._updatingColumns) {
+          grid.getColumns().forEach((column) => {
+            const info = this._columnInfo.get(column.id);
+            if (info) {
+              this._userVisibility.set(info.semanticKey, !!column.hidden);
+            }
+          });
+        }
         this.syncMenuColumns(grid.getColumns());
         this.renderHeaderGroups();
       })
@@ -813,7 +823,7 @@ export class SlickPivot implements SlickPlugin {
 
   /**
    * Replace the fields, the source rows and/or the spec at once (for example to load another dataset),
-   * forgetting the collapsed groups and the column widths, then re-pivot once
+   * forgetting the collapsed groups and generated column widths and visibility, then re-pivot once
    */
   load(config: { fields?: PivotField[]; source?: PivotSource; spec?: Partial<PivotSpec> }): Promise<void> {
     if (config.fields) {
@@ -830,6 +840,7 @@ export class SlickPivot implements SlickPlugin {
     this._collapsedRows.clear();
     this._collapsedColumns.clear();
     this._userWidths.clear();
+    this._userVisibility.clear();
     return this.setSpec(config.spec ?? this._spec);
   }
 
@@ -1528,6 +1539,10 @@ export class SlickPivot implements SlickPlugin {
     // additions do not mutate the templates shared by other generated columns or the source grid.
     this._customHeaderActions = new WeakSet();
     columns.forEach((column) => {
+      const info = this._columnInfo.get(column.id);
+      if (info && this._userVisibility.has(info.semanticKey)) {
+        column.hidden = this._userVisibility.get(info.semanticKey);
+      }
       if (column.header) {
         column.header = { ...column.header };
       }
@@ -2056,10 +2071,15 @@ export class SlickPivot implements SlickPlugin {
       return;
     }
     if (columnsChanged) {
-      // pin before setting the columns, so that the grid lays out the pinned columns while applying them
-      this.applyPinning('columns');
-      grid.setColumns(this._columns);
-      this.syncMenuColumns(grid.getColumns());
+      this._updatingColumns = true;
+      try {
+        // pin before setting the columns, so that the grid lays out the pinned columns while applying them
+        this.applyPinning('columns');
+        grid.setColumns(this._columns);
+        this.syncMenuColumns(grid.getColumns());
+      } finally {
+        this._updatingColumns = false;
+      }
     }
     grid.invalidateAllRows();
     grid.updateRowCount();

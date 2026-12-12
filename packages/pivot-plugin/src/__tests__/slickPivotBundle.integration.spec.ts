@@ -1306,6 +1306,58 @@ describe('pivot external resources with the vanilla bundle', () => {
     }
   });
 
+  it('preserves generated column visibility across spec changes and mode switches, separate from source columns', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'year', field: 'year', name: 'Year' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        externalResources: [pivot],
+        pivotOptions: { pivotMode: false, spec: { rows: ['region'], columns: ['year'], values: [{ field: 'amount', aggregator: 'sum' }] } },
+      },
+      [
+        { id: 1, region: 'East', year: 2023, amount: 10 },
+        { id: 2, region: 'West', year: 2024, amount: 20 },
+      ]
+    );
+    try {
+      const grid = bundle.slickGrid!;
+      await pivot.setPivotMode(true);
+      const column = () => grid.getColumns().find((item) => item.name === '2023')!;
+      grid.updateColumnById(column().id, { hidden: true });
+      grid.updateColumns();
+      expect(column().hidden).toBe(true);
+
+      await pivot.updateSpec({ layout: 'tabular' });
+      expect(column().hidden).toBe(true);
+      await pivot.updateSpec({ filters: [{ field: 'year', include: [2024] }] });
+      expect(grid.getColumns().some((item) => item.name === '2023')).toBe(false);
+      await pivot.updateSpec({ filters: [] });
+      expect(column().hidden).toBe(true);
+      await pivot.setPivotMode(false);
+      expect(grid.getColumns().every((item) => !item.hidden)).toBe(true);
+      await pivot.setPivotMode(true);
+      expect(column().hidden).toBe(true);
+
+      grid.updateColumnById(column().id, { hidden: false });
+      grid.updateColumns();
+      await pivot.updateSpec({ layout: 'compact' });
+      expect(column().hidden).toBe(false);
+      grid.updateColumnById(column().id, { hidden: true });
+      grid.updateColumns();
+      await pivot.load({ spec: pivot.getSpec() });
+      expect(column().hidden).toBe(false);
+    } finally {
+      bundle.dispose();
+    }
+  });
+
   it('uses the bundle grid and DataView across mode switches', async () => {
     const container = document.createElement('div');
     const gridElement = document.createElement('div');

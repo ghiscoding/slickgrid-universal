@@ -78,3 +78,45 @@ it('hides local pagination during initial Pivot Mode and restores the source pag
     container.remove();
   }
 });
+
+it('restores the Svelte host grid and its menu when Pivot is disposed independently', async () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const pivot = new SlickPivot();
+  const wrapper = new SlickgridSvelteCore(
+    container,
+    [
+      { id: 'region', field: 'region', name: 'Region' },
+      { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+    ],
+    {
+      enableGridMenu: true,
+      showHeaderRow: true,
+      externalResources: [pivot],
+      pivotOptions: { pivotMode: true, spec: { rows: ['region'], values: [{ field: 'amount', aggregator: 'sum' }] } },
+    },
+    [{ id: 1, region: 'East', amount: 10 }]
+  );
+  try {
+    const grid = wrapper.slickGrid!;
+    const menu = wrapper.extensionService.getExtensionInstanceByName('gridMenu');
+    await Promise.resolve();
+    expect(grid.getData()).toBe(pivot.rowModel);
+    expect(grid.getOptions().showHeaderRow).toBe(false);
+    await pivot.setPivotMode(false);
+    expect(grid.getData()).toBe(wrapper.dataView);
+    expect(grid.getOptions().showHeaderRow).toBe(true);
+    await pivot.setPivotMode(true);
+    expect(grid.getData()).toBe(pivot.rowModel);
+
+    pivot.dispose();
+    expect(wrapper.slickGrid).toBe(grid);
+    expect(grid.getData()).toBe(wrapper.dataView);
+    expect(grid.getColumns().map((column) => column.id)).toEqual(['region', 'amount']);
+    expect(grid.getOptions().showHeaderRow).toBe(true);
+    expect(wrapper.extensionService.getExtensionInstanceByName('gridMenu')).toBe(menu);
+  } finally {
+    wrapper.dispose();
+    container.remove();
+  }
+});
