@@ -1880,7 +1880,8 @@ export class SlickPivot implements SlickPlugin {
     return fragment;
   }
 
-  protected getNumberFormat(valueIndex: number): PivotNumberFormat | undefined {
+  /** Number format of a value, the plugin format being the base of the format of the value */
+  getNumberFormat(valueIndex: number): PivotNumberFormat | undefined {
     const resultValue = this._result?.values[valueIndex];
     if (!resultValue) {
       return undefined;

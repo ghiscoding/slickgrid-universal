@@ -49,7 +49,7 @@
   },
   "peerDependencies": {
     "@slickgrid-universal/excel-export": "workspace:^",
-    "excel-builder-vanilla": "^5.4.0"
+    "excel-builder-vanilla": "^5.5.0"
   },
   "peerDependenciesMeta": {
     "@slickgrid-universal/excel-export": {
@@ -63,7 +63,7 @@
     "@slickgrid-universal/excel-export": "workspace:*",
     "autoprefixer": "^10.6.2",
     "cssnano": "^9.9.0",
-    "excel-builder-vanilla": "^5.4.0",
+    "excel-builder-vanilla": "^5.5.0",
     "postcss": "catalog:",
     "sass": "catalog:"
   },
