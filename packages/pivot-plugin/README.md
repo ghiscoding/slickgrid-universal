@@ -52,7 +52,60 @@ In a grid event handler with `args.row` and `args.cell`, use the active grid to 
 
 To obtain the source records behind an aggregate, use `onPivotCellDrillDown` as shown below. Its row and column paths and keys describe the aggregate; the provider determines the returned records when one is configured. Pivot and source selections are separate, and source selection is restored by ID when returning to source mode.
 
-Pivot rows are not DataView groups. Grid State reports an empty DataView grouping while Pivot Mode is active; the source DataView's grouping is available again after returning to source mode. Use Draggable Grouping controls in source mode: those controls operate on a DataView, not the Pivot row model.
+Pivot rows are not DataView groups. Grid State reports an empty DataView grouping while Pivot Mode is active; the source DataView's grouping is available again after returning to source mode. Pivot temporarily suspends the Draggable Grouping drop zone and its controls while active, then restores them with the source grid. Application commands that manipulate DataView groups should also be limited to source mode.
+
+## Restoring application-defined functions
+
+Pivot is not yet integrated with host Grid State or Presets. If an application saves its own Pivot layout, persist a versioned, serializable description and keep functions in application code. JSON cannot preserve field getters and setters, filter predicates, custom aggregators, formatters, or measure functions. In particular, serializing `pivot.getSpec()` directly loses any functions in the spec and its column templates.
+
+For example, an application can save a spec with a predicate ID and reattach the corresponding functions when it creates the Pivot resource:
+
+```ts
+import { SlickPivot, type PivotAggregator, type PivotField, type PivotSpec } from '@slickgrid-universal/pivot-plugin';
+
+interface Sale { region: string; cents: number }
+interface SavedLayout { version: 1; predicateId: string; spec: Partial<PivotSpec> }
+
+// Store only serializable spec properties and application-defined IDs.
+const savedJson = JSON.stringify({
+  version: 1,
+  predicateId: 'positive',
+  spec: {
+    rows: ['region'],
+    columns: [],
+    values: [{ field: 'amount', aggregator: 'sum' }, { field: 'amount', aggregator: 'sumSquares' }],
+  },
+});
+
+const fields: PivotField<Sale>[] = [
+  { id: 'region', field: 'region' },
+  { id: 'amount', type: 'number', getter: (row) => row.cents / 100, setter: (row, value) => { row.cents = Math.round(value * 100); } },
+];
+const aggregators: Record<string, PivotAggregator> = {
+  sumSquares: { id: 'sumSquares', label: 'Sum of squares', init: () => 0, accumulate: (sum, value) => sum + value * value, result: (sum) => sum },
+};
+const predicates: Record<string, (value: number, row: Sale) => boolean> = {
+  positive: (value) => value > 0,
+};
+
+const saved = JSON.parse(savedJson) as SavedLayout;
+const predicate = predicates[saved.predicateId];
+if (saved.version !== 1 || !predicate) throw new Error('Unsupported Pivot layout');
+
+const pivot = new SlickPivot({
+  pivotMode: false,
+  enableWriteBack: true,
+  fields,
+  aggregators,
+  spec: { ...saved.spec, filters: [...(saved.spec.filters ?? []), { field: 'amount', predicate }] },
+});
+// Register pivot in externalResources, create the grid with its source data,
+// then call await pivot.setPivotMode(true) after the grid is ready.
+```
+
+In a real application, validate the saved schema and its field, aggregator, and predicate IDs, and migrate old versions before restoring. Reattach all configured functions from trusted application registries; never evaluate saved function text. For an existing resource, register aggregators with `setOptions`, then restore fields and spec with `load`. `load` resets expansion and saved Pivot column widths. When using host `gridOptions.pivotOptions`, remember that its values and field list take precedence over constructor options.
+
+For a provider, `createRequest()` omits functions from the request; implement their equivalents on the provider side. A custom aggregator needs an allocation method for write-back, except with the `fill` method when its result type is `same`. Built-in `sum` can use the field's setter, as in the example.
 
 ## Export an Excel PivotTable (experimental)
 

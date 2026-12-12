@@ -61,7 +61,7 @@
 - [x] Verify deferred initial activation, cancellation, and teardown in the Vanilla bundle with the source DataView and GridMenu.
 - [x] Verify Vanilla source header groups, original visibility, and configured height return after Pivot Mode ends and after independent Pivot disposal.
 - [ ] Verify pre-header dimensions and service ownership across additional layout and resource-order combinations. Vanilla integration now covers multi-row Pivot headers and restoration with Draggable Grouping in either the pre-header or top header, including independent Pivot disposal.
-- [ ] Define how Draggable Grouping controls in a top header should behave during Pivot Mode; they operate on a DataView and remain visible while Pivot displays its own row model.
+- [x] Suspend Draggable Grouping controls and the drop zone during Pivot Mode, then restore them on mode exit or independent disposal. Verify both top-header and pre-header ownership in Vanilla integration tests.
 - [x] Verify Vanilla resource ordering, mode transitions, independent Pivot disposal, and grid destruction in the bundle integration suite.
 - [ ] Verify independent disposal and mode transitions across the framework wrappers.
 
@@ -100,7 +100,7 @@
 - [ ] Integrate pivot state with host Grid State capture, change events, and initial Presets. Example 50's in-memory `savedSpec` is not Grid State integration.
 - [ ] Decide what to persist: mode, field assignments, aggregators, filters, subtotals/grand totals, group expansion, and generated column widths/visibility.
 - [ ] Separate source and generated column state and define restoration order relative to datasets, filters, resource registration, and mode activation.
-- [ ] Specify how applications reattach non-serializable getters, setters, predicates, and custom aggregators.
+- [x] Document restoring getters, setters, predicates, and custom aggregators from application registries, with a tested serialized-layout example in the Pivot README.
 
 ### 8. Docked grouped-header alignment
 

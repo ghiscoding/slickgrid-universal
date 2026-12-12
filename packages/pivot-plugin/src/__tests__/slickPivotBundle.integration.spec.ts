@@ -214,7 +214,7 @@ describe('pivot external resources with the vanilla bundle', () => {
     const bundle = new SlickVanillaGridBundle(
       container,
       [
-        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'region', field: 'region', name: 'Region', grouping: { getter: 'region' } },
         { id: 'year', field: 'year', name: 'Year' },
         { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
       ],
@@ -239,7 +239,15 @@ describe('pivot external resources with the vanilla bundle', () => {
       const owner = topHeader ? grid.getTopHeaderPanel()! : preHeader;
       const placeholder = owner.querySelector('.slick-draggable-dropzone-placeholder');
       expect(placeholder).not.toBeNull();
-      bundle.dataView!.setGrouping({ getter: 'region' });
+      bundle.extensionService.getExtensionInstanceByName('draggableGrouping').setDroppedGroups(['region']);
+      const pill = owner.querySelector('.slick-dropped-grouping');
+      expect(pill).not.toBeNull();
+      const hostButton = document.createElement('button');
+      owner.appendChild(hostButton);
+      const hostClick = vi.fn();
+      hostButton.addEventListener('click', hostClick);
+      const drop = vi.fn();
+      owner.addEventListener('drop', drop);
       expect(bundle.gridStateService.getCurrentGrouping()).toEqual(['region']);
 
       await pivot.setPivotMode(true);
@@ -249,19 +257,31 @@ describe('pivot external resources with the vanilla bundle', () => {
       expect(Array.from(rows, (row) => row.style.height)).toEqual(Array(rows.length).fill('19px'));
       expect(grid.getOptions().preHeaderPanelHeight).toBe(rows.length * 19);
       expect(scroller.style.height).toBe(`${rows.length * 19}px`);
+      expect(owner.classList.contains('slick-dropzone')).toBe(false);
+      expect(owner.contains(placeholder)).toBe(false);
+      expect(owner.contains(pill)).toBe(false);
+      owner.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+      expect(drop).not.toHaveBeenCalled();
       if (topHeader) {
-        expect(owner.contains(placeholder)).toBe(true);
+        hostButton.click();
+        expect(hostClick).toHaveBeenCalledOnce();
       }
 
       await pivot.setPivotMode(false);
       expect(bundle.gridStateService.getCurrentGrouping()).toEqual(['region']);
       expect(owner.contains(placeholder)).toBe(true);
+      expect(owner.contains(pill)).toBe(true);
+      expect(owner.classList.contains('slick-dropzone')).toBe(true);
+      owner.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+      expect(drop).toHaveBeenCalledOnce();
       expect(grid.getOptions().preHeaderPanelHeight).toBe(37);
       expect(scroller.style.height).toBe(originalHeight);
 
       await pivot.setPivotMode(true);
       pivot.dispose();
       expect(owner.contains(placeholder)).toBe(true);
+      expect(owner.contains(pill)).toBe(true);
+      expect(owner.classList.contains('slick-dropzone')).toBe(true);
       expect(grid.getOptions().preHeaderPanelHeight).toBe(37);
       expect(scroller.style.height).toBe(originalHeight);
     } finally {

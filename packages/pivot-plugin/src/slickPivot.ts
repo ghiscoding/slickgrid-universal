@@ -129,6 +129,7 @@ interface HostGridState {
   preHeaderContent: DocumentFragment;
   preHeaderWidth: string;
   preHeaderScrollerHeight: string;
+  groupingDropzone?: { dropzone: HTMLElement; controls: Array<{ element: Element; anchor: Comment }> };
 }
 
 /** Text of a column name, which can be HTML or an element */
@@ -445,6 +446,34 @@ export class SlickPivot implements SlickPlugin {
       this.stopEditing();
       const gridOptions = grid.getOptions();
       const preHeaderPanel = grid.getPreHeaderPanel();
+      const dropzone = gridOptions.enableDraggableGrouping ? (grid.getTopHeaderPanel?.() ?? preHeaderPanel) : undefined;
+      let groupingDropzone: HostGridState['groupingDropzone'];
+      if (dropzone?.classList.contains('slick-dropzone')) {
+        // The pre-header's children are saved below; a top header can also contain application controls.
+        const controls = Array.from(
+          dropzone === preHeaderPanel
+            ? []
+            : dropzone.querySelectorAll(
+                ':scope > .slick-group-toggle-all, :scope > .slick-draggable-dropzone-placeholder, :scope > .slick-dropped-grouping'
+              )
+        ).map((element) => {
+          const anchor = document.createComment('pivot-grouping-control');
+          element.replaceWith(anchor);
+          return { element, anchor };
+        });
+        // Pointer reordering finds drop zones by class; the extension also listens for native drag events.
+        dropzone.classList.remove('slick-dropzone');
+        this._bindingEventService.bind(
+          dropzone,
+          ['dragenter', 'dragover', 'drop'],
+          (event) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          },
+          true
+        );
+        groupingDropzone = { dropzone, controls };
+      }
       const preHeaderContent = document.createDocumentFragment();
       while (preHeaderPanel?.firstChild) {
         preHeaderContent.appendChild(preHeaderPanel.firstChild);
@@ -461,6 +490,7 @@ export class SlickPivot implements SlickPlugin {
         preHeaderContent,
         preHeaderWidth: preHeaderPanel?.style.width ?? '',
         preHeaderScrollerHeight: (preHeaderPanel?.parentElement as HTMLElement | null)?.style.height ?? '',
+        groupingDropzone,
       };
       grid.resetActiveCell();
       grid.setHeaderRowVisibility(false);
@@ -536,6 +566,10 @@ export class SlickPivot implements SlickPlugin {
     grid.resetActiveCell();
     this.clearSelection();
     const gridOptions = grid.getOptions();
+    if (host.groupingDropzone) {
+      host.groupingDropzone.controls.forEach(({ anchor, element }) => anchor.replaceWith(element));
+      host.groupingDropzone.dropzone.classList.add('slick-dropzone');
+    }
     if (preHeaderPanel) {
       preHeaderPanel.appendChild(host.preHeaderContent);
       preHeaderPanel.style.width = host.preHeaderWidth;
