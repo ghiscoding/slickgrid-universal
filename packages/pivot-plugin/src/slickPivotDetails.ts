@@ -78,6 +78,7 @@ export class SlickPivotDetails {
   protected _gridElm!: HTMLDivElement;
   protected _grid?: SlickGrid_;
   protected _gridRtl = false;
+  protected _gridRowHeight?: number;
   protected _items: any[] = [];
   protected _defaults: PivotDetailsOption = {
     maxRows: 1000,
@@ -162,24 +163,29 @@ export class SlickPivotDetails {
         ? labels.truncated({ shownText: rows.length.toLocaleString(locale), countText: count.toLocaleString(locale) })
         : '';
 
-    const rtl = !!this.pivot.getGrid()?.getOptions().rtl;
+    const hostOptions = this.pivot.getGrid()?.getOptions();
+    const detailsOptions = this._options.gridOptions;
+    const rtl = detailsOptions?.rtl ?? hostOptions?.rtl ?? false;
+    const rowHeight = detailsOptions?.rowHeight ?? hostOptions?.rowHeight;
     dialog.dir = rtl ? 'rtl' : 'ltr';
     if (!dialog.open) {
       dialog.showModal();
     }
-    if (this._grid && this._gridRtl !== rtl) {
-      // the reading direction of a grid is set when it is created
+    if (this._grid && (this._gridRtl !== rtl || this._gridRowHeight !== rowHeight)) {
+      // Direction and row height affect the grid's initial layout and styles.
       this._grid.destroy();
       this._grid = undefined;
     }
     if (!this._grid) {
       const SlickGrid = getSlickGrid();
       this._gridRtl = rtl;
+      this._gridRowHeight = rowHeight;
       this._grid = new SlickGrid(this._gridElm, this._items, columns, {
         enableCellNavigation: true,
         multiColumnSort: false,
+        ...detailsOptions,
         rtl,
-        ...this._options.gridOptions,
+        ...(rowHeight !== undefined ? { rowHeight } : {}),
       });
       this._grid.onSort.subscribe((_e, sortArgs: any) =>
         this.sortItems(sortArgs.sortCol ?? sortArgs.sortCols?.[0]?.sortCol, sortArgs.sortAsc ?? sortArgs.sortCols?.[0]?.sortAsc ?? true)
@@ -217,6 +223,7 @@ export class SlickPivotDetails {
       { className: 'slick-pivot-details-close', type: 'button', textContent: this._options.labels.close },
       header
     );
+    closeButton.autofocus = true;
     this._noteElm = Utils.createDomElement('div', { className: 'slick-pivot-details-note' }, dialog);
     this._gridElm = Utils.createDomElement('div', { className: 'slick-pivot-details-grid slick-container slickgrid-container' }, dialog);
 

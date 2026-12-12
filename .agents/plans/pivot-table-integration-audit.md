@@ -29,7 +29,7 @@
 - The Pivot row model exposes selected Pivot row IDs for Grid State. A Vanilla integration test verifies Pivot selection, source selection restoration, and hidden source-column state through a mode round trip. Pivot and source IDs remain separate.
 - Vanilla selection coverage includes source rows being reordered or a selected source record being deleted while Pivot Mode is active.
 - Vanilla integration coverage also verifies source column order, width and sort indicators after a mode round trip. ContextMenu usability callbacks receive the displayed Pivot row in Pivot Mode and the source record after returning to ordinary mode. Example 50 Cypress verifies source column pinning restoration and hiding or restoring a Pivot column through GridMenu and ColumnPicker.
-- The focused Pivot unit suite reports 100% line coverage. All source files changed by the audit fixes have 100% line and statement coverage. One statement in `excel.ts` remains uncovered.
+- The focused Pivot suite reported 100% line and statement coverage after the performance fixes, including grouped Excel export captions.
 - An isolated esbuild browser bundle of `SlickGrid` using the built common package contained no Pivot inputs. Adding `SlickPivot` and `SlickPivotFieldList` from Pivot source increased minified JavaScript by 189,701 bytes and gzip by 48,535 bytes. This measurement excludes CSS and represents the tested build, not every application's final bundle.
 - Excel export uses `excel-builder-vanilla` 5.5 to add a multi-field native PivotTable that refreshes from **Source Data**. Unsupported layouts fall back to the static sheets. CSV and tab-delimited exports use the grid's active row model, so their rows and columns follow the current mode.
 - Master was merged in `b252f17f4`. The subsequent Pivot initialization and footer changes should be checked with `git status` before resuming or committing.
@@ -40,9 +40,10 @@
 
 - [x] Verify `prepareGridOptions` runs before grid creation for resource instances in Vanilla without importing Pivot into core.
 - [x] Verify in source that Angular, Aurelia, React, Svelte, Vue, and Vanilla invoke the shared pre-creation hook.
+- [x] Verify Pivot startup, generated columns and values, and source-mode restoration through the Svelte wrapper core in a DOM integration test.
 - [ ] Verify Pivot initialization and rendering in the framework demos.
 - [x] Document pre-header preparation order and verify that Pivot preserves an application-specified height in Vanilla.
-- [ ] Verify pre-header ownership across multiple resources with conflicting requirements.
+- [x] Verify both preparation orders when another Vanilla resource supplies the pre-header height. Confirm the host header groups return after leaving Pivot Mode.
 - [x] Correct Pivot JSDoc and the missing-pre-header warning to use ordinary grid options for direct SlickGrid usage.
 - [ ] Reconsider the fork separately: `grid.registerPlugin()` normally runs after grid construction, so the Universal hook is not automatically a direct upstream patch.
 
@@ -52,7 +53,7 @@
 - [x] Derive field IDs and captions from host columns and allow Pivot-specific field overrides.
 - [x] Derive supported numeric, date, boolean, and string types from column definitions and honor explicit Pivot overrides.
 - [ ] Review remaining type formats and overrides for hierarchies, calculated fields, formatting, aggregation restrictions, getters/setters, and write-back.
-- [ ] Verify updated source columns, hidden columns, translated captions, and datasets do not leave stale or duplicate field schemas.
+- [x] Verify that replacing Vanilla source columns and data refreshes the field schema, including updated captions, hidden columns, and removed value fields.
 
 ### 3. Initialization, pre-header ownership, and teardown
 
@@ -60,11 +61,13 @@
 - [x] Verify deferred initial activation, cancellation, and teardown in the Vanilla bundle with the source DataView and GridMenu.
 - [x] Verify Vanilla source header groups, original visibility, and configured height return after Pivot Mode ends and after independent Pivot disposal.
 - [ ] Verify pre-header dimensions and service ownership across additional layout and resource-order combinations.
-- [ ] Test resource ordering, registration, unregistering Pivot while the host grid remains alive, mode transitions, and grid destruction. Verify all framework wrappers.
+- [x] Verify Vanilla resource ordering, mode transitions, independent Pivot disposal, and grid destruction in the bundle integration suite.
+- [ ] Verify independent disposal and mode transitions across the framework wrappers.
 
 ### 4. Source rows versus displayed pivot rows
 
-- [ ] Define dataset replacement and incremental updates, source column changes, row identity and indices, active/edit state, and drill-down.
+- [x] Verify Vanilla DataView replacement and incremental updates, source selection by ID, active editor commit on mode change, and drill-down rows.
+- [ ] Document source and generated row indices and event context across mode switches.
 - [x] Verify source and Pivot selections remain separate and restore the source DataView, columns, order, widths, visibility, sorting, pinning, and selection in Vanilla.
 - [ ] Define generated-column sorting, pagination/item counts, and event context for source records, pivot groups, subtotals, and grand totals.
 - [x] Clear write-back history on DataView dataset replacement and reject undo or redo when a recorded source row is no longer current.
@@ -80,12 +83,15 @@
 
 ### 6. Menus, commands, and exports
 
-- [ ] Validate ColumnPicker/GridMenu with generated and hidden columns, spec changes, reordering, translation, and source state restoration. Hide a generated column via HeaderMenu and restore it through each picker.
+- [x] Verify in Example 50 that GridMenu hides and restores a generated column and ColumnPicker restores it.
+- [ ] Validate picker behavior after spec changes and translation. Hide a generated column through HeaderMenu and restore it through each picker.
 - [ ] Define HeaderMenu sorting, pinning and hiding; ContextMenu and record-specific commands; and meaningful usability rules and callback context for aggregate rows.
 - [x] Export multi-field native Excel PivotTables with **Source Data** as the refresh source. Keep getter-backed fields separate from raw fields and verify the static fallback.
 - [x] Use the active row model for CSV and tab-delimited exports and verify the switch back to source rows.
-- [ ] Exercise Pivot exports in the browser and verify native PivotTable refresh in desktop Excel.
-- [ ] Verify Clear all Pinning and other commands leave pivot headers, cells, docking options, and source state consistent, including RTL and horizontal scrolling.
+- [x] Verify the static Pivot View export and source column order in Example 50 Cypress.
+- [ ] Verify native PivotTable and text exports in the browser, and refresh in desktop Excel.
+- [x] Verify header and cell alignment after Clear all Pinning and source pinning restoration after mode switches in Example 50.
+- [ ] Repeat Clear all Pinning after horizontal scrolling and in RTL.
 
 ### 7. Grid State and Presets
 
@@ -98,12 +104,12 @@
 
 - [ ] Validate `syncDockedHeaderGroups()` across supported themes, viewport sizes, horizontal scrolling, leading/trailing pinning, sticky columns, and RTL.
 - [ ] Check hide/show, Clear all Pinning, resizing, sidebar resizing, and mode switches. Compare upstream behavior before suggesting a fork patch.
-- [ ] Account for the intentional 2px last-header GridMenu resize-handle compensation in geometry assertions; do not confuse it with incorrectly expanded cells.
+- [x] Account for the intentional 2px last-header GridMenu resize-handle compensation in the Example 50 geometry assertions.
 
 ### 9. Acceptance example and integration tests
 
 - [x] Start with ordinary grid data, columns and options; explicitly register resources and mount the separate sidebar. Switch modes without replacing the host grid.
-- [ ] Exercise source updates, field changes, existing menus and filters, selection, state restoration, and cleanup without destroying host-owned extensions.
+- [x] Exercise source updates, field changes, menus, filters, selection, source-state restoration, and host-owned extension cleanup in Vanilla integration and Example 50 tests.
 - [ ] Once Vanilla is complete, add representative framework integration examples and end-to-end coverage.
 - [x] Example 50 Cypress and the focused unit, coverage, lint, formatting and typecheck checks pass on CI. A full build and the framework wrapper checks remain open. Meet the repository's changed-file statement/line coverage requirement.
 
@@ -112,8 +118,11 @@
 - [x] Keep the dialog for now. Excel has a similar Show Details action, although Excel opens a new worksheet.
 - [x] Verify `onPivotCellDrillDown` supplies source rows and aggregate context when the default dialog is disabled.
 - [x] Document that the dialog grid is separate and basic: it implements sorting, but does not automatically initialize wrapper services, GridMenu, ColumnPicker, or filtering.
-- [ ] Consider inheriting appropriate host presentation settings with explicit details options taking precedence. Avoid importing the Vanilla bundle into Pivot merely to construct this grid, which would add dependencies for framework users.
-- [ ] Review row limits, formatting, custom columns, accessibility, RTL recreation, close/disposal, provider drill-down, and empty results.
+- [x] Inherit host direction and row height in the details grid, with explicit details options taking precedence.
+- [x] Verify details row limits, value formatting, custom columns, RTL recreation, and close/disposal in the dialog tests.
+- [x] Verify provider drill-down and empty results through the Vanilla grid and details dialog.
+- [x] Set initial focus on the Close button with the native dialog autofocus attribute. Example 50 Cypress checks the initial focus.
+- [ ] Verify Escape dismissal and focus restoration in the browser.
 
 ### 11. Feature size is large
 

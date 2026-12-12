@@ -71,6 +71,8 @@ For a custom export action, `downloadPivotExcelFile(pivot, filename)` exports a 
 
 Double-clicking a Pivot value opens a details dialog showing its source rows. The dialog creates a separate, basic SlickGrid with sortable columns and its own lifecycle. It does not initialize the host wrapper's services or extensions, including GridMenu, ColumnPicker, and filters. Configure the dialog through the field-list resource's `details` option, including `maxRows`, `columns`, and `gridOptions`.
 
+The details grid inherits the host grid's `rtl` and `rowHeight`. Set either option in `details.gridOptions` to override it. With a data provider, the dialog shows the rows returned by its `getSourceRows` callback for the selected cell.
+
 To provide your own details UI, disable the built-in dialog and subscribe to the Pivot event:
 
 ```ts

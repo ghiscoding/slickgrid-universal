@@ -125,6 +125,7 @@ describe('SlickPivotDetails', () => {
     expect(details.isOpen()).toBe(true);
     expect(dialog().parentElement).toBe(document.body);
     expect(dialog().getAttribute('aria-labelledby')).toBe(dialog().querySelector('.slick-pivot-details-title')!.id);
+    expect(dialog().querySelector('.slick-pivot-details-close[autofocus]')).not.toBeNull();
     expect(title()).toBe('3 source rows — East › China / 2023');
     expect(note()).toBe('');
     expect(grid().getContainerNode().classList.contains('slickgrid-container')).toBe(true);
@@ -323,6 +324,32 @@ describe('SlickPivotDetails', () => {
     createDetails({ container });
     drillDown();
     expect(dialog().parentElement).toBe(container);
+  });
+
+  it('inherits the host row height and applies changes the next time it opens', () => {
+    createDetails();
+    const hostOptions = { rowHeight: 31 };
+    vi.spyOn(pivot, 'getGrid').mockReturnValue({ getOptions: () => hostOptions } as any);
+    drillDown();
+    expect(grid().getOptions().rowHeight).toBe(31);
+    details.close();
+    hostOptions.rowHeight = 38;
+    drillDown();
+    expect(grid().getOptions().rowHeight).toBe(38);
+  });
+
+  it('prefers explicit details direction and row height to host presentation', () => {
+    createDetails({ gridOptions: { rtl: false, rowHeight: 24 } });
+    const hostOptions = { rtl: true, rowHeight: 36 };
+    vi.spyOn(pivot, 'getGrid').mockReturnValue({ getOptions: () => hostOptions } as any);
+    drillDown();
+    const first = grid();
+    expect(first.getOptions()).toMatchObject({ rtl: false, rowHeight: 24 });
+    expect(dialog().dir).toBe('ltr');
+    details.close();
+    hostOptions.rowHeight = 40;
+    drillDown();
+    expect(grid()).toBe(first);
   });
 
   it('removes its dialog and stops listening to the pivot when destroyed', () => {

@@ -1,8 +1,9 @@
-import { SlickEventData } from '@slickgrid-universal/common';
+import { SlickEventData, type GridOption } from '@slickgrid-universal/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SlickVanillaGridBundle } from '../../../vanilla-bundle/src/components/slick-vanilla-grid-bundle.js';
 import { SlickPivot } from '../slickPivot.js';
+import { SlickPivotDetails } from '../slickPivotDetails.js';
 import { PivotEngine } from '../slickPivotEngine.js';
 import { SlickPivotFieldList } from '../slickPivotFieldList.js';
 
@@ -35,31 +36,42 @@ describe('pivot external resources with the vanilla bundle', () => {
     bundle.dispose();
   });
 
-  it('prepares external resources in registration order', () => {
+  it.each([true, false])('preserves a host pre-header across Pivot Mode with Pivot registered first = %s', async (pivotFirst) => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';
     document.body.appendChild(container);
     const pivot = new SlickPivot();
-    const observed: number[] = [];
     const resource = {
-      pluginName: 'test',
-      prepareGridOptions: (options: any) => {
-        observed.push(options.preHeaderPanelHeight);
+      pluginName: 'HostPreHeader',
+      prepareGridOptions: (options: GridOption) => {
+        options.createPreHeaderPanel = true;
         options.preHeaderPanelHeight = 55;
       },
     };
     const bundle = new SlickVanillaGridBundle(
       container,
-      [{ id: 'region', field: 'region', name: 'Region' }],
+      [{ id: 'region', field: 'region', name: 'Region', columnGroup: 'Host group' }],
       {
-        externalResources: [pivot, resource],
-        pivotOptions: { pivotMode: false },
+        externalResources: pivotFirst ? [pivot, resource] : [resource, pivot],
+        pivotOptions: { pivotMode: false, spec: { rows: ['region'] } },
       },
       [{ id: 1, region: 'East' }]
     );
-    expect(observed).toEqual([25]);
-    expect(bundle.slickGrid!.getOptions().preHeaderPanelHeight).toBe(55);
-    bundle.dispose();
+    try {
+      const grid = bundle.slickGrid!;
+      const panel = grid.getPreHeaderPanel()!;
+      bundle.headerGroupingService.renderPreHeaderRowGroupingTitles();
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(55);
+      expect(panel.textContent).toContain('Host group');
+      await pivot.setPivotMode(true);
+      expect(panel.textContent).not.toContain('Host group');
+      await pivot.setPivotMode(false);
+      bundle.headerGroupingService.renderPreHeaderRowGroupingTitles();
+      expect(grid.getOptions().preHeaderPanelHeight).toBe(55);
+      expect(panel.textContent).toContain('Host group');
+    } finally {
+      bundle.dispose();
+    }
   });
 
   it('derives supported field types from columns with empty data and honors Pivot overrides', () => {
@@ -341,6 +353,54 @@ describe('pivot external resources with the vanilla bundle', () => {
     bundle.dispose();
   });
 
+  it('shows provider drill-down rows and clears the details grid for an empty response', async () => {
+    // jsdom does not implement modal opening.
+    HTMLDialogElement.prototype.showModal ??= function () {
+      this.setAttribute('open', '');
+    };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const details = new SlickPivotDetails(pivot);
+    const providerRows = [{ id: 2, region: 'West', amount: 20 }];
+    const getSourceRows = vi.fn().mockResolvedValueOnce(providerRows).mockResolvedValueOnce([]);
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          spec: { rows: ['region'], values: [{ field: 'amount', aggregator: 'sum' }] },
+          provider: {
+            execute: (_request, { spec }) => pivot.getEngine().execute(providerRows, spec),
+            getSourceRows,
+          },
+        },
+      },
+      [{ id: 1, region: 'East', amount: 10 }]
+    );
+    try {
+      await pivot.setPivotMode(true);
+      const grid = bundle.slickGrid!;
+      const drillDown = () => grid.onDblClick.notify({ row: 0, cell: 1, grid } as any);
+      drillDown();
+      await vi.waitFor(() => expect(details.getGrid()?.getDataLength()).toBe(1));
+      expect(getSourceRows).toHaveBeenCalledWith(expect.objectContaining({ spec: expect.objectContaining({ rows: ['region'] }) }), '["West"]', '[]');
+      expect(details.getGrid()!.getDataItem(0)).toMatchObject({ region: 'West', amount: 20 });
+      drillDown();
+      await vi.waitFor(() => expect(details.getGrid()?.getDataLength()).toBe(0));
+      expect(details.isOpen()).toBe(true);
+      expect(document.querySelector('.slick-pivot-details-title')?.textContent).toContain('0 source rows');
+    } finally {
+      details.destroy();
+      bundle.dispose();
+    }
+  });
+
   it('recomputes after source DataView updates and restores the updated source rows', async () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';
@@ -584,6 +644,45 @@ describe('pivot external resources with the vanilla bundle', () => {
     await pivot.setPivotMode(false);
     expect(bundle.slickGrid!.getColumns()[0].name).toBe('Updated region');
     bundle.dispose();
+  });
+
+  it('refreshes derived fields and prunes removed fields after replacing source columns and data', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        externalResources: [pivot],
+        pivotOptions: { pivotMode: false, spec: { rows: ['region'], values: [{ field: 'amount', aggregator: 'sum' }] } },
+      },
+      [{ id: 1, region: 'East', amount: 10 }]
+    );
+    try {
+      await pivot.setPivotMode(true);
+      await pivot.setPivotMode(false);
+      bundle.slickGrid!.setColumns([
+        { id: 'region', field: 'territory', name: 'Territoire', hidden: true },
+        { id: 'units', field: 'units', name: 'Units', type: 'integer' },
+        { id: 'actions', field: 'actions', excludeFromColumnPicker: true },
+      ]);
+      bundle.dataView!.setItems([{ id: 2, territory: 'West', units: 5 }]);
+
+      await pivot.setPivotMode(true);
+
+      expect(pivot.getFields().map(({ id, label, field }) => ({ id, label, field }))).toEqual([
+        { id: 'region', label: 'Territoire', field: 'territory' },
+        { id: 'units', label: 'Units', field: 'units' },
+      ]);
+      expect(pivot.getSpec().values).toEqual([]);
+      expect(pivot.getResult()?.rowTree.children.map((node) => node.label)).toEqual(['West']);
+    } finally {
+      bundle.dispose();
+    }
   });
 
   it('uses the bundle grid and DataView across mode switches', async () => {
