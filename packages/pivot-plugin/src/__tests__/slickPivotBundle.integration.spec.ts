@@ -860,6 +860,82 @@ describe('pivot external resources with the vanilla bundle', () => {
     bundle.dispose();
   });
 
+  it('reports displayed aggregate row contexts and counts while sorting without sorting source records', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const pivot = new SlickPivot();
+    const menuContext = vi.fn(() => true);
+    const source = [
+      { id: 1, region: 'East', country: 'China', amount: 10 },
+      { id: 2, region: 'West', country: 'France', amount: 40 },
+      { id: 3, region: 'East', country: 'Japan', amount: 20 },
+    ];
+    const bundle = new SlickVanillaGridBundle(
+      container,
+      [
+        { id: 'region', field: 'region', name: 'Region' },
+        { id: 'country', field: 'country', name: 'Country' },
+        { id: 'amount', field: 'amount', name: 'Amount', type: 'number' },
+      ],
+      {
+        enableContextMenu: true,
+        contextMenu: {
+          menuUsabilityOverride: menuContext,
+          commandItems: [{ command: 'edit-record', title: 'Edit record', itemUsabilityOverride: () => !pivot.isPivotMode() }],
+        },
+        externalResources: [pivot],
+        pivotOptions: {
+          pivotMode: false,
+          spec: { rows: ['region', 'country'], subtotals: 'bottom', values: [{ field: 'amount', aggregator: 'sum' }] },
+        },
+      },
+      source
+    );
+    try {
+      const grid = bundle.slickGrid!;
+      const dataView = bundle.dataView!;
+      const sourceSort = vi.spyOn(dataView, 'sort');
+      const openMenu = (row: number) => {
+        const event = new MouseEvent('contextmenu');
+        Object.defineProperty(event, 'target', { value: grid.getContainerNode() });
+        grid.onContextMenu.notify({ row, cell: 0, grid } as any, new SlickEventData(event));
+      };
+      await pivot.setPivotMode(true);
+      const rowTypes = ['group', 'leaf', 'subtotal', 'grandTotal'];
+      for (const type of rowTypes) {
+        const index = pivot.rowModel.getItems().findIndex((item) => item.__pivot.type === type);
+        expect(index).toBeGreaterThanOrEqual(0);
+        openMenu(index);
+        expect(menuContext).toHaveBeenLastCalledWith(expect.objectContaining({ row: index, dataContext: grid.getDataItem(index) }));
+        expect(pivot.getRowInfo(index)?.type).toBe(type);
+        expect(document.querySelector('.slick-context-menu [data-command="edit-record"]')?.getAttribute('aria-disabled')).toBe('true');
+      }
+      expect(pivot.getResult()).toEqual(expect.objectContaining({ sourceRowCount: 3, filteredRowCount: 3 }));
+      const expandedCount = grid.getDataLength();
+      expect(expandedCount).toBe(pivot.rowModel.getLength());
+      expect(expandedCount).toBeGreaterThan(source.length);
+      pivot.collapseAllRows();
+      expect(grid.getDataLength()).toBeLessThan(expandedCount);
+      expect(pivot.getResult()!.filteredRowCount).toBe(3);
+      pivot.expandAllRows();
+
+      const valueColumn = grid.getColumns().find((column) => pivot.getColumnInfo(column.id)?.type === 'value')!;
+      grid.onSort.notify({ sortCol: valueColumn, sortAsc: false, grid } as any);
+      await vi.waitFor(() => expect(pivot.getSpec().sort?.[0]).toEqual(expect.objectContaining({ field: 'region', direction: 'desc' })));
+      expect(sourceSort).not.toHaveBeenCalled();
+      expect(dataView.getItems().map((row) => row.id)).toEqual([1, 2, 3]);
+
+      await pivot.setPivotMode(false);
+      openMenu(0);
+      expect(menuContext).toHaveBeenLastCalledWith(expect.objectContaining({ row: 0, dataContext: source[0] }));
+      const sourceCommand = document.querySelector('.slick-context-menu [data-command="edit-record"]');
+      expect(sourceCommand).not.toBeNull();
+      expect(sourceCommand?.getAttribute('aria-disabled')).not.toBe('true');
+    } finally {
+      bundle.dispose();
+    }
+  });
+
   it('restores source selection by ID after rows are reordered while pivoting', async () => {
     const container = document.createElement('div');
     container.className = 'slickgrid-container';

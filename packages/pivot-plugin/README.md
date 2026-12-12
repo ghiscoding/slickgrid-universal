@@ -52,6 +52,33 @@ In a grid event handler with `args.row` and `args.cell`, use the active grid to 
 
 To obtain the source records behind an aggregate, use `onPivotCellDrillDown` as shown below. Its row and column paths and keys describe the aggregate; the provider determines the returned records when one is configured. Pivot and source selections are separate, and source selection is restored by ID when returning to source mode.
 
+Clicking a sortable generated row-label header sorts the corresponding row fields by caption. Clicking a generated value header sorts row groups by that value and column path, within each parent group; subtotals and the grand total remain associated with their groups. The Pivot spec receives the sort, and the source DataView is not sorted. A custom provider receives the updated spec and must implement its own sorting.
+
+`grid.getDataLength()` counts displayed Pivot rows, including group, subtotal, and grand-total rows; collapsing groups can change this count without changing the number of source records. For local results, `pivot.getResult()?.sourceRowCount` is the number of loaded input items and `filteredRowCount` is the number left after Pivot filters. The built-in Pivot status uses the displayed row count and `grid.getColumns().length` (including hidden generated columns). Provider counts come from its result.
+
+The host's local pagination controls operate on a DataView and are not compatible with the Pivot row model. Do not change the local page or page size while Pivot Mode is active; hide or disable those controls in the host application and restore them in source mode. Pivot does not paginate its generated rows. Remote pagination and counts depend on the application's backend and provider.
+
+## Menus and aggregate rows
+
+HeaderMenu pinning and hiding operate on the displayed generated columns; GridMenu and ColumnPicker can restore hidden columns. Pivot may reapply its own pinning when the layout refreshes, and the original source-column state is restored on exit. HeaderMenu sort and clear-sort commands currently use the host sort service rather than the Pivot sort handler. Hide those commands when using Pivot, for example with `headerMenu: { hideCommands: ['sort-commands'] }`, and use the generated header click or the Pivot spec for sorting. This grid option also hides those commands in source mode.
+
+ContextMenu and other application commands should treat every Pivot row type—including a leaf—as an aggregate, not a source record. Built-in copy and export actions use the active grid; applications should disable record-specific commands during Pivot Mode or replace them with aggregate-aware actions. For example:
+
+```ts
+import type { ContextMenu } from '@slickgrid-universal/common';
+
+const contextMenu: ContextMenu = {
+  commandItems: [{
+    command: 'edit-record',
+    title: 'Edit record',
+    itemUsabilityOverride: () => !pivot.isPivotMode(),
+    action: (_event, args) => editRecord(args.dataContext),
+  }],
+};
+```
+
+Here `editRecord` is application-provided. An aggregate-aware command can instead inspect `pivot.getRowInfo(args.row)` and `pivot.getColumnInfo(args.column.id)`, then retrieve source rows through drill-down. Configure these rules for other application menus and callbacks as well; Pivot does not automatically disable custom record commands.
+
 Pivot rows are not DataView groups. Grid State reports an empty DataView grouping while Pivot Mode is active; the source DataView's grouping is available again after returning to source mode. Pivot temporarily suspends the Draggable Grouping drop zone and its controls while active, then restores them with the source grid. Application commands that manipulate DataView groups should also be limited to source mode.
 
 ## Restoring application-defined functions

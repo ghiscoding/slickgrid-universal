@@ -70,7 +70,8 @@
 - [x] Verify Vanilla DataView replacement and incremental updates, source selection by ID, active editor commit on mode change, and drill-down rows.
 - [x] Document source and generated row indices and event context across mode switches in the Pivot package README.
 - [x] Verify source and Pivot selections remain separate and restore the source DataView, columns, order, widths, visibility, sorting, pinning, and selection in Vanilla.
-- [ ] Define generated-column sorting, pagination/item counts, and event context for source records, pivot groups, subtotals, and grand totals.
+- [x] Document generated-header sorting, displayed and source counts, pagination limitations, and event context for source records, Pivot groups, subtotals, and grand totals. Verify aggregate contexts, counts, and source sort isolation in Vanilla integration.
+- [ ] Integrate or disable host pagination controls during Pivot Mode; local pagination currently expects DataView methods that the Pivot row model does not provide.
 - [x] Clear write-back history on DataView dataset replacement and reject undo or redo when a recorded source row is no longer current.
 - [x] Cancel in-flight results when changing providers, including when switching back to local data.
 
@@ -87,7 +88,8 @@
 - [x] Verify in Example 50 that GridMenu hides and restores a generated column and ColumnPicker restores it.
 - [x] Verify HeaderMenu hides a generated column and both pickers restore it after a Pivot layout change in Example 50.
 - [x] Verify GridMenu and ColumnPicker retain generated columns and restore a hidden column after a language change; source columns are translated on return to source mode (Vanilla bundle integration).
-- [ ] Define HeaderMenu sorting, pinning and hiding; ContextMenu and record-specific commands; and meaningful usability rules and callback context for aggregate rows.
+- [x] Document HeaderMenu pinning and hiding, the current sort-command limitation, ContextMenu aggregate context, and a usability rule for record-specific commands.
+- [ ] Route HeaderMenu sort and clear-sort commands through the Pivot sort handler while Pivot Mode is active; the host sort service currently handles those commands.
 - [x] Export multi-field native Excel PivotTables with **Source Data** as the refresh source. Keep getter-backed fields separate from raw fields and verify the static fallback.
 - [x] Use the active row model for CSV and tab-delimited exports and verify the switch back to source rows.
 - [x] Verify the static Pivot View export and source column order in Example 50 Cypress.
