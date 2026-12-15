@@ -1,5 +1,5 @@
 import { BindingEventService } from '@slickgrid-universal/binding';
-import { Editors, SlickDataView, SlickEvent, SlickEventHandler, SlickRange } from '@slickgrid-universal/common';
+import { FloatEditor, SlickDataView, SlickEvent, SlickEventHandler, SlickRange } from '@slickgrid-universal/common';
 import type {
   ColumnSort,
   ContainerService,
@@ -45,9 +45,6 @@ import type {
 } from './pivot.models.js';
 import { PIVOT_VALUES_FIELD, PivotEngine } from './slickPivotEngine.js';
 
-function getEditors() {
-  return { Float: Editors.float };
-}
 /** Id of the compact layout row label column */
 const ROW_LABELS_COLUMN_ID = '__pivot_rows';
 
@@ -1741,7 +1738,7 @@ export class SlickPivot implements SlickPlugin {
       formatter: template?.formatter ?? options.columnDefaults.formatter ?? this.valueFormatter.bind(this),
     };
     if (editable) {
-      column.editor = template?.editor ?? options.columnDefaults.editor ?? options.writeBack.editor ?? { model: getEditors().Float };
+      column.editor = template?.editor ?? options.columnDefaults.editor ?? options.writeBack.editor ?? { model: FloatEditor };
       column.editorClass = column.editorClass ?? column.editor?.model;
       if (column.editorFixedDecimalPlaces === undefined) {
         // edit with the precision of the written values, or the one the cell is shown with

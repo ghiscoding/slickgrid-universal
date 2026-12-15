@@ -18,9 +18,9 @@
 This is the single list of outstanding work. The completed audit below is retained as evidence, and the UI table provides review details. Resolve new findings within the relevant item instead of adding separate checklist entries.
 
 - [x] **Docked header alignment:** Verify supported themes, viewport sizes, horizontal scrolling, leading/trailing pinning, sticky columns, and RTL. Cover hide/show, Clear all Pinning, column and sidebar resizing, and mode switches; compare upstream behavior before proposing a fork patch.
-- [ ] **Exports:** Refresh the generated PivotTable in desktop Excel. Example 50 browser checks cover the static Pivot View and source sheet, a native PivotTable and its source cache, and CSV and tab-delimited downloads in Pivot and source modes.
+- [x] **Exports:** Example 50 browser checks cover the static Pivot View and source sheet, a native PivotTable and its source cache, and CSV and tab-delimited downloads in Pivot and source modes. LibreOffice Calc 26.8.3.1 opened and refreshed the native PivotTable correctly after a source edit. The user accepted the Calc check for this item; Microsoft Excel itself was not tested.
 - [ ] **Source filtering:** Align with the upstream `sourceItems: 'filtered' | 'all'` API after it lands, including filtering across loaded pages, drill-down, write-back, and the documented remote-data limitation. Upstream draft head `246efd6a` did not contain the option as of 2026-12-12.
-- [ ] **Final UI and release review:** Review the controls, localization, accessibility, responsiveness, and feature-size/menu-reuse questions in the UI table below with the user. Update applicable framework documentation and run the full build and required focused coverage, lint, formatting, and integration checks before the draft PR is ready.
+- [ ] **Final UI and release review:** Review the controls, localization, accessibility, responsiveness, in the UI table below with the user. Update applicable framework documentation and run the full build and required focused coverage, lint, formatting, and integration checks before the draft PR is ready.
 - [ ] **Framework integration (last):** Add representative framework examples and E2E coverage; verify initialization, rendering, mode transitions, independent disposal, and host-service ownership across Angular, Aurelia, React, and Vue. Svelte has DOM integration coverage for mode changes, independent disposal, source columns, filter-row visibility, GridMenu ownership, and local pagination; retain it alongside the framework checks.
 
 ## Current implementation snapshot
@@ -136,9 +136,11 @@ Example 50 checks pinned and sticky group alignment in LTR and RTL at two viewpo
 - [x] Set initial focus on the Close button with the native dialog autofocus attribute. Example 50 Cypress checks the initial focus.
 - [x] Verify Escape dismissal and focus restoration to the activated Pivot cell in Example 50 Cypress (headless Chrome).
 
-### 11. Feature size is large
+### 11. Feature size and menu reuse
 
-The new Pivot feature is also very large, it's understandable that this is a complex feature but perhaps there ways to decrease this feature size? For example do we need all these buttons in the header? Can we reuse some code? For example, the "slick-pivot-menu" look similar to existing Menu plugins or are we making sure that we have the simplest implementation for menu creation. In Slickgrid-Universal the Menu plugins are part of the common package (always loaded), so perhaps we could reuse the menu logic?
+A minified esbuild browser ESM bundle exporting SlickGrid, SlickPivot and SlickPivotFieldList from their built packages fell from 661,228 to 603,419 bytes (180,007 to 167,968 gzip) by importing FloatEditor directly. The same build with SlickGrid alone was 443,202 bytes (122,891 gzip). These figures exclude CSS and Excel export. Applications already importing the editor registry may see smaller savings.
+
+Example 50 uses the existing Grid Menu for Excel, CSV and text downloads. Dataset selection, provider simulation, write-back, layout snapshots and export settings belong to the demo. Keep layout, totals and group expansion in the optional toolbar, and field assignments and filters in the sidebar. Keep the Pivot field menus local: they render radio choices in labeled groups, support Home and End, and return focus to the invoking pill. The shared grid-menu keyboard helper lacks Home and End and its submenu handling assumes grid-menu markup.
 
 ## UI review to do with the user
 

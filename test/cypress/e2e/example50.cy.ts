@@ -1118,7 +1118,8 @@ describe('Example 50 - Pivot Table', () => {
     cy.then(() => {
       exportStartedAt = Date.now();
     });
-    cy.contains('button', 'Excel Export').click();
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible [data-command="export-excel"]').click();
 
     cy.then(() =>
       cy.task('readLatestXlsxExport', {
@@ -1166,7 +1167,8 @@ describe('Example 50 - Pivot Table', () => {
     cy.then(() => {
       exportStartedAt = Date.now();
     });
-    cy.contains('button', 'Excel Export').click();
+    cy.get(`${grid} .slick-grid-menu-button`).click();
+    cy.get('.slick-grid-menu:visible [data-command="export-excel"]').click();
     cy.then(() =>
       cy.task('readLatestXlsxExport', {
         downloadsFolder: Cypress.config('downloadsFolder'),
