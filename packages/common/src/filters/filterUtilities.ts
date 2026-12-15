@@ -61,7 +61,7 @@ function renderDomElementFromCollectionAsync(
   return collection;
 }
 
-export async function renderCollectionOptionsAsync(
+async function renderCollectionOptionsAsync(
   collectionAsync: Promise<any | any[]> | Observable<any | any[]> | Subject<any | any[]>,
   columnDef: Column,
   renderDomElementCallback: (collection: any) => void,
