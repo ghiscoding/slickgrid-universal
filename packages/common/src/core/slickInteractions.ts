@@ -277,28 +277,27 @@ export function Resizable(options: ResizableOption): {
   destroy: () => void;
 } {
   const { resizeableElement, resizeableHandleElement, onResizeStart, onResize, onResizeEnd } = options;
+  let resizeFrame: number | undefined;
+  let pendingMove: PointerEvent | undefined;
   const supportsPointerEvents = typeof window !== 'undefined' && 'PointerEvent' in window;
   let activePointerId: number | undefined;
   if (!resizeableHandleElement || typeof resizeableHandleElement.addEventListener !== 'function') {
     throw new Error('[SlickResizable] You did not provide a valid html element that will be used for the handle to resize.');
   }
 
-  function init(): void {
-    if (supportsPointerEvents) {
-      resizeableHandleElement.addEventListener('pointerdown', pointerResizeStartHandler as EventListener);
-    }
-
-    // Keep mouse/touch listeners for backward compatibility and test environments
-    // where interactions are simulated with mousedown/mousemove/mouseup.
-    resizeableHandleElement.addEventListener('mousedown', resizeStartHandler);
-    resizeableHandleElement.addEventListener('touchstart', resizeStartHandler);
+  if (supportsPointerEvents) {
+    resizeableHandleElement.addEventListener('pointerdown', pointerResizeStartHandler as EventListener);
   }
+  // Keep mouse and touch events for legacy browsers and simulated drags.
+  resizeableHandleElement.addEventListener('mousedown', resizeStartHandler);
+  resizeableHandleElement.addEventListener('touchstart', resizeStartHandler);
 
   function destroy(): void {
     if (typeof resizeableHandleElement?.removeEventListener === 'function') {
       if (supportsPointerEvents) {
         resizeableHandleElement.removeEventListener('pointerdown', pointerResizeStartHandler as EventListener);
         removePointerListeners();
+        pendingMove = undefined;
       }
 
       resizeableHandleElement.removeEventListener('mousedown', resizeStartHandler);
@@ -317,21 +316,17 @@ export function Resizable(options: ResizableOption): {
   }
 
   function removePointerListeners(): void {
+    if (resizeFrame !== undefined) {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = undefined;
+    }
     document.removeEventListener('pointermove', pointerResizingHandler as EventListener);
     document.removeEventListener('pointerup', pointerResizeEndHandler as EventListener);
     document.removeEventListener('pointercancel', pointerResizeEndHandler as EventListener);
   }
 
-  function executeResizeCallbackWhenDefined(
-    callback?: (
-      e: MouseEvent | TouchEvent,
-      resizeElms: { resizeableElement: HTMLElement; resizeableHandleElement: HTMLElement }
-    ) => boolean | void,
-    e?: MouseEvent | TouchEvent | Touch
-  ): boolean | void {
-    if (typeof callback === 'function') {
-      return callback(e as any, { resizeableElement, resizeableHandleElement });
-    }
+  function resizeElements() {
+    return { resizeableElement, resizeableHandleElement };
   }
 
   function resizeStartHandler(e: MouseEvent | TouchEvent): void {
@@ -341,8 +336,7 @@ export function Resizable(options: ResizableOption): {
 
     e.preventDefault();
     const event = (e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e;
-    const result = executeResizeCallbackWhenDefined(onResizeStart, event);
-    if (result !== false) {
+    if (onResizeStart?.(event, resizeElements()) !== false) {
       document.body.addEventListener('mousemove', resizingHandler);
       document.body.addEventListener('mouseup', resizeEndHandler);
       document.body.addEventListener('touchmove', resizingHandler);
@@ -361,8 +355,7 @@ export function Resizable(options: ResizableOption): {
       resizeableHandleElement.setPointerCapture(e.pointerId);
     }
 
-    const result = executeResizeCallbackWhenDefined(onResizeStart, e);
-    if (result !== false) {
+    if (onResizeStart?.(e, resizeElements()) !== false) {
       addPointerListeners();
     } else if (typeof resizeableHandleElement.releasePointerCapture === 'function') {
       resizeableHandleElement.releasePointerCapture(e.pointerId);
@@ -374,8 +367,8 @@ export function Resizable(options: ResizableOption): {
     if (e.type !== 'touchmove') {
       e.preventDefault();
     }
-    const event = ((e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e) as MouseEvent | TouchEvent;
-    executeResizeCallbackWhenDefined(onResize, event);
+    const event = (e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e;
+    onResize?.(event, resizeElements());
   }
 
   function pointerResizingHandler(e: PointerEvent): void {
@@ -386,13 +379,27 @@ export function Resizable(options: ResizableOption): {
     if (e.pointerType !== 'touch') {
       e.preventDefault();
     }
-    executeResizeCallbackWhenDefined(onResize, e);
+    if (options.batchPointerMoves && typeof requestAnimationFrame === 'function') {
+      pendingMove = e;
+      resizeFrame ??= requestAnimationFrame(flushPointerMove);
+    } else {
+      onResize?.(e, resizeElements());
+    }
+  }
+
+  function flushPointerMove(): void {
+    const event = pendingMove;
+    resizeFrame = undefined;
+    pendingMove = undefined;
+    if (event) {
+      onResize?.(event, resizeElements());
+    }
   }
 
   /** Remove all mouse/touch handlers */
   function resizeEndHandler(e: MouseEvent | TouchEvent): void {
     const event = (e as TouchEvent).touches ? (e as TouchEvent).changedTouches[0] : e;
-    executeResizeCallbackWhenDefined(onResizeEnd, event);
+    onResizeEnd?.(event, resizeElements());
     document.body.removeEventListener('mousemove', resizingHandler);
     document.body.removeEventListener('mouseup', resizeEndHandler);
     document.body.removeEventListener('touchmove', resizingHandler);
@@ -404,8 +411,9 @@ export function Resizable(options: ResizableOption): {
       return;
     }
 
-    executeResizeCallbackWhenDefined(onResizeEnd, e);
     removePointerListeners();
+    flushPointerMove();
+    onResizeEnd?.(e, resizeElements());
     if (
       activePointerId !== undefined &&
       typeof resizeableHandleElement.hasPointerCapture === 'function' &&
@@ -417,9 +425,5 @@ export function Resizable(options: ResizableOption): {
     activePointerId = undefined;
   }
 
-  // initialize Resizable service by attaching mouse/touch events
-  init();
-
-  // public API
   return { destroy };
 }
