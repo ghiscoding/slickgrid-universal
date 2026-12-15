@@ -37,160 +37,61 @@ $color-sf-highlight: #0070d2 !default;
 $color-sf-primary: #006dcc !default;
 $color-sf-primary-dark: #004487 !default;
 
-// new simple
-.color-primary {
-  color: var(--color-primary, $color-primary);
-}
-.color-secondary {
-  color: var(--color-secondary, $color-secondary);
-}
-.color-success {
-  color: var(--color-success, $color-success);
-}
-.color-danger {
-  color: var(--color-danger, $color-danger);
-}
-.color-warning {
-  color: var(--color-warning, $color-warning);
-}
-.color-info {
-  color: var(--color-info, $color-info);
-}
-.color-light {
-  color: var(--color-light, $color-light);
-}
-.color-dark {
-  color: var(--color-dark, $color-dark);
-}
-.color-body {
-  color: var(--color-body, $color-body);
-}
-.color-muted {
-  color: var(--color-muted, $color-muted);
-}
-.color-white {
-  color: var(--color-white, $color-white);
-}
-.color-disabled {
-  color: var(--color-disabled, $color-disabled);
-}
-.color-disabled-dark {
-  color: var(--color-disabled-dark, $color-disabled-dark);
-}
-.color-alt-default {
-  color: var(--color-alt-default, $color-alt-default);
-}
-.color-alt-warning {
-  color: var(--color-alt-warning, $color-alt-warning);
-}
-.color-alt-danger {
-  color: var(--color-alt-danger, $color-alt-danger);
-}
-.color-alt-success {
-  color: var(--color-alt-success, $color-alt-success);
-}
-.color-se-primary {
-  color: var(--color-se-primary, $color-se-primary);
-}
-.color-se-link {
-  color: var(--color-se-link, $color-se-link);
-}
-.color-se-link-dark {
-  color: var(--color-se-link-dark, $color-se-link-dark);
-}
-.color-se-danger {
-  color: var(--color-se-danger, $color-se-danger);
-}
-.color-se-secondary {
-  color: var(--color-se-secondary, $color-se-secondary);
-}
-.color-se-warning {
-  color: var(--color-se-warning, $color-se-warning);
-}
-.color-se-warning-light {
-  color: var(--color-se-warning-light, $color-se-warning-light);
-}
-.color-sf-highlight {
-  color: var(--color-sf-highlight, $color-sf-highlight);
-}
-.color-sf-primary {
-  color: var(--color-sf-primary, $color-sf-primary);
-}
-.color-sf-primary-dark {
-  color: var(--color-sf-primary-dark, $color-sf-primary-dark);
+// Color utilities with CSS custom property overrides
+@each $name, $value in (
+  'primary': $color-primary,
+  'secondary': $color-secondary,
+  'success': $color-success,
+  'danger': $color-danger,
+  'warning': $color-warning,
+  'info': $color-info,
+  'light': $color-light,
+  'dark': $color-dark,
+  'body': $color-body,
+  'muted': $color-muted,
+  'white': $color-white,
+  'disabled': $color-disabled,
+  'disabled-dark': $color-disabled-dark,
+  'alt-default': $color-alt-default,
+  'alt-warning': $color-alt-warning,
+  'alt-danger': $color-alt-danger,
+  'alt-success': $color-alt-success,
+  'se-primary': $color-se-primary,
+  'se-link': $color-se-link,
+  'se-link-dark': $color-se-link-dark,
+  'se-danger': $color-se-danger,
+  'se-secondary': $color-se-secondary,
+  'se-warning': $color-se-warning,
+  'se-warning-light': $color-se-warning-light,
+  'sf-highlight': $color-sf-highlight,
+  'sf-primary': $color-sf-primary,
+  'sf-primary-dark': $color-sf-primary-dark,
+) {
+  .color-#{$name} {
+    color: var(--color-#{$name}, $value);
+  }
 }
 
-.color-primary-light {
-  color: color.adjust($color-primary, $lightness: $color-lighten-percentage);
-}
-.color-primary-dark {
-  color: color.adjust($color-primary, $lightness: -$color-darken-percentage);
-}
-.color-secondary-light {
-  color: color.adjust($color-secondary, $lightness: $color-lighten-percentage);
-}
-.color-secondary-dark {
-  color: color.adjust($color-secondary, $lightness: -$color-darken-percentage);
-}
-.color-success-light {
-  color: color.adjust($color-success, $lightness: $color-lighten-percentage);
-}
-.color-success-dark {
-  color: color.adjust($color-success, $lightness: -$color-darken-percentage);
-}
-.color-danger-light {
-  color: color.adjust($color-danger, $lightness: $color-lighten-percentage);
-}
-.color-danger-dark {
-  color: color.adjust($color-danger, $lightness: -$color-darken-percentage);
-}
-.color-warning-light {
-  color: color.adjust($color-warning, $lightness: $color-lighten-percentage);
-}
-.color-warning-dark {
-  color: color.adjust($color-warning, $lightness: -$color-darken-percentage);
-}
-.color-info-light {
-  color: color.adjust($color-info, $lightness: $color-lighten-percentage);
-}
-.color-info-dark {
-  color: color.adjust($color-info, $lightness: -$color-darken-percentage);
-}
-.color-body-light {
-  color: color.adjust($color-body, $lightness: $color-lighten-percentage);
-}
-.color-body-dark {
-  color: color.adjust($color-body, $lightness: -$color-darken-percentage);
-}
-.color-muted-light {
-  color: color.adjust($color-muted, $lightness: $color-lighten-percentage);
-}
-.color-muted-dark {
-  color: color.adjust($color-muted, $lightness: -$color-darken-percentage);
-}
-.color-alt-warning-light {
-  color: color.adjust($color-alt-warning, $lightness: $color-lighten-percentage);
-}
-.color-alt-warning-dark {
-  color: color.adjust($color-alt-warning, $lightness: -$color-darken-percentage);
-}
-.color-alt-default-light {
-  color: color.adjust($color-alt-default, $lightness: $color-lighten-percentage);
-}
-.color-alt-default-dark {
-  color: color.adjust($color-alt-default, $lightness: -$color-darken-percentage);
-}
-.color-alt-danger-light {
-  color: color.adjust($color-alt-danger, $lightness: $color-lighten-percentage);
-}
-.color-alt-danger-dark {
-  color: color.adjust($color-alt-danger, $lightness: -$color-darken-percentage);
-}
-.color-alt-success-light {
-  color: color.adjust($color-alt-success, $lightness: $color-lighten-percentage);
-}
-.color-alt-success-dark {
-  color: color.adjust($color-alt-success, $lightness: -$color-darken-percentage);
+@each $name, $value in (
+  'primary': $color-primary,
+  'secondary': $color-secondary,
+  'success': $color-success,
+  'danger': $color-danger,
+  'warning': $color-warning,
+  'info': $color-info,
+  'body': $color-body,
+  'muted': $color-muted,
+  'alt-warning': $color-alt-warning,
+  'alt-default': $color-alt-default,
+  'alt-danger': $color-alt-danger,
+  'alt-success': $color-alt-success,
+) {
+  .color-#{$name}-light {
+    color: color.adjust($value, $lightness: $color-lighten-percentage);
+  }
+  .color-#{$name}-dark {
+    color: color.adjust($value, $lightness: -$color-darken-percentage);
+  }
 }
 .color-se-secondary-light {
   color: color.adjust($color-se-secondary, $lightness: $color-lighten-percentage);
