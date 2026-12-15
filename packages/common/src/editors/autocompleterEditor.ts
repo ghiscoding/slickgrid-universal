@@ -15,7 +15,6 @@ import type {
   AutocompleterOption,
   AutocompleteSearchItem,
   CollectionCustomStructure,
-  CollectionOverrideArgs,
   Editor,
   EditorArguments,
   EditorValidationResult,
@@ -474,17 +473,7 @@ export class AutocompleterEditor<T extends AutocompleteItem = any> extends BaseE
 
     // user could also override the collection
     if (finalCollection && this.columnEditor?.collectionOverride) {
-      const overrideArgs: CollectionOverrideArgs = {
-        column: this.columnDef,
-        dataContext: this.dataContext,
-        grid: this.grid,
-        originalCollections: this.collection,
-      };
-      if (this.args.compositeEditorOptions) {
-        const { formValues, modalType } = this.args.compositeEditorOptions;
-        overrideArgs.compositeEditorOptions = { formValues, modalType };
-      }
-      finalCollection = this.columnEditor.collectionOverride(finalCollection, overrideArgs);
+      finalCollection = this.columnEditor.collectionOverride(finalCollection, this.createCollectionOverrideArgs(this.collection));
     }
 
     // keep reference of the final collection displayed in the UI

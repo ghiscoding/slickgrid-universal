@@ -4,7 +4,7 @@ import { getCollectionFromObjectWhenEnabled } from '../commonEditorFilter/common
 import { Constants } from '../constants.js';
 import type { SlickGrid } from '../core/slickGrid.js';
 import { applyHtmlToElement } from '../core/utils.js';
-import type { Column, GridOption, Locale, OperatorDetail } from '../interfaces/index.js';
+import type { Column, ColumnFilter, GridOption, Locale, OperatorDetail } from '../interfaces/index.js';
 import type { Observable, RxJsFacade, Subject, Subscription } from '../services/rxjsFacade.js';
 import type { TranslaterService } from '../services/translater.service.js';
 import { fetchAsPromise, getTranslationPrefix } from '../services/utilities.js';
@@ -61,7 +61,7 @@ function renderDomElementFromCollectionAsync(
   return collection;
 }
 
-export async function renderCollectionOptionsAsync(
+async function renderCollectionOptionsAsync(
   collectionAsync: Promise<any | any[]> | Observable<any | any[]> | Subject<any | any[]>,
   columnDef: Column,
   renderDomElementCallback: (collection: any) => void,
@@ -102,6 +102,49 @@ function createCollectionAsyncSubject(
       newCollectionAsync.subscribe((collection) => renderDomElementFromCollectionAsync(collection, columnDef, renderDomElementCallback))
     );
   }
+}
+
+interface FilterCollectionInitialization<T> {
+  getColumnFilter: () => ColumnFilter;
+  columnDef: Column;
+  collection: T;
+  render: (collection: T) => void;
+  watch: () => void;
+  rxjs?: RxJsFacade;
+  subscriptions: Subscription[];
+  isActive: () => boolean;
+  renderInitialCollection?: boolean;
+}
+
+/** Load an async collection once and start watching only if this initialization is still active. */
+export function initializeFilterCollection<T extends any[] | undefined>(options: FilterCollectionInitialization<T>): Promise<T | any[]> {
+  const { getColumnFilter, columnDef, collection, render, watch, rxjs, subscriptions, isActive, renderInitialCollection } = options;
+
+  return new Promise(async (resolve, reject) => {
+    try {
+      let collectionAsync = getColumnFilter().collectionAsync;
+      let output: T | Promise<any[]> = collection;
+      if (collectionAsync && !getColumnFilter().collection) {
+        output = renderCollectionOptionsAsync(collectionAsync, columnDef, render, rxjs, subscriptions, isActive);
+      } else if (renderInitialCollection) {
+        render(collection);
+      }
+      resolve(output);
+
+      // Select rendering can update the filter options synchronously.
+      if (renderInitialCollection) {
+        collectionAsync = getColumnFilter().collectionAsync;
+      }
+      if (collectionAsync || getColumnFilter().enableCollectionWatch) {
+        await (output ?? collectionAsync);
+        if (isActive()) {
+          watch();
+        }
+      }
+    } catch (error) {
+      reject(error);
+    }
+  });
 }
 
 /** Get Locale, Translated or a Default Text if first two aren't detected */

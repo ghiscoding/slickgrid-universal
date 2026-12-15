@@ -2451,7 +2451,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   }
 
   protected setupColumnResize(): void {
-    let j: number, k: number, c: C;
+    let j: number, c: C;
     let pageX: number, minPageX: number, maxPageX: number;
     let firstResizable: number | undefined;
     let lastResizable = -1;
@@ -2586,8 +2586,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         }
 
         let x;
-        // oxlint-disable-next-line no-unused-vars
-        let newCanvasWidthR = 0;
 
         if (d < 0) {
           x = d;
@@ -2602,46 +2600,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
               } else {
                 c.width = (c.previousWidth || 0) + x;
                 x = 0;
-              }
-            }
-          }
-
-          for (k = 0; k <= i; k++) {
-            c = vc[k];
-            if (c && !c.hidden) {
-              if (this.getColumnDockingBand(k) === 'right') {
-                newCanvasWidthR += c.width || 0;
-              }
-            }
-          }
-
-          if (this._options.forceFitColumns) {
-            x = -d;
-            for (j = i + 1; j < vc.length; j++) {
-              c = vc[j];
-              if (c && !c.hidden) {
-                if (c.resizable) {
-                  if (x && c.maxWidth && c.maxWidth - (c.previousWidth || 0) < x) {
-                    x -= c.maxWidth - (c.previousWidth || 0);
-                    c.width = c.maxWidth;
-                  } else {
-                    c.width = (c.previousWidth || 0) + x;
-                    x = 0;
-                  }
-
-                  if (this.getColumnDockingBand(j) === 'right') {
-                    newCanvasWidthR += c.width || 0;
-                  }
-                }
-              }
-            }
-          } else {
-            for (j = i + 1; j < vc.length; j++) {
-              c = vc[j];
-              if (c && !c.hidden) {
-                if (this.getColumnDockingBand(j) === 'right') {
-                  newCanvasWidthR += c.width || 0;
-                }
               }
             }
           }
@@ -2664,9 +2622,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           }
         } else {
           x = d;
-
-          newCanvasWidthR = 0;
-
           for (j = i; j >= 0; j--) {
             c = vc[j];
             if (c && !c.hidden && c.resizable) {
@@ -2677,15 +2632,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
                 const newWidth = (c.previousWidth || 0) + x;
                 c.width = newWidth;
                 x = 0;
-              }
-            }
-          }
-
-          for (k = 0; k <= i; k++) {
-            c = vc[k];
-            if (c && !c.hidden) {
-              if (this.getColumnDockingBand(k) === 'right') {
-                newCanvasWidthR += c.width || 0;
               }
             }
           }
@@ -2703,20 +2649,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
                 } else {
                   c.width = (c.previousWidth || 0) + x;
                   x = 0;
-                }
-
-                if (this.getColumnDockingBand(j) === 'right') {
-                  newCanvasWidthR += c.width || 0;
-                }
-              }
-            }
-          } else {
-            for (j = i + 1; j < vc.length; j++) {
-              c = vc[j];
-              if (c && !c.hidden) {
-                if (this.getColumnDockingBand(j) === 'right') {
-                  // eslint-disable-next-line
-                  newCanvasWidthR += c.width || 0;
                 }
               }
             }

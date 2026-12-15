@@ -2,8 +2,8 @@ import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Filters } from '../../filters/filters.index.js';
-import { renderCollectionOptionsAsync } from '../../filters/filterUtilities.js';
-import { Column } from '../../interfaces/column.interface.js';
+import { initializeFilterCollection } from '../../filters/filterUtilities.js';
+import type { Column } from '../../interfaces/column.interface.js';
 import { compareObjects, testFilterCondition } from '../filterUtilities.js';
 
 describe('filterUtilities', () => {
@@ -44,59 +44,60 @@ describe('filterUtilities', () => {
     });
   });
 
-  describe('renderCollectionOptionsAsync method', () => {
+  describe('initializeFilterCollection method', () => {
+    const initializeAsyncCollection = (columnDef: Column, render: (collection: any[]) => void, rxjs: any) =>
+      initializeFilterCollection({
+        getColumnFilter: () => columnDef.filter!,
+        columnDef,
+        collection: [] as any[],
+        render,
+        watch: vi.fn(),
+        rxjs,
+        subscriptions: [],
+        isActive: () => true,
+      });
+
     it('should get collection found in inner object property when "collectionInsideObjectProperty" is enabled and replace collection prop', async () => {
       const collection = [
         { value: 'other', description: 'other' },
         { value: 'male', description: 'male' },
         { value: 'female', description: 'female' },
       ];
-      const mockColumn = {
+      const mockColumn: Column = {
         id: 'gender',
         field: 'gender',
         filterable: true,
         filter: {
-          collection: {
-            deep: {
-              myCollection: collection,
-            },
-          } as any,
+          collectionAsync: of({ deep: { myCollection: collection } }),
           collectionOptions: { collectionInsideObjectProperty: 'deep.myCollection' },
           customStructure: { value: 'value', label: 'description' },
           model: Filters.multipleSelect,
         },
       };
       const mockCallback = vi.fn();
-      const collection$ = of(collection);
-      await renderCollectionOptionsAsync(
-        collection$,
-        mockColumn,
-        mockCallback,
-        {
-          isObservable: () => true,
-          firstValueFrom: () => Promise.resolve(collection),
-          createSubject: () => {
-            const subscribers: Array<(...args: any[]) => void> = [];
-            return {
-              subscribe: (cb: (...args: any[]) => void) => {
-                subscribers.push(cb);
-                return {
-                  unsubscribe: () => {
-                    const idx = subscribers.indexOf(cb);
-                    if (idx >= 0) {
-                      subscribers.splice(idx, 1);
-                    }
-                  },
-                };
-              },
-              next: (val: any) => subscribers.slice().forEach((cb) => cb(val)),
-            } as any;
-          },
-        } as any,
-        []
-      );
+      await initializeAsyncCollection(mockColumn, mockCallback, {
+        isObservable: () => true,
+        firstValueFrom: () => Promise.resolve({ deep: { myCollection: collection } }),
+        createSubject: () => {
+          const subscribers: Array<(...args: any[]) => void> = [];
+          return {
+            subscribe: (cb: (...args: any[]) => void) => {
+              subscribers.push(cb);
+              return {
+                unsubscribe: () => {
+                  const idx = subscribers.indexOf(cb);
+                  if (idx >= 0) {
+                    subscribers.splice(idx, 1);
+                  }
+                },
+              };
+            },
+            next: (val: any) => subscribers.slice().forEach((cb) => cb(val)),
+          } as any;
+        },
+      });
 
-      expect(mockColumn.filter.collection).toEqual(collection);
+      expect(mockColumn.filter?.collection).toEqual(collection);
       expect(mockCallback).toHaveBeenCalledWith(collection);
     });
 
@@ -110,11 +111,7 @@ describe('filterUtilities', () => {
         field: 'gender',
         filterable: true,
         filter: {
-          collection: {
-            deep: {
-              myCollection: initialCollection,
-            },
-          } as any,
+          collectionAsync: of(initialCollection),
           collectionOptions: { collectionInsideObjectProperty: 'deep.myCollection' },
           customStructure: { value: 'value', label: 'description' },
           model: Filters.multipleSelect,
@@ -145,7 +142,7 @@ describe('filterUtilities', () => {
       } as any;
 
       // create subject by awaiting the initial collection
-      await renderCollectionOptionsAsync(of(initialCollection), mockColumn, mockCallback, rxjsMock, []);
+      await initializeAsyncCollection(mockColumn, mockCallback, rxjsMock);
 
       // now simulate an async emission with an invalid collection inside the object property
       const invalidPayload = { deep: { myCollection: null } };
@@ -165,7 +162,7 @@ describe('filterUtilities', () => {
         field: 'gender',
         filterable: true,
         filter: {
-          collection: initialCollection,
+          collectionAsync: of(initialCollection),
           collectionOptions: { collectionInsideObjectProperty: null as any },
           customStructure: { value: 'value', label: 'description' },
           model: Filters.multipleSelect,
@@ -196,7 +193,7 @@ describe('filterUtilities', () => {
       } as any;
 
       // create subject by awaiting the initial collection
-      await renderCollectionOptionsAsync(of(initialCollection), mockColumn, mockCallback, rxjsMock, []);
+      await initializeAsyncCollection(mockColumn, mockCallback, rxjsMock);
 
       // now simulate an async emission with an invalid collection (null)
       expect(() => (mockColumn.filter as any).collectionAsync.next(null)).toThrow(
