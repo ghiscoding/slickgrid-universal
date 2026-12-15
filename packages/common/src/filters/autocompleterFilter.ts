@@ -36,7 +36,7 @@ import { collectionObserver, propertyObserver } from '../services/observers.js';
 import type { RxJsFacade, Subscription } from '../services/rxjsFacade.js';
 import type { TranslaterService } from '../services/translater.service.js';
 import { unsubscribeAll } from '../services/utilities.js';
-import { renderCollectionOptionsAsync } from './filterUtilities.js';
+import { initializeFilterCollection } from './filterUtilities.js';
 
 export class AutocompleterFilter<T extends AutocompleteItem = any> implements Filter {
   protected _autocompleterOptions!: Partial<AutocompleterOption<T>>;
@@ -193,39 +193,15 @@ export class AutocompleterFilter<T extends AutocompleteItem = any> implements Fi
     this._collection = newCollection;
     this.renderDomElement(newCollection);
 
-    return new Promise(async (resolve, reject) => {
-      try {
-        const collectionAsync = this.columnFilter.collectionAsync;
-        let collectionOutput: Promise<any[]> | any[] | undefined;
-
-        if (collectionAsync && !this.columnFilter.collection) {
-          // only read the collectionAsync once (on the 1st load),
-          // we do this because Http Fetch will throw an error saying body was already read and its streaming is locked
-          collectionOutput = renderCollectionOptionsAsync(
-            collectionAsync,
-            this.columnDef,
-            this.renderDomElement.bind(this),
-            this.rxjs,
-            this.subscriptions,
-            isActive
-          );
-          resolve(collectionOutput);
-        } else {
-          collectionOutput = newCollection;
-          resolve(newCollection);
-        }
-
-        // subscribe to both CollectionObserver and PropertyObserver
-        // any collection changes will trigger a re-render of the DOM element filter
-        if (collectionAsync || this.columnFilter.enableCollectionWatch) {
-          await (collectionOutput ?? collectionAsync);
-          if (isActive()) {
-            this.watchCollectionChanges();
-          }
-        }
-      } catch (e: any) {
-        reject(e);
-      }
+    return initializeFilterCollection({
+      getColumnFilter: () => this.columnFilter,
+      columnDef: this.columnDef,
+      collection: newCollection,
+      render: (collection) => this.renderDomElement(collection),
+      watch: () => this.watchCollectionChanges(),
+      rxjs: this.rxjs,
+      subscriptions: this.subscriptions,
+      isActive,
     });
   }
 

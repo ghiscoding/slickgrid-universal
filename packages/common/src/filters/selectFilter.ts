@@ -27,7 +27,7 @@ import type {
   GridOption,
   Locale,
 } from './../interfaces/index.js';
-import { renderCollectionOptionsAsync } from './filterUtilities.js';
+import { initializeFilterCollection } from './filterUtilities.js';
 
 export class SelectFilter implements Filter {
   protected _isMultipleSelect = true;
@@ -191,39 +191,16 @@ export class SelectFilter implements Filter {
     // if that is the case, the Select will simply be without any options but we still have to render it (else SlickGrid would throw an error)
     const newCollection = this.columnFilter.collection || [];
 
-    return new Promise(async (resolve, reject) => {
-      try {
-        let collectionOutput: Promise<any[]> | any[] | undefined;
-
-        if (this.columnFilter.collectionAsync && !this.columnFilter.collection) {
-          // only read the collectionAsync once (on the 1st load),
-          // we do this because Http Fetch will throw an error saying body was already read and its streaming becomes locked
-          collectionOutput = renderCollectionOptionsAsync(
-            this.columnFilter.collectionAsync,
-            this.columnDef,
-            this.renderDomElement.bind(this),
-            this.rxjs,
-            this.subscriptions,
-            isActive
-          );
-          resolve(collectionOutput);
-        } else {
-          collectionOutput = newCollection;
-          this.renderDomElement(newCollection);
-          resolve(newCollection);
-        }
-
-        // subscribe to both CollectionObserver and PropertyObserver
-        // any collection changes will trigger a re-render of the DOM element filter
-        if (this.columnFilter.collectionAsync || this.columnFilter.enableCollectionWatch) {
-          await (collectionOutput ?? this.columnFilter.collectionAsync);
-          if (isActive()) {
-            this.watchCollectionChanges();
-          }
-        }
-      } catch (e: any) {
-        reject(e);
-      }
+    return initializeFilterCollection({
+      getColumnFilter: () => this.columnFilter,
+      columnDef: this.columnDef,
+      collection: newCollection,
+      render: (collection) => this.renderDomElement(collection),
+      watch: () => this.watchCollectionChanges(),
+      rxjs: this.rxjs,
+      subscriptions: this.subscriptions,
+      isActive,
+      renderInitialCollection: true,
     });
   }
 

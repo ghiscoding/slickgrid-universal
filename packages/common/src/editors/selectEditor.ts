@@ -16,7 +16,6 @@ import { findOrDefault, getDescendantProperty, getTranslationPrefix } from '../s
 import type {
   CollectionCustomStructure,
   CollectionOption,
-  CollectionOverrideArgs,
   Editor,
   EditorArguments,
   EditorValidationResult,
@@ -621,17 +620,7 @@ export class SelectEditor extends BaseEditorClass implements Editor {
 
     // user could also override the collection
     if (this.columnEditor?.collectionOverride) {
-      const overrideArgs: CollectionOverrideArgs = {
-        column: this.columnDef,
-        dataContext: this.dataContext,
-        grid: this.grid,
-        originalCollections: this.collection,
-      };
-      if (this.args.compositeEditorOptions) {
-        const { formValues, modalType } = this.args.compositeEditorOptions;
-        overrideArgs.compositeEditorOptions = { formValues, modalType };
-      }
-      finalCollection = this.columnEditor.collectionOverride(finalCollection, overrideArgs);
+      finalCollection = this.columnEditor.collectionOverride(finalCollection, this.createCollectionOverrideArgs(this.collection));
     }
 
     // keep reference of the final collection displayed in the UI

@@ -4,6 +4,7 @@ import { setDeepValue } from '@slickgrid-universal/utils';
 import { SlickEventData } from '../core/slickCore.js';
 import { type SlickGrid } from '../core/slickGrid.js';
 import type {
+  CollectionOverrideArgs,
   Column,
   ColumnEditor,
   CompositeEditorOption,
@@ -48,6 +49,20 @@ export abstract class BaseEditorClass {
   /** Getter for the item data context object */
   get dataContext(): any {
     return this.args.item;
+  }
+
+  protected createCollectionOverrideArgs(originalCollections: any[]): CollectionOverrideArgs {
+    const overrideArgs: CollectionOverrideArgs = {
+      column: this.columnDef,
+      dataContext: this.dataContext,
+      grid: this.grid,
+      originalCollections,
+    };
+    if (this.args.compositeEditorOptions) {
+      const { formValues, modalType } = this.args.compositeEditorOptions;
+      overrideArgs.compositeEditorOptions = { formValues, modalType };
+    }
+    return overrideArgs;
   }
 
   get hasAutoCommitEdit(): boolean {

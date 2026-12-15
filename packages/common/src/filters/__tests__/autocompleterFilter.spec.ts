@@ -99,9 +99,11 @@ describe('AutocompleterFilter', () => {
     mockColumn.filter!.collectionAsync = new Promise<any[]>((resolve) => {
       resolveCollection = resolve;
     });
-    const pending = filter.init(filterArguments);
-    filter.destroy();
     const renderSpy = vi.spyOn(filter, 'renderDomElement');
+    const pending = filter.init(filterArguments);
+    expect(renderSpy).toHaveBeenCalledExactlyOnceWith(undefined);
+    filter.destroy();
+    renderSpy.mockClear();
     const collection = [{ value: 'male', label: 'male' }];
     resolveCollection(collection);
     await pending;

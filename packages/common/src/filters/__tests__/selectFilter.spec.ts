@@ -96,9 +96,11 @@ describe('SelectFilter', () => {
     mockColumn.filter!.collectionAsync = new Promise<any[]>((resolve) => {
       resolveCollection = resolve;
     });
-    const pending = filter.init(filterArguments);
-    filter.destroy();
     const renderSpy = vi.spyOn(filter, 'renderDomElement');
+    const pending = filter.init(filterArguments);
+    expect(renderSpy).not.toHaveBeenCalled();
+    filter.destroy();
+    renderSpy.mockClear();
     const collection = [{ value: 'male', label: 'male' }];
     resolveCollection(collection);
     await pending;

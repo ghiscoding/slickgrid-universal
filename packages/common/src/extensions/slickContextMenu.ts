@@ -237,14 +237,20 @@ export class SlickContextMenu extends MenuFromCellBaseClass<ContextMenu> {
     }
 
     // -- Grouping Commands
-    if (gridOptions && (gridOptions.enableGrouping || gridOptions.enableDraggableGrouping || gridOptions.enableTreeData)) {
+    if (gridOptions && contextMenu && (gridOptions.enableGrouping || gridOptions.enableDraggableGrouping || gridOptions.enableTreeData)) {
       // add a divider (separator) between the top sort commands and the other clear commands
-      if (contextMenu && !contextMenu.hideCommands?.includes('copy')) {
+      if (!contextMenu.hideCommands?.includes('copy')) {
         menuCommandItems.push({ divider: true, command: 'divider-1' });
       }
 
+      const hasGrouping = () => {
+        const grouping = dataView && dataView.getGrouping && dataView.getGrouping();
+        return Array.isArray(grouping) && grouping.length > 0;
+      };
+      const canToggleGroups = () => !!gridOptions.enableTreeData || hasGrouping();
+
       // show context menu: Clear Grouping (except for Tree Data which shouldn't have this feature)
-      if (gridOptions && !gridOptions.enableTreeData && contextMenu) {
+      if (!gridOptions.enableTreeData) {
         addCommand({
           _orgTitle: commandLabels?.clearGroupingCommand || '',
           iconCssClass: contextMenu.iconClearGroupingCommand || 'mdi mdi-close',
@@ -255,67 +261,45 @@ export class SlickContextMenu extends MenuFromCellBaseClass<ContextMenu> {
             dataView.setGrouping([]);
             this.pubSubService.publish('onContextMenuClearGrouping');
           },
-          itemUsabilityOverride: () => {
-            // only enable the command when there's an actually grouping in play
-            const groupingArray = dataView && dataView.getGrouping && dataView.getGrouping();
-            return Array.isArray(groupingArray) && groupingArray.length > 0;
-          },
+          itemUsabilityOverride: hasGrouping,
         });
       }
 
       // show context menu: Collapse all Groups
-      if (gridOptions && contextMenu) {
-        addCommand({
-          _orgTitle: commandLabels?.collapseAllGroupsCommand || '',
-          iconCssClass: contextMenu.iconCollapseAllGroupsCommand || 'mdi mdi-arrow-collapse',
-          titleKey: `${translationPrefix}COLLAPSE_ALL_GROUPS`,
-          disabled: false,
-          command: 'collapse-all-groups',
-          action: () => {
-            if (gridOptions.enableTreeData) {
-              this.treeDataService.toggleTreeDataCollapse(true);
-            } else {
-              dataView.collapseAllGroups();
-            }
-            this.pubSubService.publish('onContextMenuCollapseAllGroups');
-          },
-          itemUsabilityOverride: () => {
-            if (gridOptions.enableTreeData) {
-              return true;
-            }
-            // only enable the command when there's an actually grouping in play
-            const groupingArray = dataView && dataView.getGrouping && dataView.getGrouping();
-            return Array.isArray(groupingArray) && groupingArray.length > 0;
-          },
-        });
-      }
+      addCommand({
+        _orgTitle: commandLabels?.collapseAllGroupsCommand || '',
+        iconCssClass: contextMenu.iconCollapseAllGroupsCommand || 'mdi mdi-arrow-collapse',
+        titleKey: `${translationPrefix}COLLAPSE_ALL_GROUPS`,
+        disabled: false,
+        command: 'collapse-all-groups',
+        action: () => {
+          if (gridOptions.enableTreeData) {
+            this.treeDataService.toggleTreeDataCollapse(true);
+          } else {
+            dataView.collapseAllGroups();
+          }
+          this.pubSubService.publish('onContextMenuCollapseAllGroups');
+        },
+        itemUsabilityOverride: canToggleGroups,
+      });
 
       // show context menu: Expand all Groups
-      if (gridOptions && contextMenu) {
-        addCommand({
-          _orgTitle: commandLabels?.expandAllGroupsCommand || '',
-          iconCssClass: contextMenu.iconExpandAllGroupsCommand || 'mdi mdi-arrow-expand',
-          titleKey: `${translationPrefix}EXPAND_ALL_GROUPS`,
-          disabled: false,
-          command: 'expand-all-groups',
-          action: () => {
-            if (gridOptions.enableTreeData) {
-              this.treeDataService.toggleTreeDataCollapse(false);
-            } else {
-              dataView.expandAllGroups();
-            }
-            this.pubSubService.publish('onContextMenuExpandAllGroups');
-          },
-          itemUsabilityOverride: () => {
-            if (gridOptions.enableTreeData) {
-              return true;
-            }
-            // only enable the command when there's an actually grouping in play
-            const groupingArray = dataView && dataView.getGrouping && dataView.getGrouping();
-            return Array.isArray(groupingArray) && groupingArray.length > 0;
-          },
-        });
-      }
+      addCommand({
+        _orgTitle: commandLabels?.expandAllGroupsCommand || '',
+        iconCssClass: contextMenu.iconExpandAllGroupsCommand || 'mdi mdi-arrow-expand',
+        titleKey: `${translationPrefix}EXPAND_ALL_GROUPS`,
+        disabled: false,
+        command: 'expand-all-groups',
+        action: () => {
+          if (gridOptions.enableTreeData) {
+            this.treeDataService.toggleTreeDataCollapse(false);
+          } else {
+            dataView.expandAllGroups();
+          }
+          this.pubSubService.publish('onContextMenuExpandAllGroups');
+        },
+        itemUsabilityOverride: canToggleGroups,
+      });
     }
 
     this.extensionUtility.translateMenuItemsFromTitleKey(menuCommandItems);
