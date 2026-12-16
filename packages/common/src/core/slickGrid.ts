@@ -1382,6 +1382,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         : this.canvasWidth > this.getViewportInnerWidth();
 
     const reservedTrackBefore = this.dockingHorizontalScrollbarReserved;
+    // When cell widths update during a drag, scope the right-pinned offset update to those cells.
     this.updateDockingHorizontalScrollerDimensions(syncCellWidths);
     this.updateDockingOverlayDimensions(dockingViewportWidth);
     if (this.dockingHorizontalScrollbarReserved !== reservedTrackBefore && !this.resizingForDockingScrollbar) {
@@ -6360,7 +6361,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   }
 
   /** Keep the single horizontal scrollbar aligned with the vertical body viewport. */
-  protected updateDockingHorizontalScrollerDimensions(resizing = false): void {
+  protected updateDockingHorizontalScrollerDimensions(useScopedRightOffset = false): void {
     if (!this._dockingHorizontalScroller || !this._dockingHorizontalSpacer || !this._viewportNode) {
       return;
     }
@@ -6383,7 +6384,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     // Changing inherited offsets on every move invalidates the entire grid. Pinned
     // headers have explicit positions, so only the trailing row regions need this offset.
     const resizeStyle = this.resizeRightOffsetRule?.style;
-    if (resizing && resizeStyle) {
+    if (useScopedRightOffset && resizeStyle) {
       resizeStyle.setProperty('--slick-docking-row-right-offset', rowOffset);
     } else {
       if (resizeStyle?.getPropertyValue('--slick-docking-row-right-offset')) {
