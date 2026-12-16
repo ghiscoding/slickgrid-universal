@@ -457,6 +457,53 @@ describe('Resizable class', () => {
     expect(releasePointerCaptureSpy).toHaveBeenCalledWith(21);
   });
 
+  it.each(['pointerup', 'pointercancel', 'destroy'])('batches the latest pointer move and handles %s before the next frame', (end) => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback) - 1);
+    const cancel = vi.fn();
+    vi.stubGlobal('cancelAnimationFrame', cancel);
+    const calls: Array<number | string> = [];
+    const dispatch = (type: string, clientX: number) => {
+      const event = new MouseEvent(type, { clientX });
+      Object.defineProperty(event, 'pointerId', { value: 1 });
+      (type === 'pointerdown' ? containerElement : document).dispatchEvent(event);
+    };
+    try {
+      rsz = Resizable({
+        resizeableElement: containerElement,
+        resizeableHandleElement: containerElement,
+        batchPointerMoves: true,
+        onResize: (e) => {
+          calls.push((e as MouseEvent).clientX);
+        },
+        onResizeEnd: () => {
+          calls.push('end');
+        },
+      });
+      dispatch('pointerdown', 10);
+      dispatch('pointermove', 20);
+      dispatch('pointermove', 30);
+      expect(frames).toHaveLength(1);
+      expect(calls).toEqual([]);
+      frames[0](0);
+      expect(calls).toEqual([30]);
+
+      dispatch('pointermove', 40);
+      dispatch('pointermove', 50);
+      if (end === 'destroy') {
+        rsz.destroy();
+      } else {
+        dispatch(end, 0);
+      }
+      expect(cancel).toHaveBeenCalledWith(1);
+      expect(calls).toEqual(end === 'destroy' ? [30] : [30, 50, 'end']);
+      dispatch('pointermove', 60);
+      expect(frames).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('should ignore non-left mouse button with pointer events', () => {
     const resizeStartSpy = vi.fn();
 

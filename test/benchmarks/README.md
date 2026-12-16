@@ -103,3 +103,31 @@ Each mode warms up with 1,000 rows. The runner reports export time, timer delay 
 process memory; dataset creation, cache setup and writing the XLSX file are outside the
 export timer. The incremental serialization phase includes row preparation, so its phase
 timings cannot be compared directly with the baseline's. Use the total time for comparison.
+
+## Column drag resizing
+
+From the repository root with dependencies installed and the default theme built, compare
+`slickGrid.ts` and `slickInteractions.ts` at a baseline commit with the working tree.
+Both builds share the current theme and dependencies. Set `CHROME_PATH` if the executable
+isn't `google-chrome`.
+
+```sh
+node test/benchmarks/column-resize.mjs 0ff08c81e
+```
+
+To compare two already running demos, including SlickGrid forks, use the same script with
+two URLs and a CSS selector. This mode only needs Node and Chrome. Choose a visible
+left-to-right header with at least 65 px of room to grow on both pages. Keep the data,
+grid options and viewport layout identical.
+
+```sh
+node test/benchmarks/column-resize.mjs 'http://localhost:8080/grid.html' 'http://localhost:8081/grid.html' '.slick-header-column:nth-child(2) .slick-resizable-handle'
+```
+
+Chrome receives 120 mouse moves about 8 ms apart, first expanding the column by 65 px
+and then dragging back to +10 px. The runner verifies the final width and reports raw
+samples and medians for five alternating runs per build after warm-up at each CPU setting.
+`updates` counts changes in inline header width sampled with requestAnimationFrame.
+It measures how often the width changes during the drag. It cannot measure displayed FPS
+or input latency. Compare layout counts and style recalculation time alongside elapsed
+time, which includes the scripted pauses.
