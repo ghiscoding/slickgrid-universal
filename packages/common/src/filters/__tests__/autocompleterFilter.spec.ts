@@ -75,6 +75,13 @@ describe('AutocompleterFilter', () => {
     vi.clearAllMocks();
   });
 
+  it('rejects initialization when it cannot observe a resolved async collection', async () => {
+    const collection = Object.preventExtensions([{ value: 'male', label: 'male' }]);
+    mockColumn.filter.collectionAsync = Promise.resolve(collection);
+
+    await expect(filter.init(filterArguments)).rejects.toThrow(TypeError);
+  });
+
   it('ignores a stale async collection after reinitialization', async () => {
     let resolveCollection!: (items: any[]) => void;
     mockColumn.filter!.collectionAsync = new Promise<any[]>((resolve) => {
