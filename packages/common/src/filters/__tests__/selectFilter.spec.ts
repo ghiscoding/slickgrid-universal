@@ -72,6 +72,13 @@ describe('SelectFilter', () => {
     vi.clearAllMocks();
   });
 
+  it('rejects initialization when it cannot observe a synchronous collection', async () => {
+    mockColumn.filter!.collection = Object.preventExtensions([{ value: 'male', label: 'male' }]);
+    mockColumn.filter!.enableCollectionWatch = true;
+
+    await expect(filter.init(filterArguments)).rejects.toThrow(TypeError);
+  });
+
   it('ignores a stale async collection after reinitialization', async () => {
     let resolveCollection!: (items: any[]) => void;
     mockColumn.filter!.collectionAsync = new Promise<any[]>((resolve) => {

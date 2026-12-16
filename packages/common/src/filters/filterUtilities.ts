@@ -117,34 +117,30 @@ interface FilterCollectionInitialization<T> {
 }
 
 /** Load an async collection once and start watching only if this initialization is still active. */
-export function initializeFilterCollection<T extends any[] | undefined>(options: FilterCollectionInitialization<T>): Promise<T | any[]> {
+export async function initializeFilterCollection<T extends any[] | undefined>(
+  options: FilterCollectionInitialization<T>
+): Promise<T | any[]> {
   const { getColumnFilter, columnDef, collection, render, watch, rxjs, subscriptions, isActive, renderInitialCollection } = options;
 
-  return new Promise(async (resolve, reject) => {
-    try {
-      let collectionAsync = getColumnFilter().collectionAsync;
-      let output: T | Promise<any[]> = collection;
-      if (collectionAsync && !getColumnFilter().collection) {
-        output = renderCollectionOptionsAsync(collectionAsync, columnDef, render, rxjs, subscriptions, isActive);
-      } else if (renderInitialCollection) {
-        render(collection);
-      }
-      resolve(output);
+  let collectionAsync = getColumnFilter().collectionAsync;
+  let output: T | Promise<any[]> = collection;
+  if (collectionAsync && !getColumnFilter().collection) {
+    output = renderCollectionOptionsAsync(collectionAsync, columnDef, render, rxjs, subscriptions, isActive);
+  } else if (renderInitialCollection) {
+    render(collection);
+  }
 
-      // Select rendering can update the filter options synchronously.
-      if (renderInitialCollection) {
-        collectionAsync = getColumnFilter().collectionAsync;
-      }
-      if (collectionAsync || getColumnFilter().enableCollectionWatch) {
-        await (output ?? collectionAsync);
-        if (isActive()) {
-          watch();
-        }
-      }
-    } catch (error) {
-      reject(error);
+  // Select rendering can update the filter options synchronously.
+  if (renderInitialCollection) {
+    collectionAsync = getColumnFilter().collectionAsync;
+  }
+  if (collectionAsync || getColumnFilter().enableCollectionWatch) {
+    await (output ?? collectionAsync);
+    if (isActive()) {
+      watch();
     }
-  });
+  }
+  return output;
 }
 
 /** Get Locale, Translated or a Default Text if first two aren't detected */
