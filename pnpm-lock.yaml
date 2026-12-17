@@ -140,8 +140,8 @@ catalogs:
       version: 3.5.47
 
 overrides:
-  '@microsoft/api-extractor': ^7.60.2
   caniuse-lite: ^1.0.30001830
+  '@microsoft/api-extractor': ^7.60.2
   fast-uri: ^4.2.4
   http-cache-semantics: ^4.3.0
   ip-address: ^10.7.7
@@ -149,7 +149,6 @@ overrides:
   postcss-selector-parser: ^7.2.1
   shell-quote: ^1.12.0
   source-map-js: ^1.3.0
-  systeminformation: ^5.33.32
   sprintf-js: ^1.1.3
   undici: ^7.30.5
   vite: ^8.4.1
@@ -8385,8 +8384,8 @@ packages:
     resolution: {integrity: sha512-gAQ9qrUN/UCypHtGFbbe7Rc/f9bzO88IwrG8TDo/aMKAApKyD6E3W4Cm0EfhfBb6Z6SKt59tTCTfD+n1xmAvMg==}
     engines: {node: '>=16.0.0'}
 
-  systeminformation@5.33.32:
-    resolution: {integrity: sha512-TNTTTJ7tXTdxtXxmOieiZgQ7wzrSkgBLNNWhVcckNSQ3wqKP58Nq7xBAi3LBAXkonYkY/av8690i8QVO7GYWcw==}
+  systeminformation@5.33.34:
+    resolution: {integrity: sha512-BZiyKcaViToXdvv29HerUu0KMaT1oCv4Z4pX93W6ev3SRDvLEVYnVWVH7FIEb720lypG6fes7jElG1Wyfyk8QA==}
     engines: {node: '>=10.0.0'}
     os: [darwin, linux, win32, freebsd, openbsd, netbsd, sunos, android]
     hasBin: true
@@ -13507,7 +13506,7 @@ snapshots:
       proxy-from-env: 1.0.0
       request-progress: 3.0.0
       supports-color: 8.1.1
-      systeminformation: 5.33.32
+      systeminformation: 5.33.34
       tmp: 0.2.7
       tree-kill: 1.2.2
       untildify: 4.0.0
@@ -16005,7 +16004,7 @@ snapshots:
 
   sync-message-port@1.2.0: {}
 
-  systeminformation@5.33.32: {}
+  systeminformation@5.33.34: {}
 
   tabster@8.8.0:
     dependencies:
