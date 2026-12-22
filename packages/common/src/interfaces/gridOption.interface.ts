@@ -741,6 +741,9 @@ export interface GridOption<C extends Column = Column> {
   /** Defaults to 3, what is the minimum row buffer to use? */
   minRowBuffer?: number;
 
+  /** Defaults to 1. Extra horizontal render buffer as a fraction of the viewport width, on each side. */
+  horizontalViewportBuffer?: number;
+
   /** What is the maximum row buffer to use? */
   maxRowBuffer?: number;
 

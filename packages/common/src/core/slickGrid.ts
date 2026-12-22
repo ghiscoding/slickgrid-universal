@@ -356,6 +356,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     showCellSelection: true,
     viewportClass: undefined,
     minRowBuffer: 3,
+    horizontalViewportBuffer: 1,
     emulatePagingWhenScrolling: true, // when scrolling off bottom of viewport, place new row at top of viewport
     editorCellNavOnLRKeys: false,
     enableMouseWheelScrollHandler: true,
@@ -3582,8 +3583,9 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
             }
           }
         }
-        // During a drag the grid owns the inline widths. Measuring after each write forces layout.
-        if (resizeHeaders ? h.style.width !== `${width}px` : Utils.width(h) !== width) {
+        // Compare the width we own in the inline style. Reading the rendered width forces layout
+        // once per header when a wide grid updates its columns.
+        if (h.style.width !== `${width}px`) {
           Utils.width(h, width);
         }
         const handle = h.querySelector<HTMLElement>('.slick-resizable-handle');
@@ -6623,8 +6625,9 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     range.top = Math.max(0, range.top);
     range.bottom = Math.min(this.getDataLengthIncludingAddNew() - 1, range.bottom);
 
-    range.leftPx -= this.viewportW;
-    range.rightPx += this.viewportW;
+    const horizontalBuffer = this.viewportW * Math.max(0, this._options.horizontalViewportBuffer ?? 1);
+    range.leftPx -= horizontalBuffer;
+    range.rightPx += horizontalBuffer;
 
     range.leftPx = Math.max(0, range.leftPx);
     range.rightPx = Math.min(this.canvasWidth, range.rightPx);
