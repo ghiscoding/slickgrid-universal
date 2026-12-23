@@ -69,15 +69,6 @@
   }
 }
 
-// Firefox fallback when dragging a column header (since Firefox doesn't support the drag image)
-.slick-header-column-drag-ghost {
-  position: fixed;
-  margin: 0;
-  pointer-events: none;
-  z-index: 9999;
-  transform: translate(-8px, -8px);
-}
-
 .slickgrid-container {
   outline: 0;
   position: relative;
