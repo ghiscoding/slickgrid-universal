@@ -7438,8 +7438,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       const dy = Math.abs(this.lastRenderedScrollTop - this.scrollTop);
       // Consume most of the horizontal cell buffer before recycling virtual cells
       // so scrollbar-arrow repeats stay on the native compositor path between renders.
-      const horizontalRenderThreshold =
-        this.viewportW * Math.max(0, this._options.horizontalViewportBuffer ?? 1) * 0.8;
+      const horizontalRenderThreshold = this.viewportW * Math.max(0, this._options.horizontalViewportBuffer ?? 1) * 0.8;
       if (dx > horizontalRenderThreshold || dy > 20) {
         if (this._isResizingColumn && hScrollDist && !vScrollDist) {
           this.lastRenderedScrollLeft = this.scrollLeft;
