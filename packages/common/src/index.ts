@@ -22,6 +22,7 @@ export * from './icon-sets.js';
 
 export * from './core/index.js';
 export * from './enums/index.js';
+export * from './editorValidators/index.js';
 export type * from './interfaces/index.js';
 export * from './aggregators/aggregators.index.js';
 export * from './editors/index.js';

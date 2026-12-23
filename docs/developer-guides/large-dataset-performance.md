@@ -39,6 +39,8 @@ Notes:
 - Export services sanitize/decode in their own pipeline, once, at export time.
 - Completion events include `durationMs` and can be used for telemetry/spinners.
 
+For grids with many visible columns, `horizontalViewportBuffer` controls how many off-screen cells are rendered. It is a fraction of the viewport width on each side and defaults to `1`. A smaller value, such as `0.5`, keeps fewer cells in the DOM but causes more frequent rendering while scrolling horizontally. Pinned columns are always rendered.
+
 Example: use vanilla event listeners for formatted cache progress/completion
 
 ```ts

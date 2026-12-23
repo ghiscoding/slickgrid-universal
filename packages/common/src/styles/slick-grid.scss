@@ -290,7 +290,7 @@
     }
 
     .slick-cell-sticky {
-      background: inherit;
+      background-color: inherit;
     }
 
     .slick-cell-sticky-left,
@@ -499,7 +499,7 @@
       }
     }
     &.odd .slick-cell {
-      background: inherit;
+      background-color: inherit;
       &.copied {
         background: var(--slick-copied-cell-bg-color-transition, v.$slick-copied-cell-bg-color-transition);
         transition: var(--slick-copied-cell-transition, v.$slick-copied-cell-transition);
@@ -846,7 +846,7 @@
   }
 
   .slick-cell {
-    background: inherit;
+    background-color: inherit;
     border: 1px transparent;
     box-sizing: border-box;
     border-style: var(--slick-grid-border-style, v.$slick-grid-border-style);
