@@ -41,12 +41,14 @@ describe('slickColumnReorderDrag', () => {
     vi.restoreAllMocks();
   });
 
-  it('uses the shadow root for fallback touch hit testing', () => {
+  it('uses the shadow root for native drops, touch hit testing and the drag ghost', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = host.attachShadow({ mode: 'open' });
     const header = document.createElement('div');
-    root.appendChild(header);
+    const dropzone = document.createElement('div');
+    dropzone.className = 'slick-dropzone';
+    root.append(header, dropzone);
     const first = createHeaderColumn('first');
     const second = createHeaderColumn('second');
     header.append(first, second);
@@ -54,11 +56,44 @@ describe('slickColumnReorderDrag', () => {
     vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 100, 20));
     const hitTest = vi.fn(() => second);
     Object.defineProperty(root, 'elementFromPoint', { value: hitTest });
-    const instance = setupColumnReorderDrag({ headers: [header], container: header, viewportScrollContainerX: header, onDragEnd: vi.fn() });
+    const onDrop = vi.fn();
+    const instance = setupColumnReorderDrag({ headers: [header], container: header, viewportScrollContainerX: header, onDragEnd: vi.fn(), onDrop });
+
+    first.dispatchEvent(createDragEvent('dragstart'));
+    dropzone.dispatchEvent(createDragEvent('dragenter'));
+    expect(dropzone.classList.contains('slick-dropzone-hover')).toBe(true);
+    first.dispatchEvent(createDragEvent('dragend'));
+    expect(onDrop).toHaveBeenCalledOnce();
+    expect(dropzone.classList.contains('slick-dropzone-hover')).toBe(false);
+
     first.dispatchEvent(createTouchEvent('touchstart', { touches: [{ clientX: 10, clientY: 10, pageX: 10 }] }));
     document.dispatchEvent(createTouchEvent('touchmove', { touches: [{ clientX: 190, clientY: 10, pageX: 190 }] }));
     expect(hitTest).toHaveBeenCalledWith(190, 10);
     expect([...header.children]).toEqual([second, first]);
+    const ghost = root.querySelector<HTMLElement>('.slick-header-column-drag-ghost');
+    expect(ghost?.style.position).toBe('fixed');
+    expect(ghost?.style.left).toBe('190px');
+    instance.destroy();
+    expect(root.querySelector('.slick-header-column-drag-ghost')).toBeNull();
+  });
+
+  it('cleans up the Firefox pointer fallback when native pill dragging ends', () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Firefox Linux');
+    document.body.style.userSelect = 'text';
+    const dropzone = document.createElement('div');
+    const pill = document.createElement('div');
+    pill.className = 'slick-dropped-grouping';
+    dropzone.appendChild(pill);
+    document.body.appendChild(dropzone);
+    const onPillDragEnd = vi.fn();
+    const instance = setupDropzonePillDrag({ dropzoneElm: dropzone, onPillDragEnd });
+    pill.dispatchEvent(createMouseEvent('mousedown'));
+    expect(document.body.style.userSelect).toBe('none');
+    pill.dispatchEvent(createDragEvent('dragstart'));
+    pill.dispatchEvent(createDragEvent('dragend'));
+    expect(document.body.style.userSelect).toBe('text');
+    document.dispatchEvent(createMouseEvent('mouseup'));
+    expect(onPillDragEnd).toHaveBeenCalledTimes(1);
     instance.destroy();
   });
 
