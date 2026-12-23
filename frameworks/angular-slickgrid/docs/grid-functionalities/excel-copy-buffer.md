@@ -8,6 +8,8 @@ Just like Excel you can select multiple cell and copy (`Ctrl+C`) and paste to Ex
 #### with Localization
 [Demo Page](https://ghiscoding.github.io/angular-slickgrid-demos/#/example12) / [Demo Component](https://github.com/ghiscoding/slickgrid-universal/blob/master/demos/angular/src/examples/example12.component.ts)
 
+Keyboard copy and paste use the browser Clipboard API when available, and browser clipboard events when it is unavailable (for example, on plain HTTP). Programmatic `copyToClipboard()` requires the Clipboard API. Non-adjacent full rows are copied without blank rows; disjoint cell selections retain their positions.
+
 ### Usage
 All you need to do is enable the Grid Option `enableExcelCopyBuffer: true` and give it a try. From your grid, start selecting multiple cells with the mouse then copy (with `Ctrl+C`) and paste to Excel (with `Ctrl+V`)
 
