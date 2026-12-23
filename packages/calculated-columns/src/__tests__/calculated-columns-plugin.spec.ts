@@ -802,6 +802,7 @@ describe('CalculatedColumnsPlugin', () => {
     copyManager.init({
       hasDataView: () => false,
       getPubSubService: () => undefined,
+      getContainerNode: () => document.body,
       onKeyDown: new SlickEvent(),
       getSelectionModel: () => ({ onSelectedRangesChanged: new SlickEvent() }),
     } as unknown as SlickGrid);
