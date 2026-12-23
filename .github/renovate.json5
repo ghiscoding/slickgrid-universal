@@ -21,6 +21,11 @@
         enabled: false,
       },
     },
+    // latest jsdom causes unit test failures
+    {
+      packageNames: ['jsdom'],
+      allowedVersions: '< 31.1.0',
+    },
     {
       packageNames: ['i18next'],
       allowedVersions: '< 27.0.0',
