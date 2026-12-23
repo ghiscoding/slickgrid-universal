@@ -1,3 +1,4 @@
+import { BindingEventService } from '@slickgrid-universal/binding';
 import { getHtmlStringOutput, stripTags } from '@slickgrid-universal/utils';
 
 import { SlickEvent, SlickEventData, SlickEventHandler, SlickRange, Utils as SlickUtils } from '../core/slickCore.js';
@@ -25,9 +26,7 @@ const noop = () => {};
   This manager enables users to copy/paste data from/to an external Spreadsheet application
   such as MS-Excel® or OpenOffice-Spreadsheet.
 
-  Since it is not possible to access directly the clipboard in JavaScript, the plugin uses
-  a trick to do it's job. After detecting the keystroke, we dynamically create a textarea
-  where the browser copies/pastes the serialized data.
+  Uses the asynchronous Clipboard API when available, or browser clipboard events otherwise.
 */
 export class SlickCellExternalCopyManager {
   readonly pluginName = 'CellExternalCopyManager';
@@ -37,6 +36,7 @@ export class SlickCellExternalCopyManager {
   onBeforePasteCell: SlickEvent<{ cell: number; row: number; item: any; columnDef: Column; value: any }>;
 
   protected _addonOptions!: ExcelCopyBufferOption;
+  protected _bindingEventService: BindingEventService = new BindingEventService();
   protected _clearCopyTI?: any;
   protected _copiedCellStyle = 'copied';
   protected _copiedCellStyleLayerKey = 'copy-manager';
@@ -75,7 +75,7 @@ export class SlickCellExternalCopyManager {
       SlickUtils.addSlickEventPubSubWhenDefined(pubSub, this);
     }
 
-    this._eventHandler.subscribe(this._grid.onKeyDown, this.handleKeyDown.bind(this));
+    this._eventHandler.subscribe(this._grid.onKeyDown, (event) => this.handleKeyDown(event));
 
     // we need a cell selection model
     const cellSelectionModel = grid.getSelectionModel();
@@ -84,6 +84,9 @@ export class SlickCellExternalCopyManager {
         `Selection model is mandatory for this plugin. Please set a selection model on the grid before adding this plugin: grid.setSelectionModel(new SlickHybridSelectionModel())`
       );
     }
+
+    const ownerDocument = grid.getContainerNode().ownerDocument;
+    this._bindingEventService.bind(ownerDocument, ['copy', 'paste'], this.handleClipboardEvent.bind(this) as EventListener);
 
     // we give focus on the grid when a selection is done on it (unless it's an editor, if so the editor should have already set focus to the grid prior to editing a cell).
     // without this, if the user selects a range of cell without giving focus on a particular cell, the grid doesn't get the focus and key stroke handles (ctrl+c) don't work
@@ -114,6 +117,7 @@ export class SlickCellExternalCopyManager {
 
   dispose(): void {
     clearTimeout(this._clearCopyTI);
+    this._bindingEventService.unbindAll();
     this._eventHandler.unsubscribeAll();
   }
 
@@ -221,7 +225,7 @@ export class SlickCellExternalCopyManager {
   }
 
   /** Copy the currently selected cell ranges to the clipboard. */
-  async copyToClipboard(e: SlickEventData = new SlickEventData()): Promise<boolean> {
+  async copyToClipboard(e: SlickEventData = new SlickEventData(), clipboardData?: DataTransfer): Promise<boolean> {
     if (typeof this._onCopyInit === 'function') {
       this._onCopyInit.call(this);
     }
@@ -243,6 +247,7 @@ export class SlickCellExternalCopyManager {
     const fromCell = Math.min(...ranges.map((range) => range.fromCell));
     const toRow = Math.max(...ranges.map((range) => range.toRow));
     const toCell = Math.max(...ranges.map((range) => range.toCell));
+    const fullRows = ranges.every((range) => range.fromCell === 0 && range.toCell >= columns.length - 1);
     const clipTextRows: string[] = [];
 
     if (this._addonOptions.includeHeaderWhenCopying) {
@@ -258,6 +263,9 @@ export class SlickCellExternalCopyManager {
     }
 
     for (let i = fromRow; i <= toRow; i++) {
+      if (fullRows && !ranges.some((range) => i >= range.fromRow && i <= range.toRow)) {
+        continue;
+      }
       const clipTextCells: string[] = [];
       const dt = this._dataWrapper.getDataItem(i);
       for (let j = fromCell; j <= toCell; j++) {
@@ -271,8 +279,13 @@ export class SlickCellExternalCopyManager {
 
     const clipText = clipTextRows.join('\r\n') + '\r\n';
 
-    // copy to clipboard using native Clipboard API
-    await navigator.clipboard.writeText(clipText);
+    // Clipboard events must be populated synchronously; programmatic copy uses the Clipboard API.
+    if (clipboardData) {
+      clipboardData.setData('text/plain', clipText);
+      e.preventDefault();
+    } else {
+      await navigator.clipboard.writeText(clipText);
+    }
 
     if (typeof this._onCopySuccess === 'function') {
       // If it's cell selection, use the toRow/fromRow fields
@@ -464,7 +477,23 @@ export class SlickCellExternalCopyManager {
     }
   }
 
-  protected async handleKeyDown(e: SlickEventData): Promise<boolean | void> {
+  protected handleClipboardEvent(event: ClipboardEvent): void {
+    const container = this._grid.getContainerNode();
+    const target = event.composedPath()[0];
+    // Firefox can target the body while a grid cell has focus.
+    const source = target === container.ownerDocument.body ? (container.getRootNode() as Document | ShadowRoot).activeElement : target;
+    if (
+      !event.defaultPrevented &&
+      event.clipboardData &&
+      source instanceof Element &&
+      container.contains(source) &&
+      (source.closest('.grid-canvas') || !source.closest('input, textarea, select, [contenteditable]'))
+    ) {
+      void this.handleKeyDown(new SlickEventData(event), event.clipboardData);
+    }
+  }
+
+  protected async handleKeyDown(e: SlickEventData, clipboardData?: DataTransfer): Promise<boolean | void> {
     try {
       if (!this._grid.getEditorLock().isActive() || this._grid.getOptions().autoEdit) {
         if (e.key === 'Escape') {
@@ -479,19 +508,18 @@ export class SlickCellExternalCopyManager {
           }
         }
 
-        if ((e.key === 'c' || e.key === 'Insert') && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
-          // CTRL+C or CTRL+INS
-          if (await this.copyToClipboard(e)) {
-            return false;
-          }
+        const shortcut = (e.ctrlKey || e.metaKey) && !e.shiftKey;
+        const copy = (e.key === 'c' || e.key === 'Insert') && shortcut;
+        const paste = (e.key === 'v' && shortcut) || (e.key === 'Insert' && e.shiftKey && !e.ctrlKey);
+        if (typeof navigator.clipboard?.writeText === 'function' ? copy : e.type === 'copy') {
+          return (await this.copyToClipboard(e, clipboardData)) ? false : undefined;
         }
 
-        if (
-          !this._addonOptions.readOnlyMode &&
-          ((e.key === 'v' && (e.ctrlKey || e.metaKey) && !e.shiftKey) || (e.key === 'Insert' && e.shiftKey && !e.ctrlKey))
-        ) {
-          // CTRL+V or Shift+INS
-          const pastedText = await navigator.clipboard.readText();
+        if (!this._addonOptions.readOnlyMode && (typeof navigator.clipboard?.readText === 'function' ? paste : e.type === 'paste')) {
+          if (clipboardData) {
+            e.preventDefault();
+          }
+          const pastedText = clipboardData ? clipboardData.getData('text/plain') : await navigator.clipboard.readText();
           this.decodeTabularData(this._grid, pastedText);
         }
       }

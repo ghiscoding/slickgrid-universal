@@ -1,6 +1,8 @@
 ### Description
 Just like Excel you can select multiple cell and copy (`Ctrl+C`) and paste to Excel (`Ctrl+V`). However what you must know is that this plugin evaluate every single cell by their values (the raw value unless you specify otherwise, continue reading for more info).
 
+Keyboard copy and paste use the browser Clipboard API when available, and browser clipboard events when it is unavailable (for example, on plain HTTP). Programmatic `copyToClipboard()` requires the Clipboard API. Non-adjacent full rows are copied without blank rows; disjoint cell selections retain their positions.
+
 ### Usage
 All you need to do is enable the Grid Option `enableExcelCopyBuffer: true` and give it a try. From your grid, start selecting multiple cells with the mouse then copy (with `Ctrl+C`) and paste to Excel (with `Ctrl+V`)
 

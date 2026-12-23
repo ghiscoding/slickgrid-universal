@@ -33,6 +33,7 @@ const gridStub = {
   destroy: vi.fn(),
   getActiveCell: vi.fn(),
   getActiveCellNode: vi.fn(),
+  getContainerNode: vi.fn(() => document.body),
   getColumns: vi.fn().mockReturnValue([
     { id: 'firstName', field: 'firstName', name: 'First Name' },
     { id: 'lastName', field: 'lastName', name: 'Last Name' },
@@ -141,6 +142,55 @@ describe('CellExternalCopyManager', () => {
     afterEach(() => {
       plugin.dispose();
       vi.clearAllMocks();
+    });
+
+    it('compacts disjoint full rows while retaining gaps in cell selections', async () => {
+      vi.spyOn(gridStub, 'getSelectionModel').mockReturnValue(mockHybridSelectionModel);
+      vi.spyOn(gridStub, 'getDataItem').mockImplementation((row) => ({ firstName: `a${row}`, lastName: `b${row}` }));
+      plugin.init(gridStub);
+      vi.mocked(mockHybridSelectionModel.getSelectedRanges).mockReturnValue([new SlickRange(0, 0, 0, 1), new SlickRange(2, 0, 2, 1)]);
+      await plugin.copyToClipboard();
+      expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith('a0\tb0\r\na2\tb2\r\n');
+      vi.mocked(mockHybridSelectionModel.getSelectedRanges).mockReturnValue([new SlickRange(0, 0, 0, 0), new SlickRange(2, 1, 2, 1)]);
+      await plugin.copyToClipboard();
+      expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith('a0\t\r\n\t\r\n\tb2\r\n');
+    });
+
+    it.each([false, true])('handles fallback clipboard events with shadow root=%s and respects focus', (shadow) => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      const root = shadow ? host.attachShadow({ mode: 'open' }) : host;
+      const container = document.createElement('div');
+      container.innerHTML = '<input class="filter"><div class="grid-canvas"><div tabindex="0"></div></div>';
+      root.appendChild(container);
+      vi.spyOn(gridStub, 'getContainerNode').mockReturnValue(container);
+      vi.spyOn(gridStub, 'getSelectionModel').mockReturnValue(mockHybridSelectionModel);
+      vi.spyOn(mockHybridSelectionModel, 'getSelectedRanges').mockReturnValue([new SlickRange(0, 0, 0, 0)]);
+      vi.spyOn(gridStub, 'getDataItem').mockReturnValue({ firstName: 'Alice' });
+      navigator.clipboard = undefined as unknown as Clipboard;
+      plugin.init(gridStub, { dataItemColumnValueExtractor: () => 'Alice' });
+      const data = { setData: vi.fn(), getData: vi.fn().mockReturnValue('Bob') };
+      const dispatch = (type: string, target: Element) => {
+        const event = new Event(type, { bubbles: true, cancelable: true, composed: true });
+        Object.defineProperty(event, 'clipboardData', { value: data });
+        target.dispatchEvent(event);
+        return event;
+      };
+      const cell = container.querySelector<HTMLElement>('[tabindex]')!;
+      cell.focus();
+      expect(dispatch('copy', cell).defaultPrevented).toBe(true);
+      expect(data.setData).toHaveBeenCalledWith('text/plain', 'Alice\r\n');
+      expect(dispatch('copy', document.body).defaultPrevented).toBe(true);
+      const decode = vi.spyOn(plugin as any, 'decodeTabularData').mockImplementation(() => {});
+      expect(dispatch('paste', document.body).defaultPrevented).toBe(true);
+      expect(decode).toHaveBeenCalledWith(gridStub, 'Bob');
+      container.querySelector<HTMLElement>('.filter')!.focus();
+      expect(dispatch('copy', document.body).defaultPrevented).toBe(false);
+      plugin.dispose();
+      cell.focus();
+      expect(dispatch('copy', cell).defaultPrevented).toBe(false);
+      host.remove();
+      vi.mocked(gridStub.getContainerNode).mockRestore();
     });
 
     it('should throw an error initializing the plugin without a selection model', () =>
