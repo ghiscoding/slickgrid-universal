@@ -24,7 +24,7 @@
     // latest jsdom causes unit test failures
     {
       packageNames: ['jsdom'],
-      allowedVersions: '< 31.3.0',
+      allowedVersions: '< 31.2.0',
     },
     {
       packageNames: ['i18next'],
