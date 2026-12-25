@@ -199,7 +199,9 @@
   onDestroy(() => _eventHandler.unsubscribeAll());
 </script>
 
-<svelte:head><title>Example 48 - Hybrid Selection Model</title></svelte:head>
+<svelte:head>
+  <title>Example 48 - Hybrid Selection Model</title>
+</svelte:head>
 
 <h2>
   Example 48: Hybrid Selection Model

@@ -226,7 +226,9 @@
   const events = { onRowCountChanged: refreshMetrics };
 </script>
 
-<svelte:head><title>Example 39 - Infinite Scroll with GraphQL</title></svelte:head>
+<svelte:head>
+  <title>Example 39 - Infinite Scroll with GraphQL</title>
+</svelte:head>
 
 <div class="demo39">
   <h2>
@@ -250,7 +252,8 @@
       <span class="mdi mdi-information-outline" title="Toggle example sub-title details"></span>
     </button>
   </h2>
-  {#if showSubTitle}<div class="subtitle">
+  {#if showSubTitle}
+    <div class="subtitle">
       <ul>
         <li>
           Infinite scrolling allows the grid to lazy-load rows from the server when reaching the scroll bottom (end) position. In its
@@ -261,8 +264,8 @@
         <li>NOTES</li>
         <ol>
           <li>
-            <code>presets.pagination</code> is not supported with Infinite Scroll and will revert to the first page, simply because since we keep
-            appending data, we always have to start from index zero (no offset).
+            <code>presets.pagination</code> is not supported with Infinite Scroll and will revert to the first page, simply because since we
+            keep appending data, we always have to start from index zero (no offset).
           </li>
           <li>
             Pagination is not shown BUT in fact, that is what is being used behind the scene whenever reaching the scroll end (fetching next
@@ -273,11 +276,12 @@
           </li>
         </ol>
       </ul>
-    </div>{/if}
+    </div>
+  {/if}
   <div class="row">
     <div class="col-sm-5">
       <div class={status.class} role="alert" data-test="status">
-        <strong>Status: </strong>
+        <strong>Status:</strong>
         {status.text}<span hidden={!processing}><i class="mdi mdi-sync mdi-spin"></i></span>
       </div>
       <div class="row">
@@ -290,7 +294,7 @@
           >
             <i class="mdi mdi-filter-remove-outline"></i> Clear all Filter & Sorts
           </button>
-          <label for="serverdelay" class="mx-1">Server Delay: </label><input
+          <label for="serverdelay" class="mx-1">Server Delay:</label><input
             id="serverdelay"
             bind:value={serverWaitDelay}
             type="number"

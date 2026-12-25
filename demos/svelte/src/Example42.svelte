@@ -144,7 +144,9 @@
   }
 </script>
 
-<svelte:head><title>Example 42 - Custom Pagination</title></svelte:head>
+<svelte:head>
+  <title>Example 42 - Custom Pagination</title>
+</svelte:head>
 
 <h2>
   Example 42: Custom Pagination
@@ -167,14 +169,17 @@
     <span class="mdi mdi-information-outline" title="Toggle example sub-title details"></span>
   </button>
 </h2>
-{#if showSubTitle}<div class="subtitle">
+{#if showSubTitle}
+  <div class="subtitle">
     You can create a Custom Pagination by passing a Svelte Custom Component and it must expose the <code>init</code>,
-    <code>renderPagination</code> and <code>dispose</code> functions. Any of the pagination controls could be moved anywhere on the page (for
-    example we purposely moved the page size away from the rest of the pagination elements).
-  </div>{/if}
+    <code>renderPagination</code> and <code>dispose</code> functions. Any of the pagination controls could be moved anywhere on the page
+    (for example we purposely moved the page size away from the rest of the pagination elements).
+  </div>
+{/if}
 <div>
   <span class="margin-15px">
-    Page Size <input
+    Page Size
+    <input
       value={pageSize}
       class="input is-small is-narrow"
       type="text"

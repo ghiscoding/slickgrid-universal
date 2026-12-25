@@ -336,9 +336,9 @@
           </a>
         </li>
         <li>
-          <span class="text-danger">NOTE:</span> For demo purposes, the last column (filter & sort) will always throw an error and its only purpose
-          is to demo what would happen when you encounter a backend server error (the UI should rollback to previous state before you did the
-          action). Also changing Page Size to 50,000 will also throw which again is for demo purposes.
+          <span class="text-danger">NOTE:</span> For demo purposes, the last column (filter & sort) will always throw an error and its only
+          purpose is to demo what would happen when you encounter a backend server error (the UI should rollback to previous state before
+          you did the action). Also changing Page Size to 50,000 will also throw which again is for demo purposes.
         </li>
       </ul>
     </div>
@@ -355,7 +355,7 @@
 <div class="row">
   <div class="col-sm-2">
     <div class={status.class} role="alert" data-test="status">
-      <strong>Status: </strong>
+      <strong>Status:</strong>
       {status.text}
       <span hidden={!processing}>
         <i class="mdi mdi-sync mdi-spin"></i>
@@ -381,14 +381,15 @@
     {#if metrics}
       <span>
         <b>Metrics:</b>
-        {metrics.endTime ? tempoFormat(metrics.endTime, 'DD MMM, h:mm:ss a', 'en-US') : ''} | {metrics.executionTime}ms | {metrics.totalItemCount}
+        {metrics.endTime ? tempoFormat(metrics.endTime, 'DD MMM, h:mm:ss a', 'en-US') : ''} | {metrics.executionTime}ms |
+        {metrics.totalItemCount}
         items
       </span>
     {/if}
   </div>
 
   <div class="col-sm-8">
-    <span>OData Version: </span>
+    <span>OData Version:</span>
     <span data-test="radioVersion">
       <label class="radio-inline control-label" for="radio2">
         <input
@@ -432,7 +433,7 @@
 <div class="row mt-2 mb-1">
   <div class="col-md-12">
     <button class="btn btn-outline-danger btn-sm btn-icon" data-test="throw-page-error-btn" onclick={throwPageChangeError}>
-      <span>Throw Error Going to Last Page... </span>
+      <span>Throw Error Going to Last Page...</span>
       <i class="mdi mdi-page-last"></i>
     </button>
 

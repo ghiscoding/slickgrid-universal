@@ -722,8 +722,8 @@
         <strong>Menu Slots Demo with Custom Renderer</strong>
       </h5>
       <p class="mb-2">
-        Click on the menu buttons to see the new <strong>single slot functionality</strong> working across all menu types (Header Menu, Cell Menu,
-        Context Menu, Grid Menu):
+        Click on the menu buttons to see the new <strong>single slot functionality</strong> working across all menu types (Header Menu, Cell
+        Menu, Context Menu, Grid Menu):
       </p>
       <p class="mt-2">
         <small>
@@ -763,24 +763,28 @@
   <dialog class="grid51-dialog" data-test="grid51-dialog">
     <button data-test="close-modal-btn" onclick={() => document.querySelector<HTMLDialogElement>('.grid51-dialog')?.close()}>Close</button>
     <div class="grid51-modal">
-      {#if showModalGrid}<SlickgridSvelte
+      {#if showModalGrid}
+        <SlickgridSvelte
           gridId="grid51-modal"
           {columns}
           options={smallGridOptions}
           dataset={modalDataset}
           onSvelteGridCreated={(grid) => (modalGrid = grid)}
-        />{/if}
+        />
+      {/if}
     </div>
   </dialog>
   <div class="grid51-popover" popover data-test="grid51-popover">
     <div class="grid51-popover-grid">
-      {#if showPopoverGrid}<SlickgridSvelte
+      {#if showPopoverGrid}
+        <SlickgridSvelte
           gridId="grid51-popover"
           {columns}
           options={smallGridOptions}
           dataset={popoverDataset}
           onSvelteGridCreated={(grid) => (popoverGrid = grid)}
-        />{/if}
+        />
+      {/if}
     </div>
   </div>
 </div>

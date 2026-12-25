@@ -292,7 +292,7 @@
 
 <div class="col-sm-12">
   <span>
-    <label for="scroll-buttons">Scroll: </label>
+    <label for="scroll-buttons">Scroll:</label>
     <div id="scroll-buttons" class="btn-group ms-1" role="group" aria-label="...">
       <button
         class="btn btn-sm btn-outline-secondary btn-icon"

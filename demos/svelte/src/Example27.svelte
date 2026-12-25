@@ -289,7 +289,8 @@
 </script>
 
 <h2>
-  Example 27: Tree Data <small>
+  Example 27: Tree Data
+  <small>
     <span class="mdi mdi-file-tree font-27px"></span> (from a flat dataset with <code>parentId</code> references -
     <a href="https://ghiscoding.gitbook.io/svelte-slickgrid/grid-functionalities/tree-data-grid" target="_blank" rel="noreferrer">Wiki</a>)
   </small>

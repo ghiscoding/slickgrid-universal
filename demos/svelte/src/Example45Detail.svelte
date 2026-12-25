@@ -45,7 +45,8 @@
 <div class={innerGridClass}>
   <h4>{model.companyName} - Order Details (id: {model.id})</h4>
   <div class="container-fluid">
-    {#if showGrid}<SlickgridSvelte
+    {#if showGrid}
+      <SlickgridSvelte
         gridId={`innergrid-${model.id}`}
         className="innergrid"
         {options}
@@ -53,7 +54,8 @@
         {dataset}
         onBeforeGridDestroy={saveState}
         onSvelteGridCreated={(instance) => (innerGrid = instance)}
-      />{/if}
+      />
+    {/if}
   </div>
 </div>
 

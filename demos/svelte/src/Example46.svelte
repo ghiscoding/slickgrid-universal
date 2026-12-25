@@ -316,7 +316,9 @@
   }
 </script>
 
-<svelte:head><title>Example 46 - Tree Data with Lazy Loading</title></svelte:head>
+<svelte:head>
+  <title>Example 46 - Tree Data with Lazy Loading</title>
+</svelte:head>
 
 <h2>
   Example 46: Tree Data with Lazy Loading
@@ -356,8 +358,8 @@
         <code>chapters: []</code> in our example). Parents without empty children arrays defined <b>will not</b> be detected as parents.
       </li>
       <li>
-        Calling the "Expand All" command will <b>only</b> expand the nodes that were already lazily loaded (the other ones will remain as collapsed).
-        Aggregators will also be lazily calculated and aggregate only the data that it currently has loaded.
+        Calling the "Expand All" command will <b>only</b> expand the nodes that were already lazily loaded (the other ones will remain as
+        collapsed). Aggregators will also be lazily calculated and aggregate only the data that it currently has loaded.
       </li>
       <li>In the example below, clicking on the last <b>"Chapter X"</b> will demo an API call failure</li>
     </ul>
@@ -376,7 +378,7 @@
       <span class="mdi mdi-arrow-expand"></span><span>Expand All</span>
     </button>
     <span class="ml-2">
-      <label for="server-delay">Simulated Server Delay (ms): </label><input
+      <label for="server-delay">Simulated Server Delay (ms):</label><input
         id="server-delay"
         class="ms-1"
         type="number"

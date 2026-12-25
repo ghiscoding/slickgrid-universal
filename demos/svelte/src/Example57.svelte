@@ -143,9 +143,7 @@
       <input type="number" id="pinnedEndColumns" min="0" max="16" value="1" />
     </label>
     <button class="btn btn-outline-secondary btn-sm btn-icon" id="setPinning" type="button" onclick={applyPinning}>Apply</button>
-    <button class="btn btn-outline-secondary btn-sm btn-icon" id="clearPinning" type="button" onclick={clearPinning}>
-      Remove pinning
-    </button>
+    <button class="btn btn-outline-secondary btn-sm btn-icon" id="clearPinning" type="button" onclick={clearPinning}>Remove pinning</button>
   </div>
 
   <div dir="rtl">

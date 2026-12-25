@@ -223,7 +223,9 @@
   }
 </script>
 
-<svelte:head><title>Example 35 - Row Based Editing</title></svelte:head>
+<svelte:head>
+  <title>Example 35 - Row Based Editing</title>
+</svelte:head>
 
 <h2>
   Example 35: Row Based Editing
@@ -259,8 +261,8 @@
       <li>
         If the save button is pressed, a custom "onBeforeRowUpdated" callback is called, which you can use to save the data with your
         backend.<br />
-        The callback needs to return a Promise&lt;boolean&gt; and if the promise resolves to true, then the row will be updated, otherwise it
-        will be cancelled and stays in edit mode. You can try out the later by defining a Duration value
+        The callback needs to return a Promise&lt;boolean&gt; and if the promise resolves to true, then the row will be updated, otherwise
+        it will be cancelled and stays in edit mode. You can try out the later by defining a Duration value
         <b>larger than 40</b>.
         <br />
         <small>
@@ -293,7 +295,7 @@
     </div>
 
     <div class="col-sm-4 {statusClass}">
-      <strong>Status: </strong>
+      <strong>Status:</strong>
       <span data-test="fetch-result">{fetchResult}</span>
     </div>
   </div>

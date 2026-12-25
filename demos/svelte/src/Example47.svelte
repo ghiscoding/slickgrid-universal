@@ -335,7 +335,9 @@
   }
 </script>
 
-<svelte:head><title>Example 47 - Row Detail View + Grouping</title></svelte:head>
+<svelte:head>
+  <title>Example 47 - Row Detail View + Grouping</title>
+</svelte:head>
 
 <h2>
   Example 47: Row Detail View + Grouping
@@ -361,14 +363,16 @@
     <span class="mdi mdi-theme-light-dark"></span><span>Toggle Dark Mode</span>
   </button>
 </h2>
-{#if showSubTitle}<div class="subtitle">
+{#if showSubTitle}
+  <div class="subtitle">
     Provide ability for Row Detail to work with Grouping, see (<a
       href="https://ghiscoding.gitbook.io/svelte-slickgrid/grid-functionalities/row-detail"
       target="_blank"
     >
       Wiki docs
     </a>)
-  </div>{/if}
+  </div>
+{/if}
 <div class="row">
   <div class="col-sm-12 d-flex gap-1 align-items-center flex-wrap">
     <button class="btn btn-outline-secondary btn-sm btn-icon ms-1" data-test="collapse-all-rowdetail-btn" onclick={closeAllRowDetail}>
@@ -383,7 +387,7 @@
     <button class="btn btn-outline-secondary btn-sm btn-icon" data-test="expand-all-groups-btn" onclick={expandAllGroups}>
       <i class="mdi mdi-arrow-expand"></i> Expand all groups
     </button>
-    <label for="detailViewRowCount">Detail View Rows Shown: </label><input
+    <label for="detailViewRowCount">Detail View Rows Shown:</label><input
       id="detailViewRowCount"
       bind:value={detailViewRowCount}
       type="number"
@@ -397,7 +401,7 @@
     >
       Set
     </button>
-    <label for="serverdelay" class="ms-2">Server Delay: </label><input
+    <label for="serverdelay" class="ms-2">Server Delay:</label><input
       id="serverdelay"
       bind:value={serverWaitDelay}
       type="number"

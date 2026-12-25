@@ -164,11 +164,11 @@
     </button>
     <button class="btn btn-outline-secondary btn-sm btn-icon" onclick={toggleDensity} data-test="toggle-density">
       <span class="mdi mdi-flip-vertical"></span>
-      <span> Toggle Compact Density</span>
+      <span>Toggle Compact Density</span>
     </button>
     <button class="btn btn-outline-secondary btn-sm ms-2 btn-icon" onclick={scrollToRow90} data-test="scroll-row-90-example56">
       <span class="mdi mdi-arrow-down"></span>
-      <span> Scroll To row 90</span>
+      <span>Scroll To row 90</span>
     </button>
   </div>
 </div>

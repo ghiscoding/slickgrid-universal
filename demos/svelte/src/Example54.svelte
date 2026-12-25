@@ -141,12 +141,8 @@
     <button class="btn btn-outline-secondary btn-xs btn-icon" onclick={showState}>
       <span class="mdi mdi-eye-outline mr-1"></span> "getGridState()"
     </button>
-    <button class="btn btn-outline-secondary btn-xs btn-icon" onclick={applyAiState}>
-      🤖 "applyGridState()" — simulated LLM response
-    </button>
-    <button class="btn btn-outline-secondary btn-xs btn-icon" onclick={resetGrid}>
-      <span class="mdi mdi-refresh mr-1"></span> Reset
-    </button>
+    <button class="btn btn-outline-secondary btn-xs btn-icon" onclick={applyAiState}>🤖 "applyGridState()" — simulated LLM response</button>
+    <button class="btn btn-outline-secondary btn-xs btn-icon" onclick={resetGrid}><span class="mdi mdi-refresh mr-1"></span> Reset</button>
   </div>
 </div>
 
@@ -164,5 +160,6 @@
         overflow: auto;
         border-radius: 6px;
         white-space: pre-wrap;
-      ">{textResult}</pre>
+      "
+    >{textResult}</pre>
 </div>

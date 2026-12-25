@@ -243,7 +243,9 @@
   }
 </script>
 
-<svelte:head><title>Example 45 - Row Detail with inner Grid</title></svelte:head>
+<svelte:head>
+  <title>Example 45 - Row Detail with inner Grid</title>
+</svelte:head>
 
 <h2>
   Example 45: Row Detail with inner Grid
@@ -293,7 +295,7 @@
       Force redraw all Row Details
     </button>
     <span class="d-inline-flex gap-1 align-items-center">
-      <label for="detailViewRowCount">Detail View Rows Shown: </label><input
+      <label for="detailViewRowCount">Detail View Rows Shown:</label><input
         id="detailViewRowCount"
         data-test="detail-view-row-count"
         bind:value={detailViewRowCount}
@@ -308,7 +310,7 @@
       >
         Set
       </button>
-      <label for="serverdelay" class="ms-2">Server Delay: </label><input
+      <label for="serverdelay" class="ms-2">Server Delay:</label><input
         id="serverdelay"
         bind:value={serverWaitDelay}
         type="number"

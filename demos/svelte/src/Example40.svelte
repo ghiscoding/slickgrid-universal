@@ -180,7 +180,9 @@
   const events = { onRowCountChanged: handleOnRowCountChanged, onSort: handleOnSort, onScroll: handleOnScroll };
 </script>
 
-<svelte:head><title>Example 40 - Infinite Scroll from JSON data</title></svelte:head>
+<svelte:head>
+  <title>Example 40 - Infinite Scroll from JSON data</title>
+</svelte:head>
 
 <h2>
   Example 40: Infinite Scroll from JSON data
@@ -203,18 +205,20 @@
     <span class="mdi mdi-information-outline" title="Toggle example sub-title details"></span>
   </button>
 </h2>
-{#if showSubTitle}<div class="subtitle">
+{#if showSubTitle}
+  <div class="subtitle">
     <ul>
       <li>
         Infinite scrolling allows the grid to lazy-load rows from the server when reaching the scroll bottom (end) position. In its simplest
         form, the more the user scrolls down, the more rows get loaded.
       </li>
       <li>
-        NOTES: <code>presets.pagination</code> is not supported with Infinite Scroll and will revert to the first page, simply because since we
-        keep appending data, we always have to start from index zero (no offset).
+        NOTES: <code>presets.pagination</code> is not supported with Infinite Scroll and will revert to the first page, simply because since
+        we keep appending data, we always have to start from index zero (no offset).
       </li>
     </ul>
-  </div>{/if}
+  </div>
+{/if}
 <div class="row">
   <div class="col-sm-12">
     <button

@@ -53,7 +53,8 @@
   <hr />
   <div class="col-sm-8">
     <h4>
-      Find out who is the Assignee <small>
+      Find out who is the Assignee
+      <small>
         <button class="btn btn-primary btn-sm" data-test="assignee-btn" onclick={alertAssignee}>Click Me</button>
       </small>
     </h4>

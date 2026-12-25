@@ -129,7 +129,9 @@
   }
 </script>
 
-<svelte:head><title>Example 37 - Footer Totals Row</title></svelte:head>
+<svelte:head>
+  <title>Example 37 - Footer Totals Row</title>
+</svelte:head>
 
 <h2>
   Example 37: Footer Totals Row
