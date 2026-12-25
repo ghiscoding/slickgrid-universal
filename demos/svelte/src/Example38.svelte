@@ -409,7 +409,9 @@
   }
 </script>
 
-<svelte:head><title>Example 38 - Infinite Scroll with OData</title></svelte:head>
+<svelte:head>
+  <title>Example 38 - Infinite Scroll with OData</title>
+</svelte:head>
 
 <div class="demo38">
   <h2>
@@ -446,8 +448,8 @@
         <li>NOTES</li>
         <ol>
           <li>
-            <code>presets.pagination</code> is not supported with Infinite Scroll and will revert to the first page, simply because since we keep
-            appending data, we always have to start from index zero (no offset).
+            <code>presets.pagination</code> is not supported with Infinite Scroll and will revert to the first page, simply because since we
+            keep appending data, we always have to start from index zero (no offset).
           </li>
           <li>
             Pagination is not shown BUT in fact, that is what is being used behind the scene whenever reaching the scroll end (fetching next
@@ -472,7 +474,7 @@
   <div class="row">
     <div class="col-sm-2">
       <div class={status.class} role="alert" data-test="status">
-        <strong>Status: </strong>
+        <strong>Status:</strong>
         {status.text}
         <span hidden={!processing}>
           <i class="mdi mdi-sync mdi-spin"></i>

@@ -61,7 +61,8 @@
             data-test="item-to"
           >
             {currentPagination.dataTo}
-          </span> of
+          </span>
+          of
         </span>
         <span class="page-info-total-items">
           <span class="total-items" aria-label="Total Items" data-test="total-items">{currentPagination.totalItems}</span><span

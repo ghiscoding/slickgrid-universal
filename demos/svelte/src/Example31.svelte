@@ -463,9 +463,11 @@
     <i class="mdi mdi-information-outline"></i>
   </button>
 </h2>
-{#if showSubTitle}<div class="subtitle">
+{#if showSubTitle}
+  <div class="subtitle">
     Optionally use RxJS instead of Promises, you would typically use this with a Backend Service API (OData/GraphQL)
-  </div>{/if}
+  </div>
+{/if}
 <div class="row">
   <div class="col-md-12" aria-label="Basic Editing Commands">
     <button
@@ -515,7 +517,7 @@
     </div>
   </div>
   <div class="d-inline-block ms-3">
-    <span>OData Version: </span><span data-test="radioVersion">
+    <span>OData Version:</span><span data-test="radioVersion">
       <label class="ms-1 radio-inline control-label" for="radio2">
         <input
           id="radio2"
@@ -525,7 +527,8 @@
           checked={odataVersion === 2}
           value="2"
           onclick={() => setOdataVersion(2)}
-        /> 2
+        />
+        2
       </label><label class="ms-1 radio-inline control-label" for="radio4">
         <input
           id="radio4"
@@ -535,7 +538,8 @@
           checked={odataVersion === 4}
           value="4"
           onclick={() => setOdataVersion(4)}
-        /> 4
+        />
+        4
       </label>
     </span>
     <label class="checkbox-inline control-label ms-3" for="enableCount">
@@ -558,7 +562,7 @@
       <strong>OData Query:</strong> <span data-test="odata-query-result">{odataQuery}</span>
     </div>
   </div>
-  <div class={status.class} role="alert" data-test="status"><strong>Status: </strong>{status.text}</div>
+  <div class={status.class} role="alert" data-test="status"><strong>Status:</strong>{status.text}</div>
 </div>
 <SlickgridSvelte
   gridId="grid31"

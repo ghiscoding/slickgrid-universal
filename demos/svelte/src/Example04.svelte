@@ -355,8 +355,8 @@
     <ul>
       <li>Example: &gt;100 ... &gt;=2001-01-01 ... &gt;02/28/17</li>
       <li>
-        <b>Note:</b> For filters to work properly (default is string), make sure to provide a FieldType (type is against the dataset, not the
-        Formatter)
+        <b>Note:</b> For filters to work properly (default is string), make sure to provide a FieldType (type is against the dataset, not
+        the Formatter)
       </li>
     </ul>
     <li>Date Filters</li>

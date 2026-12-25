@@ -89,7 +89,9 @@
   });
 </script>
 
-<svelte:head><title>Example 49 - Spreadsheet Drag-Fill</title></svelte:head>
+<svelte:head>
+  <title>Example 49 - Spreadsheet Drag-Fill</title>
+</svelte:head>
 
 <div class="demo49">
   <h2>

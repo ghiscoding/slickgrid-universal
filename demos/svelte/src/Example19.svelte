@@ -348,7 +348,7 @@
     &nbsp;&nbsp;
 
     <span class="d-inline-flex gap-4px">
-      <label for="detailViewRowCount">Detail View Rows Shown: </label>
+      <label for="detailViewRowCount">Detail View Rows Shown:</label>
       <input id="detailViewRowCount" type="number" style="height: 26px; width: 40px" bind:value={detailViewRowCount} />
       <button
         class="btn btn-outline-secondary btn-xs btn-icon"
@@ -358,7 +358,7 @@
       >
         Set
       </button>
-      <label for="serverdelay" class="ms-2">Server Delay: </label>
+      <label for="serverdelay" class="ms-2">Server Delay:</label>
       <input
         id="serverdelay"
         type="number"

@@ -477,7 +477,7 @@
 <div class="row">
   <div class="col-sm-5">
     <div class={status.class} role="alert" data-test="status">
-      <strong>Status: </strong>
+      <strong>Status:</strong>
       {status.text}
       <span hidden={!processing}>
         <i class="mdi mdi-sync mdi-spin"></i>
@@ -504,7 +504,7 @@
         <button class="btn btn-outline-secondary btn-sm btn-icon mx-1" data-test="reset-presets" onclick={resetToOriginalPresets}>
           Reset Original Presets
         </button>
-        <label for="serverdelay" class="ml-4">Server Delay: </label>
+        <label for="serverdelay" class="ml-4">Server Delay:</label>
         <input
           id="serverdelay"
           bind:value={serverWaitDelay}
@@ -525,11 +525,11 @@
           Switch Language
         </button>
         <b>Locale:</b>
-        <span style="font-style: italic" data-test="selected-locale"> {selectedLanguage + '.json'} </span>
+        <span style="font-style: italic" data-test="selected-locale">{selectedLanguage + '.json'}</span>
       </div>
 
       <span class="d-flex" style="margin-left: 10px">
-        <span>Pagination strategy: </span>
+        <span>Pagination strategy:</span>
         <span data-test="radioStrategy">
           <label class="ms-1 radio-inline control-label" for="radioOffset">
             <input
@@ -562,7 +562,8 @@
     {#if metrics}
       <div style="margin: 10px 0px">
         <b>Metrics:</b>
-        {metrics.endTime ? tempoFormat(metrics.endTime, 'DD MMM, h:mm:ss a', 'en-US') : ''} | {metrics.executionTime}ms | {metrics.totalItemCount}
+        {metrics.endTime ? tempoFormat(metrics.endTime, 'DD MMM, h:mm:ss a', 'en-US') : ''} | {metrics.executionTime}ms |
+        {metrics.totalItemCount}
         items
       </div>
     {/if}

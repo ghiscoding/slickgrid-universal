@@ -468,7 +468,9 @@
   dataset = loadData();
 </script>
 
-<svelte:head><title>Example 43 - colspan/rowspan - Employees Timesheets</title></svelte:head>
+<svelte:head>
+  <title>Example 43 - colspan/rowspan - Employees Timesheets</title>
+</svelte:head>
 
 <h2>
   Example 43: colspan/rowspan - Employees Timesheets

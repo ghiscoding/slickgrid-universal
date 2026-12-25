@@ -626,7 +626,7 @@
 {/if}
 <div class="row">
   <div class="col" style="margin-bottom:20px">
-    <label for="server-delay">Simulated Server Delay (ms): </label><input
+    <label for="server-delay">Simulated Server Delay (ms):</label><input
       id="server-delay"
       class="ms-1"
       type="number"

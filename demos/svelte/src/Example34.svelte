@@ -390,7 +390,9 @@
   });
 </script>
 
-<svelte:head><title>Example 34 - Real-Time Trading Platform</title></svelte:head>
+<svelte:head>
+  <title>Example 34 - Real-Time Trading Platform</title>
+</svelte:head>
 
 <h2>
   Example 34: Real-Time Trading Platform

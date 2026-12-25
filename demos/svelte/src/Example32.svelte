@@ -885,11 +885,13 @@
     <i class="mdi mdi-information-outline"></i>
   </button>
 </h2>
-{#if showSubTitle}<div class="subtitle">
+{#if showSubTitle}
+  <div class="subtitle">
     The grid below uses the optional resize by cell content (with a fixed 950px for demo purposes), you can click on the 2 buttons to see
     the difference. The "autosizeColumns" is really the default option used by SlickGrid-Universal, the resize by cell content is optional
     because it requires to read the first thousand rows and do extra width calculation.
-  </div>{/if}
+  </div>
+{/if}
 <h4 class="ms-3">Container Width (950px)</h4>
 <div class="row">
   <div class="ms-2 mb-2 me-2">

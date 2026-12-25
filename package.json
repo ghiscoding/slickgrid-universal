@@ -152,7 +152,7 @@
     "jsdom-global": "catalog:",
     "madge": "^8.0.0",
     "npm-run-all2": "catalog:",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "remove-glob": "catalog:",
     "rxjs": "catalog:",

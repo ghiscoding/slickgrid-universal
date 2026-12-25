@@ -134,7 +134,9 @@
   }
 </script>
 
-<svelte:head><title>Example 50 - Master/Detail Grids</title></svelte:head>
+<svelte:head>
+  <title>Example 50 - Master/Detail Grids</title>
+</svelte:head>
 
 <h2>
   Example 50: Master/Detail Grids

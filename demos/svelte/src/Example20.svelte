@@ -373,7 +373,7 @@
 <br />
 <div class="row gx-2 mb-2 align-items-end">
   <div class="col-auto">
-    <label for="pinned-top-row-count">Pinned Rows (top/bottom): </label>
+    <label for="pinned-top-row-count">Pinned Rows (top/bottom):</label>
     <select
       id="pinned-top-row-count"
       class="form-select form-select-sm d-inline-block w-auto pinned-top-row-count"
@@ -396,7 +396,7 @@
     </select>
   </div>
   <div class="col-auto">
-    <label for="pinned-left-column-count">Pinned Columns (left/right): </label>
+    <label for="pinned-left-column-count">Pinned Columns (left/right):</label>
     <select
       id="pinned-left-column-count"
       class="form-select form-select-sm d-inline-block w-auto pinned-left-column-count"

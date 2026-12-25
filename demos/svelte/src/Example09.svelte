@@ -315,8 +315,8 @@
   (<a href="https://ghiscoding.gitbook.io/svelte-slickgrid/grid-functionalities/grid-menu" target="_blank">Wiki docs</a>)
   <ul>
     <li>
-      You can change the Grid Menu icon, for example "mdi-dots-vertical"&nbsp;&nbsp;<span class="mdi mdi-dots-vertical"
-      ></span>&nbsp;&nbsp;(which is shown in this example)
+      You can change the Grid Menu icon, for example "mdi-dots-vertical"&nbsp;&nbsp;<span class="mdi mdi-dots-vertical"></span
+      >&nbsp;&nbsp;(which is shown in this example)
     </li>
     <li>By default the Grid Menu shows all columns which you can show/hide them</li>
     <li>You can configure multiple custom "commands" to show up in the Grid Menu and use the "onGridMenuCommand()" callback</li>

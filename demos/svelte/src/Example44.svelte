@@ -374,7 +374,9 @@
   loadData(500);
 </script>
 
-<svelte:head><title>Example 44 - colspan/rowspan with large dataset</title></svelte:head>
+<svelte:head>
+  <title>Example 44 - colspan/rowspan with large dataset</title>
+</svelte:head>
 
 <h2>
   Example 44: colspan/rowspan with large dataset
@@ -402,13 +404,14 @@
   <div class="subtitle">
     <p class="italic example-details">
       This page demonstrates <code>colspan</code> & <code>rowspan</code> using DataView with item metadata. <b>Note</b>:
-      <code>colspan</code> & <code>rowspan</code> are rendered via row/cell indexes, any operations that could change these indexes (i.e. Filtering/Sorting/Paging/Column
-      Reorder) will require you to implement proper logic to recalculate these indexes (it becomes your responsability). This demo does not show
-      this because it is up to you to decide what to do when the span changes shape (i.e. you default to 3 rowspan but you filter a row in the
-      middle, how do you want to proceed?).
+      <code>colspan</code> & <code>rowspan</code> are rendered via row/cell indexes, any operations that could change these indexes (i.e.
+      Filtering/Sorting/Paging/Column Reorder) will require you to implement proper logic to recalculate these indexes (it becomes your
+      responsability). This demo does not show this because it is up to you to decide what to do when the span changes shape (i.e. you
+      default to 3 rowspan but you filter a row in the middle, how do you want to proceed?).
     </p>
     <p class="italic example-details">
-      <code>autoHeaderHeight</code> is enabled: the narrow <i>Revenue Growth</i> column wraps its header and the grid measures the required height.
+      <code>autoHeaderHeight</code> is enabled: the narrow <i>Revenue Growth</i> column wraps its header and the grid measures the required
+      height.
     </p>
   </div>
 {/if}
@@ -419,7 +422,7 @@
     <button class="ms-1 btn btn-outline-secondary btn-sm" data-test="add-5k-rows-btn" onclick={() => loadData(5000)}>5k rows</button>
     <button class="ms-1 btn btn-outline-secondary btn-sm" data-test="add-50k-rows-btn" onclick={() => loadData(50000)}>50k rows</button>
     <button class="mx-1 btn btn-outline-secondary btn-sm" data-test="add-50k-rows-btn" onclick={() => loadData(500000)}>500k rows</button>
-    <div class="mx-2"><label for="dataLn">data length: </label><span id="dataLn">{dataLn}</span></div>
+    <div class="mx-2"><label for="dataLn">data length:</label><span id="dataLn">{dataLn}</span></div>
     <button
       id="toggleSpans"
       class="ms-1 btn btn-outline-secondary btn-sm btn-icon mx-1"

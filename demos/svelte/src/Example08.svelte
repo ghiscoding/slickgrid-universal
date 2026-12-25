@@ -226,7 +226,7 @@
     Switch Language
   </button>
   <b>Locale:</b>
-  <span class="ms-1 fst-italic" data-test="selected-locale"> {selectedLanguage + '.json'} </span>
+  <span class="ms-1 fst-italic" data-test="selected-locale">{selectedLanguage + '.json'}</span>
 
   <SlickgridSvelte gridId="grid8" {columns} {options} {dataset} onSvelteGridCreated={(instance) => (svelteGrid = instance)} />
 </div>

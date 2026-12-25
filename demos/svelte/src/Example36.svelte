@@ -501,7 +501,9 @@
   }
 </script>
 
-<svelte:head><title>Example 36 - Excel Export Formulas</title></svelte:head>
+<svelte:head>
+  <title>Example 36 - Excel Export Formulas</title>
+</svelte:head>
 
 <h2>
   Example 36: Excel Export Formulas

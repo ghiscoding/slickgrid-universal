@@ -138,7 +138,7 @@
     </button>
     <button class="btn btn-outline-secondary btn-sm btn-icon" onclick={scrollToRow90} data-test="scroll-row-90-example55">
       <span class="mdi mdi-arrow-down"></span>
-      <span> Scroll To row 90</span>
+      <span>Scroll To row 90</span>
     </button>
   </div>
 </div>

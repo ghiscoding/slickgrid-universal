@@ -591,7 +591,8 @@
       Restore Grid and Formulas
     </button>
     <label>
-      Tax Rate (%): <input
+      Tax Rate (%):
+      <input
         class="formula-demo-control"
         type="number"
         step="0.25"

@@ -537,11 +537,11 @@
       </button>
       <button class="btn btn-outline-secondary btn-xs btn-icon mx-1" data-test="set-dynamic-filter" onclick={setFiltersDynamically}>
         <span class="mdi mdi-filter-outline"></span>
-        <span> Set Filters Dynamically </span>
+        <span>Set Filters Dynamically</span>
       </button>
       <button class="btn btn-outline-secondary btn-xs btn-icon" data-test="set-dynamic-sorting" onclick={setSortingDynamically}>
         <span class="mdi mdi-sort-ascending"></span>
-        <span> Set Sorting Dynamically </span>
+        <span>Set Sorting Dynamically</span>
       </button>
     </div>
   </div>

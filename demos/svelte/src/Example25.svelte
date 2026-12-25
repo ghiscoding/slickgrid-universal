@@ -223,15 +223,16 @@
       <li>Compare to the regular and default GraphQL implementation, you will find the following differences</li>
       <ul>
         <li>
-          There are no Pagination and we only use GraphQL <b>once</b> to load the data, then we use the grid as a regular local in-memory grid
+          There are no Pagination and we only use GraphQL <b>once</b> to load the data, then we use the grid as a regular local in-memory
+          grid
         </li>
         <li>
           We enabled the following 2 flags "useLocalFiltering" and "useLocalSorting" to use regular (in memory) DataView filtering/sorting
         </li>
       </ul>
       <li>
-        NOTE - This Example calls multiple GraphQL queries, this is <b>ONLY</b> for demo purposes, you would typically only call 1 query (which
-        is what GraphQL is good at)
+        NOTE - This Example calls multiple GraphQL queries, this is <b>ONLY</b> for demo purposes, you would typically only call 1 query
+        (which is what GraphQL is good at)
       </li>
       <li>
         This example is mainly to demo the use of GraphqlService to build the query and retrieve the data but also to demo how to mix that
@@ -243,7 +244,7 @@
 <div class="row">
   <div class="col-xs-6 col-sm-3">
     <div class={status.class} role="alert" data-test="status">
-      <strong>Status: </strong>
+      <strong>Status:</strong>
       {status.text}
       <span hidden={!processing}><i class="mdi mdi-sync mdi-spin"></i></span>
     </div>

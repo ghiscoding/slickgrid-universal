@@ -140,7 +140,9 @@
   const events = { onDragInit: handleOnDragInit, onDragStart: handleOnDragStart, onDrag: handleOnDrag, onDragEnd: handleOnDragEnd };
 </script>
 
-<svelte:head><title>Example 41 - Drag & Drop</title></svelte:head>
+<svelte:head>
+  <title>Example 41 - Drag & Drop</title>
+</svelte:head>
 
 <h2>
   Example 41: Drag &amp; Drop
@@ -163,17 +165,21 @@
     <span class="mdi mdi-information-outline" title="Toggle example sub-title details"></span>
   </button>
 </h2>
-{#if showSubTitle}<h6 class="subtitle italic">
+{#if showSubTitle}
+  <h6 class="subtitle italic">
     <ul>
       <li>Click to select, Ctrl-click to toggle selection(s).</li>
       <li>Drag one or more rows by the handle icon (1st column) to reorder.</li>
       <li>Drag one or more rows by selection (2nd or 3rd column) and drag to the recycle bin to delete.</li>
     </ul>
-  </h6>{/if}
+  </h6>
+{/if}
 <div class="row">
   <div class="col">
     <SlickgridSvelte gridId="grid41" {columns} options={gridOptions} {dataset} {events} onSvelteGridCreated={gridReady}>
-      {#snippet header()}<div class="grid-header"><span>Santa's TODO list:</span></div>{/snippet}
+      {#snippet header()}
+        <div class="grid-header"><span>Santa's TODO list:</span></div>
+      {/snippet}
     </SlickgridSvelte>
     <div class="col"><div id="dropzone" class="recycle-bin mt-4">Recycle Bin</div></div>
   </div>

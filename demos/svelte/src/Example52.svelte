@@ -336,9 +336,11 @@
   <div class="row">
     <div class="col-sm-2">
       <div class={status.class} role="alert" data-test="status">
-        <strong>Status: </strong>
+        <strong>Status:</strong>
         {status.text}
-        {#if processing}<span> <i class="mdi mdi-sync mdi-spin"></i> </span>{/if}
+        {#if processing}
+          <span><i class="mdi mdi-sync mdi-spin"></i></span>
+        {/if}
       </div>
     </div>
     <div class="col-sm-10">
@@ -368,7 +370,7 @@
       <button class="btn btn-outline-secondary btn-sm btn-icon mx-1" data-test="reset-presets" onclick={resetToOriginalPresets}>
         Reset Original Presets
       </button>
-      <label for="serverdelay" class="ml-4">Server Delay: </label>
+      <label for="serverdelay" class="ml-4">Server Delay:</label>
       <input
         id="serverdelay"
         bind:value={serverWaitDelay}
@@ -382,11 +384,13 @@
 
   <div class="row my-2">
     <div class="col-12">
-      {#if metrics}<span>
+      {#if metrics}
+        <span>
           <b>Metrics:</b>
           {showMetrics()}
-        </span>{/if}
-      <span class="mx-1"> — </span>
+        </span>
+      {/if}
+      <span class="mx-1">—</span>
       <span>Programmatically go to first/last page:</span>
       <div class="btn-group ms-1" role="group">
         <button
