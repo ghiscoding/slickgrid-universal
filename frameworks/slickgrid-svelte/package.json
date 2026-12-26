@@ -55,7 +55,7 @@
     "svelte": ">=5.0.0"
   },
   "devDependencies": {
-    "@sveltejs/package": "^3.0.3",
+    "@sveltejs/package": "^4.0.1",
     "svelte": "catalog:",
     "svelte-check": "catalog:",
     "typescript": "catalog:"
