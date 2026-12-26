@@ -14,25 +14,25 @@
     "**/*/styles/slick-custom-tooltip.scss",
     "**/*/styles/slick-row-detail.scss"
   ],
-  "ignoreUnresolvedImports": [
-    "@slickgrid-universal/common/dist/styles/sass/**",
-    "@slickgrid-universal/calculated-columns/dist/styles/sass/**"
-  ],
   "workspaces": {
-    "packages": [
+    "patterns": [
       "frameworks/**",
       "frameworks-plugins/**",
       "packages/**",
       "!**/dist/**"
     ]
   },
-  "duplicates": {
+  "duplication": {
     "minOccurrences": 3
   },
   "rules": {
-    "unlisted-dependencies": "off",
-    "unused-class-members": "off",
-    "unused-component-outputs": "off",
-    "unused-dependencies": "warn"
-  }
+    "unlisted-dependency": "off",
+    "unused-dependency": "warn",
+    "unused-class-member": "off",
+    "unused-component-output": "off"
+  },
+  "ignoreUnresolvedImports": [
+    "@slickgrid-universal/common/dist/styles/sass/**",
+    "@slickgrid-universal/calculated-columns/dist/styles/sass/**"
+  ]
 }
