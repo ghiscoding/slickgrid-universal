@@ -39,6 +39,7 @@ export default defineConfig({
         '**/formula-callback.ts',
         '**/enums.index.ts',
         '**/index.ts',
+        '**/pivot.models.ts',
         '**/*.spec.ts',
       ],
       provider: 'v8',
