@@ -547,9 +547,7 @@ export class GraphqlService implements BackendService {
           // Normalize all search values
           searchValue = this.normalizeSearchValue(fieldType, searchValue);
           if (Array.isArray(searchTerms)) {
-            searchTerms.forEach((_part, index) => {
-              searchTerms[index] = this.normalizeSearchValue(fieldType, searchTerms[index]);
-            });
+            searchTerms = searchTerms.map((searchTerm) => this.normalizeSearchValue(fieldType, searchTerm));
           }
 
           // StartsWith + EndsWith combo

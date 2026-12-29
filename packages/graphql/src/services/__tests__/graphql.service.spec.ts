@@ -718,6 +718,30 @@ describe('GraphqlService', () => {
         { columnId: 'firstName', operator: 'StartsWith', searchTerms: ['John'] },
       ]);
     });
+
+    it('should return the same query when the same filters are processed again and keep the search terms as they were typed', () => {
+      const expectation = `query{users(first:10, offset:0,
+                          filterBy:[{field:name, operator:Contains, value:"O''Brien"}, {field:company, operator:IN, value:"Levi''s,McDonald''s"}, {field:age, operator:GT, value:"5"}])
+                          { totalCount,nodes{ id,field1,field2 } }}`;
+      const mockColumnFilters = {
+        name: { columnId: 'name', columnDef: { id: 'name', field: 'name' }, operator: 'Contains', searchTerms: [`O'Brien`] },
+        company: { columnId: 'company', columnDef: { id: 'company', field: 'company' }, operator: 'IN', searchTerms: [`Levi's`, `McDonald's`] },
+        age: { columnId: 'age', columnDef: { id: 'age', field: 'age', type: 'number' }, searchTerms: ['>5'] },
+      } as unknown as ColumnFilters;
+      const mockFilterChangedArgs = { columnFilters: mockColumnFilters, grid: gridStub } as FilterChangedArgs;
+
+      service.init(serviceOptions, paginationOptions, gridStub);
+      const query1 = service.processOnFilterChanged(null as any, mockFilterChangedArgs);
+      const query2 = service.processOnFilterChanged(null as any, mockFilterChangedArgs);
+
+      expect(removeSpaces(query1)).toBe(removeSpaces(expectation));
+      expect(removeSpaces(query2)).toBe(removeSpaces(expectation));
+      expect(service.getCurrentFilters()).toEqual([
+        { columnId: 'name', operator: 'Contains', searchTerms: [`O'Brien`] },
+        { columnId: 'company', operator: 'IN', searchTerms: [`Levi's`, `McDonald's`] },
+        { columnId: 'age', searchTerms: ['>5'] },
+      ]);
+    });
   });
 
   describe('processOnPaginationChanged method', () => {
