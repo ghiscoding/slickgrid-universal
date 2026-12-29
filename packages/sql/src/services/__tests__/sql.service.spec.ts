@@ -848,6 +848,20 @@ describe('SqlService', () => {
       expect(removeSpaces(query)).toBe(removeSpaces(expectation));
     });
 
+    it('should return a query with search having the operator EndsWith when the operator was provided as EndsWith', () => {
+      const expectation = `SELECT *, COUNT(*) OVER() AS "totalCount" FROM "users" WHERE "gender" LIKE '%le' LIMIT 10 OFFSET 0`;
+      const mockColumn = { id: 'gender', field: 'gender' } as Column;
+      const mockColumnFilters = {
+        gender: { columnId: 'gender', columnDef: mockColumn, searchTerms: ['le'], operator: 'EndsWith', type: 'string' },
+      } as ColumnFilters;
+
+      service.init(serviceOptions, paginationOptions, gridStub);
+      service.updateFilters(mockColumnFilters, false);
+      const query = service.buildQuery();
+
+      expect(removeSpaces(query)).toBe(removeSpaces(expectation));
+    });
+
     it('should return a query with search having the operator StartsWith when the operator was provided as "a*"', () => {
       const expectation = `SELECT *, COUNT(*) OVER() AS "totalCount" FROM "users" WHERE "gender" LIKE 'le%' LIMIT 10 OFFSET 0`;
       const mockColumn = { id: 'gender', field: 'gender' } as Column;
@@ -881,6 +895,20 @@ describe('SqlService', () => {
       const mockColumn = { id: 'name', field: 'name' } as Column;
       const mockColumnFilters = {
         name: { columnId: 'name', columnDef: mockColumn, searchTerms: ['Ca*le'], type: 'string' },
+      } as ColumnFilters;
+
+      service.init(serviceOptions, paginationOptions, gridStub);
+      service.updateFilters(mockColumnFilters, false);
+      const query = service.buildQuery();
+
+      expect(removeSpaces(query)).toBe(removeSpaces(expectation));
+    });
+
+    it('should return a query with search having the operator StartsWith & EndsWith when the operator was provided as EndsWith and the search value has the "*" symbol with chars on both side of it', () => {
+      const expectation = `SELECT *, COUNT(*) OVER() AS "totalCount" FROM "users" WHERE "name" LIKE 'Ca%' AND "name" LIKE '%le' LIMIT 10 OFFSET 0`;
+      const mockColumn = { id: 'name', field: 'name' } as Column;
+      const mockColumnFilters = {
+        name: { columnId: 'name', columnDef: mockColumn, searchTerms: ['Ca*le'], operator: 'EndsWith', type: 'string' },
       } as ColumnFilters;
 
       service.init(serviceOptions, paginationOptions, gridStub);

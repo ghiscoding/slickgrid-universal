@@ -331,8 +331,8 @@ export class SqlService implements BackendService {
         }
 
         if (typeof searchVal === 'string') {
-          if (operator === '*' || operator === 'a*' || operator === '*z' || lastValueChar === '*') {
-            operator = (operator === '*' || operator === '*z' ? 'EndsWith' : 'StartsWith') as OperatorType;
+          if (!comboEndsWith && (operator === '*' || operator === 'a*' || operator === '*z' || lastValueChar === '*')) {
+            operator = (operator === '*' || operator === '*z' || operator === 'EndsWith' ? 'EndsWith' : 'StartsWith') as OperatorType;
           }
         }
 
