@@ -1,4 +1,4 @@
-﻿import { type BasePubSubService } from '@slickgrid-universal/event-pub-sub';
+import { type BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement } from '@slickgrid-universal/utils';
 import { afterEach, beforeEach, describe, expect, it, test, vi } from 'vitest';
 
@@ -6069,6 +6069,25 @@ describe('SlickGrid core file', () => {
         expect(onBeforeSortSpy).not.toHaveBeenCalled();
       });
 
+      it.each([false, true])('should preserve sort columns when onBeforeSort returns false (handler replaces sort: %s)', (replaceSort) => {
+        grid = new SlickGrid<any, Column>(container, [], columns, { ...defaultOptions, multiColumnSort: false });
+        const currentSort = [{ columnId: 'firstName', sortAsc: false }];
+        const replacementSort = [{ columnId: 'firstName', sortAsc: true }];
+        grid.setSortColumns(currentSort);
+        grid.onBeforeSort.subscribe((_event, args) => {
+          expect(args.previousSortColumns).toEqual([{ columnId: 'firstName', sortAsc: false }]);
+          if (replaceSort) {
+            grid.setSortColumns(replacementSort);
+          }
+          return false;
+        });
+
+        container.querySelector('.slick-header-column[data-id=firstName]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+        expect(grid.getSortColumns()).toBe(replaceSort ? replacementSort : currentSort);
+        expect(currentSort).toEqual([{ columnId: 'firstName', sortAsc: false }]);
+      });
+
       it('should find a single sorted icons when calling setSortColumn() with a single col being sorted when multiSort is disabled', () => {
         grid = new SlickGrid<any, Column>(container, [], columns, { ...defaultOptions, multiColumnSort: false });
         grid.setSortColumns([{ columnId: 'firstName', sortAsc: false }]);
@@ -6107,7 +6126,7 @@ describe('SlickGrid core file', () => {
             multiColumnSort: false,
             sortAsc: true,
             columnId: 'firstName',
-            previousSortColumns: [{ columnId: 'firstName', sortAsc: true }],
+            previousSortColumns: [{ columnId: 'firstName', sortAsc: false }],
             sortCol: columns[0],
           },
           click2,
@@ -6157,7 +6176,7 @@ describe('SlickGrid core file', () => {
             grid,
             multiColumnSort: true,
             previousSortColumns: [
-              { columnId: 'firstName', sortAsc: true },
+              { columnId: 'firstName', sortAsc: false },
               { columnId: 'lastName', sortAsc: true },
             ],
             sortCols: [{ columnId: 'firstName', sortAsc: true, sortCol: columns[0] }],
@@ -6214,7 +6233,7 @@ describe('SlickGrid core file', () => {
             grid,
             multiColumnSort: true,
             previousSortColumns: [
-              { columnId: 'firstName', sortAsc: true },
+              { columnId: 'firstName', sortAsc: false },
               { columnId: 'lastName', sortAsc: true },
             ],
             sortCols: [{ columnId: 'lastName', sortAsc: true, sortCol: columns[1] }],
@@ -6272,7 +6291,7 @@ describe('SlickGrid core file', () => {
             grid,
             multiColumnSort: true,
             previousSortColumns: [
-              { columnId: 'firstName', sortAsc: true },
+              { columnId: 'firstName', sortAsc: false },
               { columnId: 'lastName', sortAsc: true },
             ],
             sortCols: [{ columnId: 'lastName', sortAsc: true, sortCol: columns[1] }],
@@ -6304,7 +6323,7 @@ describe('SlickGrid core file', () => {
             grid,
             multiColumnSort: false,
             previousSortColumns: [
-              { columnId: 'firstName', sortAsc: true },
+              { columnId: 'firstName', sortAsc: false },
               { columnId: 'lastName', sortAsc: true },
             ],
             columnId: null,
@@ -6400,7 +6419,7 @@ describe('SlickGrid core file', () => {
           {
             grid,
             multiColumnSort: true,
-            previousSortColumns: [{ columnId: 'firstName', sortAsc: true }],
+            previousSortColumns: [{ columnId: 'firstName', sortAsc: false }],
             sortCols: [],
           },
           click2,
