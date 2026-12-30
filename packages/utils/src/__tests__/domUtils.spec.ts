@@ -267,6 +267,14 @@ describe('Service/domUtilies', () => {
   });
 
   describe('getInnerSize() method', () => {
+    it('should return zero for a hidden element with padding', () => {
+      const element = document.createElement('div');
+      element.style.padding = '10px';
+
+      expect(getInnerSize(element, 'width')).toBe(0);
+      expect(getInnerSize(element, 'height')).toBe(0);
+    });
+
     it('should return 0 when input element is null', () => {
       const result = getInnerSize(null as any, 'height');
 
