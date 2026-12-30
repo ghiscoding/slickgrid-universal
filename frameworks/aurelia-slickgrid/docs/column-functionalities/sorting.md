@@ -1,5 +1,6 @@
 #### Index
 - [Usage](#usage)
+- [Temporarily Disable Header Sorting](#temporarily-disable-header-sorting)
 - [Sorting Complex Objects](#how-to-sort-complex-objects)
 - [Custom Sort Comparer](#custom-sort-comparer)
 - [Update Sorting Dynamically](#update-sorting-dynamically)
@@ -41,6 +42,17 @@ export class Example {
   }
 }
 ```
+
+### Temporarily Disable Header Sorting
+
+Call `disableHeaderSort()` on the grid instance to pause mouse and keyboard sorting across all column headers. This clears the sort indicators and the grid's sort columns while preserving the current row order and each column's `sortable` setting.
+
+```ts
+slickGrid.disableHeaderSort();
+slickGrid.disableHeaderSort(false); // Resume header sorting
+```
+
+Disabling header sorting does not emit sort events. You can still use `setSortColumns()` to update indicators programmatically.
 
 ### How to Sort Complex Objects?
 You can sort complex objects using the dot (.) notation inside the `field` property defined in your Columns Definition.

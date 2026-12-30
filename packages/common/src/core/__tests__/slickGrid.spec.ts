@@ -5944,6 +5944,46 @@ describe('SlickGrid core file', () => {
         expect(grid.getSortColumns()).toEqual([{ columnId: 'firstName', sortAsc: true }]);
       });
 
+      it.each(['click', 'keydown'] as const)('disables and restores header sorting via %s', (eventType) => {
+        const items = [
+          { id: 0, firstName: 'Zoe' },
+          { id: 1, firstName: 'Alice' },
+        ];
+        grid = new SlickGrid<any, Column>(container, items, columns, defaultOptions);
+        const onBeforeSortSpy = vi.spyOn(grid.onBeforeSort, 'notify');
+        const onSortSpy = vi.spyOn(grid.onSort, 'notify');
+        const dispatchHeaderEvent = () => {
+          const header = container.querySelector('.slick-header-column[data-id=firstName]')!;
+          const event = eventType === 'click' ? new MouseEvent('click', { bubbles: true }) : new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+          header.dispatchEvent(event);
+        };
+
+        grid.setSortColumn('firstName', true);
+        expect(container.querySelector('[aria-sort]')).toBeTruthy();
+        grid.disableHeaderSort();
+        expect(grid.getSortColumns()).toEqual([]);
+        expect(container.querySelector('[aria-sort], .slick-header-column-sorted')).toBeNull();
+        expect(grid.getDataItem(0)).toBe(items[0]);
+        expect(grid.getColumns()[0].sortable).toBe(true);
+
+        dispatchHeaderEvent();
+        expect(grid.getSortColumns()).toEqual([]);
+
+        grid.setColumns(grid.getColumns());
+        grid.setSortColumn('firstName', false);
+        dispatchHeaderEvent();
+        expect(grid.getSortColumns()).toEqual([{ columnId: 'firstName', sortAsc: false }]);
+        expect(container.querySelector('[aria-sort="descending"]')).toBeTruthy();
+        expect(onBeforeSortSpy).not.toHaveBeenCalled();
+        expect(onSortSpy).not.toHaveBeenCalled();
+
+        grid.disableHeaderSort(false);
+        expect(grid.getSortColumns()).toEqual([{ columnId: 'firstName', sortAsc: false }]);
+        dispatchHeaderEvent();
+        expect(onBeforeSortSpy).toHaveBeenCalledTimes(1);
+        expect(onSortSpy).toHaveBeenCalledTimes(1);
+      });
+
       it('should not trigger onBeforeSort when clicking on column resize handle', () => {
         grid = new SlickGrid<any, Column>(container, [], columns, { ...defaultOptions, multiColumnSort: false });
         grid.setSortColumns([{ columnId: 'firstName', sortAsc: false }]);
