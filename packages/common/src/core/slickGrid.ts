@@ -487,6 +487,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   protected selectionRightCell!: number;
 
   protected selectionModel?: SelectionModel;
+  protected clickActive = false;
+  protected cellDragActive = false;
   protected readonly boundHandleSelectedRangesChanged: (e: SlickEventData, ranges: SlickRange[]) => void =
     this.handleSelectedRangesChanged.bind(this);
   protected selectedRows: number[] = [];
@@ -986,7 +988,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       }
 
       this._bindingEventService.bind(this._headerScroller, 'contextmenu', this.handleHeaderContextMenu.bind(this) as EventListener);
-      this._bindingEventService.bind(this._headerScroller, 'click', this.handleHeaderClick.bind(this) as EventListener);
+      this._bindingEventService.bind(this._headerScroller, 'click', this.withClickActive(this.handleHeaderClick) as EventListener);
       this._bindingEventService.bind(this._headerRowScrollerL, 'scroll', this.handleHeaderRowScroll.bind(this) as EventListener);
 
       if (this._options.createFooterRow) {
@@ -1013,8 +1015,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       this._bindingEventService.bind(this._focusSink2, 'keydown', this.handleGridKeyDown.bind(this) as EventListener);
 
       this._bindingEventService.bind(this._canvas, 'keydown', this.handleGridKeyDown.bind(this) as EventListener);
-      this._bindingEventService.bind(this._canvas, 'click', this.handleClick.bind(this) as EventListener);
-      this._bindingEventService.bind(this._canvas, 'dblclick', this.handleDblClick.bind(this) as EventListener);
+      this._bindingEventService.bind(this._canvas, 'click', this.withClickActive(this.handleClick) as EventListener);
+      this._bindingEventService.bind(this._canvas, 'dblclick', this.withClickActive(this.handleDblClick) as EventListener);
       this._bindingEventService.bind(this._canvas, 'contextmenu', this.handleContextMenu.bind(this) as EventListener);
       this._bindingEventService.bind(this._canvas, 'mouseover', this.handleCellMouseOver.bind(this) as EventListener);
       this._bindingEventService.bind(this._canvas, 'mouseout', this.handleCellMouseOut.bind(this) as EventListener);
@@ -1032,8 +1034,26 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     }
   }
 
+  /** Whether the grid is handling a click, double-click, or drag. */
+  isHandlingClick(): boolean {
+    return this.clickActive || this.cellDragActive;
+  }
+
+  protected withClickActive<A extends unknown[], R>(handler: (...args: A) => R): (...args: A) => R {
+    return (...args) => {
+      const wasActive = this.clickActive;
+      this.clickActive = true;
+      try {
+        return handler.apply(this, args);
+      } finally {
+        this.clickActive = wasActive;
+      }
+    };
+  }
+
   /** Create the cell drag interaction using the active selection model's modifier-key policy. */
   protected createDraggable(): void {
+    this.cellDragActive = false;
     const modelAllowsMultiSelection = this.getSelectionModel()?.getOptions?.()?.enableMultiSelection;
     const hasMultiSelectionOption =
       modelAllowsMultiSelection !== undefined || this._options.selectionOptions?.enableMultiSelection !== undefined;
@@ -1047,10 +1067,17 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       // the slick cell parent must always contain `.dnd` and/or `.cell-reorder` class to be identified as draggable
       allowDragFromClosest: this._options.allowDragFromClosest,
       preventDragFromKeys,
-      onDragInit: this.handleDragInit.bind(this),
-      onDragStart: this.handleDragStart.bind(this),
+      onDragInit: this.withClickActive(this.handleDragInit),
+      onDragStart: this.withClickActive((e: DragEvent, dd: DragPosition) => {
+        const result = this.handleDragStart(e, dd);
+        this.cellDragActive = true;
+        return result;
+      }),
       onDrag: this.handleDrag.bind(this),
-      onDragEnd: this.handleDragEnd.bind(this),
+      onDragEnd: this.withClickActive((e: DragEvent, dd: DragPosition) => {
+        this.cellDragActive = false;
+        this.handleDragEnd(e, dd);
+      }),
     });
   }
 
@@ -3058,8 +3085,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     }
     const events: Array<[string, EventListener]> = [
       ['keydown', this.handleGridKeyDown.bind(this) as EventListener],
-      ['click', this.handleClick.bind(this) as EventListener],
-      ['dblclick', this.handleDblClick.bind(this) as EventListener],
+      ['click', this.withClickActive(this.handleClick) as EventListener],
+      ['dblclick', this.withClickActive(this.handleDblClick) as EventListener],
       ['contextmenu', this.handleContextMenu.bind(this) as EventListener],
       ['mouseover', this.handleCellMouseOver.bind(this) as EventListener],
       ['mouseout', this.handleCellMouseOut.bind(this) as EventListener],
@@ -3876,6 +3903,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           caller,
           changedSelectedRows: newSelectedAdditions,
           changedUnselectedRows: newSelectedDeletions,
+          isClick: ne?.detail?.isClick ?? this.isHandlingClick(),
         },
         e
       );
@@ -8991,10 +9019,10 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     }
 
     if (!suppressActiveCellChangedEvent) {
-      this.triggerEvent<OnActiveCellChangedEventArgs | null>(
-        this.onActiveCellChanged,
-        this.getActiveCell() as OnActiveCellChangedEventArgs
-      );
+      this.triggerEvent<OnActiveCellChangedEventArgs | null>(this.onActiveCellChanged, {
+        ...this.getActiveCell(),
+        isClick: this.isHandlingClick(),
+      } as OnActiveCellChangedEventArgs);
     }
   }
 
