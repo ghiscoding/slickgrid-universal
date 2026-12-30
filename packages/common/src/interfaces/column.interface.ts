@@ -1,3 +1,4 @@
+import type { SlickGrid } from '../core/slickGrid.js';
 import type { FieldType } from '../enums/field.type.js';
 import type {
   CellMenu,
@@ -38,6 +39,9 @@ export type Join<T extends (AllowedJoinTypes | unknown)[], D extends string> = T
           : `${F}${D}${Join<Extract<R, AllowedJoinTypes[]>, D>}`
         : never
       : string;
+
+/** Return false to prevent inline editing. The item is undefined on the Add New row. */
+export type EditorAllowFn<T = any> = (row: number, cell: number, grid: SlickGrid, item: T | undefined) => boolean;
 
 export interface Column<T = any> {
   /**
@@ -116,12 +120,14 @@ export interface Column<T = any> {
   disableTooltip?: boolean;
 
   /**
-   * Editor definition for an inline editor assigned to a cell value.
-   * Note, do not confuse this property with `editorClass`, because `editorClass` is used by SlickGrid and is a reference pointer to `editor.model`
+   * Configuration for an inline editor. The grid setup maps `editor.model` to `editorClass` for core editor lookup.
    */
   editor?: ColumnEditor | null;
 
-  /** Any inline Editor class or Editor constructor, this is mostly used internally by SlickGrid */
+  /** Optional rule checked before opening the resolved inline editor. Set `null` to override a factory rule. */
+  editorAllow?: EditorAllowFn<T> | null;
+
+  /** Editor instance or constructor used by the core grid. When configured through `editor`, this references `editor.model`. */
   editorClass?: Editor | EditorConstructor | null;
 
   /** Editor number fixed decimal places */

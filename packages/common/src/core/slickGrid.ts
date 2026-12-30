@@ -5266,19 +5266,17 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     return resolvedFormatter;
   }
 
+  /** Resolves the runtime editor from `editorClass` metadata, the column's `editorClass`, or the factory. */
   protected getEditor(row: number, cell: number): Editor | EditorConstructor | null | undefined {
     const column = this.columns[cell];
-    const rowMetadata = this.getItemMetadaWhenExists(row);
-    const columnMetadata = rowMetadata?.columns;
+    const editor = this.getCellEditorMetadata(row, cell, 'editorClass');
+    return editor !== undefined ? editor : column.editorClass || this._options?.editorFactory?.getEditor(column);
+  }
 
-    if (columnMetadata?.[column.id]?.editorClass !== undefined) {
-      return columnMetadata[column.id].editorClass;
-    }
-    if (columnMetadata?.[cell]?.editorClass !== undefined) {
-      return columnMetadata[cell].editorClass;
-    }
-
-    return column.editorClass || this._options?.editorFactory?.getEditor(column);
+  protected getCellEditorMetadata<K extends 'editorClass' | 'editorAllow'>(row: number, cell: number, key: K): ColumnMetadata[K] {
+    const columns = this.getItemMetadaWhenExists(row)?.columns;
+    const byId = columns?.[this.columns[cell].id]?.[key];
+    return byId !== undefined ? byId : columns?.[cell]?.[key];
   }
 
   protected getDataItemValueForColumn(item: TData, columnDef: C): TData | TData[keyof TData] {
@@ -9084,6 +9082,17 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     const columnDef = this.columns[this.activeCell];
     const item = this.getDataItem(this.activeRow);
+    const metadataRule = this.getCellEditorMetadata(this.activeRow, this.activeCell, 'editorAllow');
+    let editorAllow = metadataRule !== undefined ? metadataRule : columnDef.editorAllow;
+    if (editorAllow === undefined) {
+      editorAllow = this._options.editorFactory?.getEditorAllowFn?.(columnDef);
+    }
+    if (
+      editorAllow &&
+      !editorAllow(this.activeRow, this.activeCell, this as unknown as SlickGrid, this.activeRow < this.getDataLength() ? item : undefined)
+    ) {
+      return;
+    }
 
     if (
       this.triggerEvent(this.onBeforeEditCell, {
