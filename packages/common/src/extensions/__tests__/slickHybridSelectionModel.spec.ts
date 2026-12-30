@@ -55,6 +55,7 @@ const gridStub = {
   canCellBeActive: vi.fn(),
   canCellBeSelected: vi.fn(),
   getActiveCell: vi.fn(),
+  isHandlingClick: vi.fn(() => false),
   getActiveCanvasNode: vi.fn(),
   getCanvasNode: vi.fn(),
   getCellFromEvent: vi.fn(),
@@ -373,7 +374,7 @@ describe('Row Selection Model Plugin', () => {
     expect(onSelectedRangeSpy).toHaveBeenCalledWith(
       [new SlickRange(0, 0, 0, 2)],
       expect.objectContaining({
-        event: expect.objectContaining({ detail: { caller: 'SlickHybridSelectionModel.setSelectedRanges', selectionMode: '' } }),
+        event: expect.objectContaining({ detail: { caller: 'SlickHybridSelectionModel.setSelectedRanges', selectionMode: '', isClick: false } }),
       })
     );
   });
@@ -387,7 +388,7 @@ describe('Row Selection Model Plugin', () => {
 
     expect(onSelectedRangeSpy).toHaveBeenCalledWith(
       [new SlickRange(0, 0, 0, 2)],
-      expect.objectContaining({ event: expect.objectContaining({ detail: { caller, selectionMode: '' } }) })
+      expect.objectContaining({ event: expect.objectContaining({ detail: { caller, selectionMode: '', isClick: false } }) })
     );
   });
 
@@ -1324,7 +1325,7 @@ describe('Cell Selection Model Plugin', () => {
       expectedRangeCalled,
       expect.objectContaining({
         event: expect.objectContaining({
-          detail: { addDragHandle: true, caller: 'SlickHybridSelectionModel.setSelectedRanges', selectionMode: '' },
+          detail: { addDragHandle: true, caller: 'SlickHybridSelectionModel.setSelectedRanges', selectionMode: '', isClick: false },
         }),
       })
     );

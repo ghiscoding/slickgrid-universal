@@ -1530,12 +1530,39 @@ describe('SlickGrid core file', () => {
             caller: 'SlickGrid.setSelectedRows',
             changedSelectedRows: [0],
             changedUnselectedRows: [],
+            isClick: false,
             previousSelectedRows: [],
             rows: [0],
           },
           expect.anything(),
           grid
         );
+      });
+
+      it('reports whether changes to the active cell and selection came from a click', () => {
+        grid = new SlickGrid(container, data, columns, { ...defaultOptions, enableCellNavigation: true });
+        const model = new SlickHybridSelectionModel();
+        grid.setSelectionModel(model);
+        const activeCell = vi.fn();
+        const rows = vi.fn();
+        const ranges = vi.fn();
+        grid.onActiveCellChanged.subscribe((_e, args) => activeCell(args.isClick));
+        grid.onSelectedRowsChanged.subscribe((_e, args) => rows(args.isClick));
+        model.onSelectedRangesChanged.subscribe((e) => ranges(e.getNativeEvent<CustomEvent>()?.detail.isClick));
+
+        grid.getCellNode(0, 0)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        expect(activeCell).toHaveBeenLastCalledWith(true);
+        expect(rows).toHaveBeenLastCalledWith(true);
+        expect(ranges).toHaveBeenLastCalledWith(true);
+
+        grid.getCellNode(0, 0)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        expect(activeCell).toHaveBeenLastCalledWith(false);
+
+        rows.mockClear();
+        ranges.mockClear();
+        grid.setSelectedRows([0, 1]);
+        expect(rows).toHaveBeenLastCalledWith(false);
+        expect(ranges).toHaveBeenLastCalledWith(false);
       });
 
       it('should not call SlickHybridSelectionModel.setSelectedRanges() when editor lock isActive() is define and is returning true', () => {
@@ -4739,7 +4766,9 @@ describe('SlickGrid core file', () => {
 
         container.dispatchEvent(cMouseDownEvent);
         document.body.dispatchEvent(bodyMouseMoveEvent1);
+        expect(grid.isHandlingClick()).toBe(true);
         window.dispatchEvent(bodyMouseUpEvent);
+        expect(grid.isHandlingClick()).toBe(false);
 
         expect(onDragInitSpy).toHaveBeenCalled();
         expect(onDragStartSpy).toHaveBeenCalled();

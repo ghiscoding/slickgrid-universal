@@ -15,6 +15,7 @@ export interface SlickGridArg {
 export interface OnActiveCellChangedEventArgs extends SlickGridArg {
   cell: number;
   row: number;
+  isClick?: boolean;
 }
 export interface OnAddNewRowEventArgs extends SlickGridArg {
   item: any;
@@ -163,6 +164,7 @@ export interface OnSelectedRowsChangedEventArgs extends SlickGridArg {
   changedSelectedRows: number[];
   changedUnselectedRows: number[];
   caller: string;
+  isClick?: boolean;
 }
 export interface OnSetOptionsEventArgs extends SlickGridArg {
   optionsBefore: GridOption;
