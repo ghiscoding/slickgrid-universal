@@ -206,15 +206,19 @@ describe('CellExternalCopyManager', () => {
         }
       }));
 
-    it('should focus on the grid after "onSelectedRangesChanged" is triggered', () => {
+    it.each([
+      { selection: 'a multi-cell range', ranges: [new SlickRange(0, 0, 1, 1)], shouldFocus: true },
+      { selection: 'several single cells', ranges: [new SlickRange(0, 0, 0, 0), new SlickRange(2, 1, 2, 1)], shouldFocus: true },
+      { selection: 'a single cell', ranges: [new SlickRange(0, 0, 0, 0)], shouldFocus: false },
+      { selection: 'an empty selection', ranges: [], shouldFocus: false },
+    ])('should set grid focus to $shouldFocus when the selection changes to $selection', ({ ranges, shouldFocus }) => {
       vi.spyOn(gridStub, 'getSelectionModel').mockReturnValue(mockHybridSelectionModel as any);
-      const gridFocusSpy = vi.spyOn(gridStub, 'focus');
+      const gridFocusSpy = vi.spyOn(gridStub, 'focus').mockClear();
 
       plugin.init(gridStub);
-      const eventData = { ...new SlickEventData(), preventDefault: vi.fn() } as unknown as SlickEventData;
-      mockHybridSelectionModel.onSelectedRangesChanged.notify([new SlickRange(0, 0, 0, 0)], eventData, gridStub);
+      mockHybridSelectionModel.onSelectedRangesChanged.notify(ranges, new SlickEventData(), gridStub);
 
-      expect(gridFocusSpy).toHaveBeenCalled();
+      expect(gridFocusSpy.mock.calls).toEqual(shouldFocus ? [['internal']] : []);
     });
 
     it('should remove CSS styling when "clearCopySelection" is called', () => {

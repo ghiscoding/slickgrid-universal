@@ -88,10 +88,10 @@ export class SlickCellExternalCopyManager {
     const ownerDocument = grid.getContainerNode().ownerDocument;
     this._bindingEventService.bind(ownerDocument, ['copy', 'paste'], this.handleClipboardEvent.bind(this) as EventListener);
 
-    // we give focus on the grid when a selection is done on it (unless it's an editor, if so the editor should have already set focus to the grid prior to editing a cell).
-    // without this, if the user selects a range of cell without giving focus on a particular cell, the grid doesn't get the focus and key stroke handles (ctrl+c) don't work
-    this._eventHandler.subscribe(cellSelectionModel.onSelectedRangesChanged, () => {
-      if (!this._grid.getEditorLock().isActive() && !document.activeElement?.classList.contains('slick-filter')) {
+    // Focus the grid for copy shortcuts when a multi-cell selection leaves no individual cell focused.
+    this._eventHandler.subscribe(cellSelectionModel.onSelectedRangesChanged, (_e, ranges) => {
+      const hasMultipleCells = ranges?.length > 1 || (ranges?.length === 1 && !ranges[0].isSingleCell());
+      if (hasMultipleCells && !this._grid.getEditorLock().isActive() && !document.activeElement?.classList.contains('slick-filter')) {
         this._grid.focus('internal');
       }
     });
