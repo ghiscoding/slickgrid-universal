@@ -876,6 +876,32 @@ describe('SlickGrid unified pinning', () => {
     expect([...fragments].every((fragment) => !fragment.classList.contains('selected'))).toBe(true);
   });
 
+  it('updates formatter styles across a colspan spanning pinned bands', () => {
+    const spanData = {
+      getLength: () => data.length,
+      getItem: (row: number) => data[row],
+      getItemMetadata: (row: number) => (row === 0 ? { columns: { 0: { colspan: columns.length } } } : undefined),
+    };
+    let color = 'red';
+    const spanColumns: Column[] = columns.map((column) =>
+      column.id === 'a' ? { ...column, formatter: () => (color ? { text: 'Spanned', style: { color } } : 'Spanned') } : column
+    );
+    const slickGrid = createGrid({ pinning: { columns: { left: ['a'], right: ['d'] } } } as GridOption, spanColumns, spanData as any);
+    const row = container.querySelector<HTMLElement>('[data-row="0"]')!;
+    const fragments = Array.from(row.querySelectorAll<HTMLElement>('.slick-cell-colspan-part'));
+    const cells = [slickGrid.getCellNode(0, 0)!, ...fragments];
+    expect(fragments).toHaveLength(2);
+    expect(cells.map((cell) => cell.style.color)).toEqual(['red', 'red', 'red']);
+
+    color = 'blue';
+    slickGrid.updateCell(0, 0);
+    expect(cells.map((cell) => cell.style.color)).toEqual(['blue', 'blue', 'blue']);
+
+    color = '';
+    slickGrid.updateRow(0);
+    expect(cells.map((cell) => cell.style.color)).toEqual(['', '', '']);
+  });
+
   it('removes cached colspan continuation fragments when a center cell is virtualized out', () => {
     const slickGrid = createGrid();
     const row = container.querySelector<HTMLElement>('[data-row="0"]')!;

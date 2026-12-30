@@ -522,6 +522,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
   /** Defers expensive horizontal virtual-cell renders so compositor offsets can paint first. */
   protected singleViewportRenderTimer?: number;
   protected animationFrameTimeouts: Set<number> = new Set<number>();
+  protected formatterStyleProps: WeakMap<HTMLElement, string[]> = new WeakMap();
+  protected formatterStyleContinuations: WeakMap<HTMLElement, HTMLElement[]> = new WeakMap();
   /** Coalesces sticky-column resolution to one layout pass per animation frame. */
   protected stickyColumnLayoutFrame?: number;
   /** Whether resizeCanvas currently owns an inline auto-height value on the grid container. */
@@ -5604,7 +5606,11 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
 
     // if there is a corresponding row (if not, this is the Add New row or this data hasn't been loaded yet)
     if (item) {
-      const cellResult = isPrimitiveOrHTML(formatterResult)
+      const isContentOnly = isPrimitiveOrHTML(formatterResult);
+      if (!isContentOnly) {
+        this.applyFormatterStyle(cellDiv, (formatterResult as FormatterResultObject).style);
+      }
+      const cellResult = isContentOnly
         ? formatterResult
         : (formatterResult as FormatterResultWithHtml).html || (formatterResult as FormatterResultWithText).text;
       applyHtmlToElement(cellDiv, cellResult as string | HTMLElement, this._options);
@@ -5998,7 +6004,9 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     if (formatterResult === null || formatterResult === undefined) {
       formatterResult = '';
     }
-    if (isPrimitiveOrHTML(formatterResult)) {
+    const isContentOnly = isPrimitiveOrHTML(formatterResult);
+    this.applyFormatterStyle(cellNode, isContentOnly ? undefined : (formatterResult as FormatterResultObject).style);
+    if (isContentOnly) {
       applyHtmlToElement(cellNode, formatterResult as string | HTMLElement, this._options);
       return;
     }
@@ -6015,6 +6023,27 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     }
     if ((formatterResult as FormatterResultObject).toolTip) {
       cellNode.setAttribute('title', (formatterResult as FormatterResultObject).toolTip!);
+    }
+  }
+
+  /** Replaces formatter-owned declarations via the CSSOM, preserving unrelated inline styles. */
+  protected applyFormatterStyle(cellNode: HTMLElement, style?: FormatterResultObject['style']): void {
+    const previous = this.formatterStyleProps.get(cellNode);
+    if (!previous && !style) {
+      return;
+    }
+    const targets = [cellNode, ...(this.formatterStyleContinuations.get(cellNode) ?? [])];
+    previous?.forEach((prop) => targets.forEach((target) => target.style.removeProperty(prop)));
+    if (style) {
+      const parsed = cellNode.ownerDocument.createElement('div').style;
+      Object.assign(parsed, typeof style === 'string' ? { cssText: style } : style);
+      const properties = Array.from(parsed);
+      for (const prop of properties) {
+        targets.forEach((target) => target.style.setProperty(prop, parsed.getPropertyValue(prop), parsed.getPropertyPriority(prop)));
+      }
+      this.formatterStyleProps.set(cellNode, properties);
+    } else {
+      this.formatterStyleProps.delete(cellNode);
     }
   }
 
@@ -6761,6 +6790,7 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     });
 
     host.classList.toggle('slick-cell-colspan-shared-edge', !this._options.rtl);
+    this.formatterStyleContinuations.set(host, fragments);
     this.rowsCache[row].cellSpanFragments[cell] = fragments;
     this.rowsCache[row].cellSpanSegments[cell] = segments;
     this.updateColspanFragmentGeometry(host, segments, fragments);
