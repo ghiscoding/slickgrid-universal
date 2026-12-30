@@ -8,7 +8,7 @@ import { SlickHybridSelectionModel } from '../../extensions/index.js';
 import { copyCellToClipboard } from '../../formatters/formatterUtilities.js';
 import { SelectionModel } from '../../index.js';
 import type { Column, CustomDataView, EditCommand, Editor, FormatterResultWithHtml, FormatterResultWithText, GridOption } from '../../interfaces/index.js';
-import { SlickEvent, SlickEventData, SlickGlobalEditorLock, SlickRange } from '../slickCore.js';
+import { SlickEditorLock, SlickEvent, SlickEventData, SlickGlobalEditorLock, SlickRange } from '../slickCore.js';
 import { SlickDataView } from '../slickDataView.js';
 import { SlickGrid } from '../slickGrid.js';
 
@@ -9558,6 +9558,45 @@ describe('SlickGrid core file', () => {
           container.querySelector('.grid-canvas-left')!.dispatchEvent(event);
 
           expect(onKeyDownSpy).toHaveBeenCalled();
+        });
+
+        it.each([
+          { row: 0, enableAddRow: false, expectedRow: 1, editing: true },
+          { row: 1, enableAddRow: false, expectedRow: 1, editing: false },
+          { row: 1, enableAddRow: true, expectedRow: 2, editing: true },
+        ])('should handle Enter with autoEdit at row $row when enableAddRow is $enableAddRow', ({ row, enableAddRow, expectedRow, editing }) => {
+          const columns = [
+            { id: 'name', field: 'name', name: 'Name' },
+            { id: 'age', field: 'age', name: 'Age', editorClass: InputEditor },
+          ] as Column[];
+          const data = [
+            { id: 0, name: 'John', age: 20 },
+            { id: 1, name: 'Jane', age: 30 },
+          ];
+          grid = new SlickGrid<any, Column>(container, data, columns, {
+            ...defaultOptions,
+            enableCellNavigation: true,
+            editable: true,
+            autoEdit: true,
+            autoCommitEdit: false,
+            autoHeight: true,
+            editorLock: new SlickEditorLock(),
+            enableAddRow,
+          });
+          // The test DOM does not calculate cell positions.
+          for (let index = 0; index < data.length + Number(enableAddRow); index++) {
+            const cell = grid.getCellNode(index, 1)!;
+            vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, index * grid.getOptions().rowHeight!, 0, 0));
+          }
+          grid.setActiveCell(row, 1);
+          grid.editActiveCell(InputEditor as any, true);
+          expect(grid.getCellEditor()).toBeTruthy();
+
+          container.querySelector('.grid-canvas-left')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+          expect(grid.getActiveCell()).toEqual(expect.objectContaining({ row: expectedRow, cell: 1 }));
+          expect(Boolean(grid.getCellEditor())).toBe(editing);
+          expect(grid.getEditorLock().isActive()).toBe(editing);
         });
 
         it('should commit editor & set focus to next down cell when triggering Enter key with an active Editor', () => {
