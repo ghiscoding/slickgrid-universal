@@ -169,7 +169,7 @@ export function getInnerSize(elm: HTMLElement, type: 'height' | 'width'): number
       size -= sideSize;
     }
   }
-  return size;
+  return Math.max(0, size);
 }
 
 /** Get a DOM element style property value by calling getComputedStyle() on the element */

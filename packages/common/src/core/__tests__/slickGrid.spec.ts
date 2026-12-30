@@ -136,6 +136,32 @@ describe('SlickGrid core file', () => {
     skipGridDestroy = false;
   });
 
+  it.each([
+    ['border-box', 190],
+    ['content-box', 200],
+  ])('should size the viewport inside a padded %s container', (boxSizing, height) => {
+    const style = document.createElement('style');
+    style.textContent = '.slick-header-root, .slick-content-root { position: absolute; }';
+    document.body.appendChild(style);
+    container.style.cssText = `box-sizing: ${boxSizing}; height: 200px; padding: 5px 20px 3px 10px; border: 1px solid;`;
+    grid = new SlickGrid(container, [], [{ id: 'a', field: 'a', name: 'A' }], { ...defaultOptions, showColumnHeader: false });
+    grid.init();
+
+    const header = container.querySelector<HTMLElement>('.slick-header-root')!;
+    const content = container.querySelector<HTMLElement>('.slick-content-root')!;
+    expect(grid.getViewportWidth()).toBe(DEFAULT_GRID_WIDTH - 30);
+    expect(grid.getViewportHeight()).toBe(height);
+    expect(header.style.width).toBe('calc(100% - 30px)');
+    expect(content.style.width).toBe('calc(100% - 30px)');
+    expect(content.style.top).toBe('5px');
+
+    container.style.padding = '0';
+    grid.resizeCanvas();
+    expect(header.style.width).toBe('100%');
+    expect(content.style.width).toBe('100%');
+    expect(content.style.top).toBe('0px');
+  });
+
   it('should be able to instantiate SlickGrid without DataView', () => {
     const columns = [{ id: 'firstName', field: 'firstName', name: 'First Name' }] as Column[];
     grid = new SlickGrid<any, Column>('#myGrid', [], columns, defaultOptions);

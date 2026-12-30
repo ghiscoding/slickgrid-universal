@@ -1379,8 +1379,6 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       // v11 uses one live content root for both pinned and center columns.
       this._headerRoot.style.left = '';
       this._contentRoot.style.left = '';
-      Utils.width(this._headerRoot, '100%');
-      Utils.width(this._contentRoot, '100%');
       Utils.width(this._headerRowScrollerL, '100%');
       Utils.width(this._headerRowL, this.canvasWidth);
 
@@ -6221,7 +6219,8 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       }
     } else {
       const style = getComputedStyle(this._container);
-      const containerBoxH = style.boxSizing !== 'content-box' ? this.getVBoxDelta(this._container) : 0;
+      const paddingH = Utils.toFloat(style.paddingTop) + Utils.toFloat(style.paddingBottom);
+      const borderH = Utils.toFloat(style.borderTopWidth) + Utils.toFloat(style.borderBottomWidth);
       const topHeaderH =
         this._options.createTopHeaderPanel && this._options.showTopHeaderPanel
           ? this._options.topHeaderPanelHeight! + this.getVBoxDelta(this._topHeaderPanelScroller)
@@ -6233,18 +6232,11 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       const columnNamesH = this._options.showColumnHeader ? Utils.toFloat(Utils.height(this._headerScroller[0]) as number) : 0;
       // `min-height` can make the rendered box taller than its inline `height`.
       // Measure the effective box so docking budgets are reflected in the child viewport.
-      const containerHeight = Math.max(Utils.toFloat(style.height), this._container.getBoundingClientRect().height || 0);
-      this.viewportH =
-        containerHeight -
-        Utils.toFloat(style.paddingTop) -
-        Utils.toFloat(style.paddingBottom) -
-        this.topPanelH -
-        topHeaderH -
-        preHeaderH -
-        this.headerRowH -
-        columnNamesH -
-        this.footerRowH -
-        containerBoxH;
+      const containerHeight = Math.max(
+        Utils.toFloat(style.height) - (style.boxSizing === 'border-box' ? paddingH + borderH : 0),
+        this._container.getBoundingClientRect().height - paddingH - borderH
+      );
+      this.viewportH = containerHeight - this.topPanelH - topHeaderH - preHeaderH - this.headerRowH - columnNamesH - this.footerRowH;
     }
 
     this.numVisibleRows = Math.ceil(this.viewportH / this._options.rowHeight!);
@@ -6361,6 +6353,14 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       }
 
       const isStickyHeader = this.applyAutoHeightStickyHeader();
+      const containerStyle = getComputedStyle(this._container);
+      const paddingX = Utils.toFloat(containerStyle.paddingLeft) + Utils.toFloat(containerStyle.paddingRight);
+      const contentIsAbsolute = getComputedStyle(this._contentRoot).position === 'absolute';
+      Utils.width(
+        this._headerRoot,
+        paddingX && getComputedStyle(this._headerRoot).position === 'absolute' ? `calc(100% - ${paddingX}px)` : '100%'
+      );
+      Utils.width(this._contentRoot, paddingX && contentIsAbsolute ? `calc(100% - ${paddingX}px)` : '100%');
       let topHeightOffset = Utils.height(this._headerRoot);
       if (topHeightOffset) {
         topHeightOffset += this._options.showTopHeaderPanel ? this._options.topHeaderPanelHeight! : 0;
@@ -6370,7 +6370,11 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
           (this._options.showPreHeaderPanel ? this._options.preHeaderPanelHeight! : 0);
       }
       // A sticky header root stays in the normal flow, so the content root must not be offset below it.
-      Utils.setStyleSize(this._contentRoot, 'top', isStickyHeader ? 0 : topHeightOffset);
+      Utils.setStyleSize(
+        this._contentRoot,
+        'top',
+        isStickyHeader ? 0 : topHeightOffset + (contentIsAbsolute ? Utils.toFloat(containerStyle.paddingTop) : 0)
+      );
       Utils.height(this._contentRoot, this.paneTopH);
 
       if (!this._options.autoHeight) {
