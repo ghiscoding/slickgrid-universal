@@ -1,7 +1,7 @@
 import type { BasePubSubService } from '@slickgrid-universal/event-pub-sub';
 import { createDomElement, findWidthOrDefault, getOffset, isDefined } from '@slickgrid-universal/utils';
 
-import { SlickEvent, SlickEventData, SlickEventHandler, Utils as SlickUtils } from '../core/slickCore.js';
+import { SlickEvent, SlickEventData, SlickEventHandler, SlickSelectionUtils, Utils as SlickUtils } from '../core/slickCore.js';
 import { type SlickGrid } from '../core/slickGrid.js';
 import type { UsabilityOverrideFn } from '../enums/usabilityOverrideFn.type.js';
 import {
@@ -166,7 +166,7 @@ export class SlickRowMoveManager {
   }
 
   isHandlerColumn(columnIndex: number | string): boolean {
-    return /move|selectAndMove/.test(this._grid.getColumnByIdx(+columnIndex)?.behavior || '');
+    return SlickSelectionUtils.isRowMoveColumn(this._grid.getColumnByIdx(+columnIndex)?.behavior);
   }
 
   // --
@@ -267,11 +267,13 @@ export class SlickRowMoveManager {
     if (isDefined(cell)) {
       const dataContext = this._grid.getDataItem(cell.row);
       if (this.checkUsabilityOverride(cell.row, dataContext, this._grid)) {
-        if (this._addonOptions.cancelEditOnDrag && this._grid.getEditorLock().isActive()) {
-          this._grid.getEditorLock().cancelCurrentEdit();
+        if (!this.isHandlerColumn(cell.cell)) {
+          return false;
         }
 
-        if (this._grid.getEditorLock().isActive() || !this.isHandlerColumn(cell.cell)) {
+        const editorLock = this._grid.getEditorLock();
+        const editFinished = this._addonOptions.cancelEditOnDrag ? editorLock.cancelCurrentEdit() : editorLock.commitCurrentEdit();
+        if (!editFinished || editorLock.isActive()) {
           return false;
         }
 

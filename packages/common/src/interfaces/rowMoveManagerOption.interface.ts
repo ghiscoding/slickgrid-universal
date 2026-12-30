@@ -8,7 +8,7 @@ export interface RowMoveManagerOption {
    */
   autoScrollWhenDrag?: boolean;
 
-  /** Defaults to false, option to cancel editing while dragging a row */
+  /** Discard the active edit when dragging a row by its move handle. Defaults to false, which saves the edit and blocks the drag if validation fails. */
   cancelEditOnDrag?: boolean;
 
   /**

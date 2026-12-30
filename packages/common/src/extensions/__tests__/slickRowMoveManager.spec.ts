@@ -21,8 +21,8 @@ const mockGridOptions = {
 } as GridOption;
 
 const getEditorLockMock = {
-  cancelCurrentEdit: vi.fn(),
-  commitCurrentEdit: vi.fn(),
+  cancelCurrentEdit: vi.fn(() => true),
+  commitCurrentEdit: vi.fn(() => true),
   isActive: vi.fn(),
 };
 
@@ -455,6 +455,7 @@ describe('SlickRowMoveManager Plugin', () => {
     const mockSlickRow = document.createElement('div');
     mockSlickRow.className = 'slick-row';
     vi.spyOn(gridStub, 'getCellFromEvent').mockReturnValue({ cell: 1, row: mockNewMovedRow });
+    vi.spyOn(gridStub, 'getColumnByIdx').mockReturnValue({ ...mockColumns[1], behavior: 'move' });
 
     plugin.init(gridStub, { cancelEditOnDrag: true });
     vi.spyOn(gridStub.getEditorLock(), 'isActive').mockReturnValue(true);
