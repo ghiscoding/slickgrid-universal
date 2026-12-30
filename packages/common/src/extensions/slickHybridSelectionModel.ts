@@ -1,6 +1,6 @@
 import { isDefined } from '@slickgrid-universal/utils';
 
-import { SlickEvent, SlickEventData, SlickEventHandler, SlickRange } from '../core/slickCore.js';
+import { SlickEvent, SlickEventData, SlickEventHandler, SlickRange, SlickSelectionUtils } from '../core/slickCore.js';
 import type { SlickDataView } from '../core/slickDataView.js';
 import type { SlickGrid } from '../core/slickGrid.js';
 import type { SelectionModel } from '../enums/selectionModel.type.js';
@@ -635,9 +635,7 @@ export class SlickHybridSelectionModel implements SelectionModel<HybridSelection
 
   /** is the column a column Row Move OR Select Row Move */
   isHandlerColumn(columnIndex: number): boolean {
-    const columns = this._grid.getColumns();
-    const col = columns[columnIndex].behavior || '';
-    return /move|selectAndMove/.test(col);
+    return SlickSelectionUtils.isRowMoveColumn(this._grid.getColumns()[columnIndex]?.behavior);
   }
 
   protected handleBeforeCellRangeSelected(e: SlickEventData, cell: { row: number; cell: number }): boolean | void {

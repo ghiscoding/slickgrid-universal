@@ -844,6 +844,10 @@ export class Utils {
 }
 
 export class SlickSelectionUtils {
+  public static isRowMoveColumn(behavior?: string): boolean {
+    return /move|selectAndMove/.test(behavior ?? '');
+  }
+
   //   |---0----|---1----|---2----|---3----|---4----|---5----|
   // 0 |        |        |        |     ^  |        |        |
   //   |--------|--------|--------|--------|--------|--------|

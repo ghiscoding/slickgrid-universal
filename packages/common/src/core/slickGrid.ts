@@ -8166,7 +8166,9 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       return false;
     }
 
-    if (this.currentEditor && !this.getEditorLock().commitCurrentEdit()) {
+    // Let the row move manager apply cancelEditOnDrag.
+    const isRowMoveCell = SlickSelectionUtils.isRowMoveColumn(this.columns[cell.cell]?.behavior);
+    if (this.currentEditor && !isRowMoveCell && !this.getEditorLock().commitCurrentEdit()) {
       return false;
     }
 
