@@ -7,7 +7,16 @@ import { AutocompleterEditor, CheckboxEditor, InputEditor, LongTextEditor } from
 import { SlickHybridSelectionModel } from '../../extensions/index.js';
 import { copyCellToClipboard } from '../../formatters/formatterUtilities.js';
 import { SelectionModel } from '../../index.js';
-import type { Column, CustomDataView, EditCommand, Editor, FormatterResultWithHtml, FormatterResultWithText, GridOption } from '../../interfaces/index.js';
+import type {
+  Column,
+  CustomDataView,
+  EditCommand,
+  Editor,
+  FormatterResultWithHtml,
+  FormatterResultWithText,
+  GridOption,
+  ItemMetadata,
+} from '../../interfaces/index.js';
 import { SlickEditorLock, SlickEvent, SlickEventData, SlickGlobalEditorLock, SlickRange } from '../slickCore.js';
 import { SlickDataView } from '../slickDataView.js';
 import { SlickGrid } from '../slickGrid.js';
@@ -3886,6 +3895,79 @@ describe('SlickGrid core file', () => {
         const result = grid.getCellEditor();
 
         expect(result).toBeFalsy();
+      });
+
+      describe('editorAllow', () => {
+        const createGrid = (column: Partial<Column>, options?: Partial<GridOption>, metadata?: ItemMetadata) => {
+          const dataView = new SlickDataView();
+          dataView.setItems(items.slice(0, 2));
+          vi.spyOn(dataView, 'getItemMetadata').mockImplementation((row) => (row === 0 ? metadata : undefined));
+          grid = new SlickGrid(container, dataView, [{ id: 'age', field: 'age', editorClass: InputEditor, ...column }], {
+            ...defaultOptions,
+            autoHeight: true,
+            editable: true,
+            autoEdit: false,
+            autoEditNewRow: false,
+            ...options,
+          });
+        };
+
+        const openEditor = (row: number) => {
+          vi.spyOn(grid, 'getCellFromPoint').mockReturnValueOnce({ row, cell: 0 });
+          grid.setActiveCell(row, 0);
+          expect(grid.getActiveCell()).toEqual({ row, cell: 0 });
+          grid.editActiveCell();
+          const opened = !!grid.getCellEditor();
+          grid.getEditorLock()?.cancelCurrentEdit();
+          return opened;
+        };
+
+        it('passes the cell context and blocks editing before onBeforeEditCell', () => {
+          const editorAllow = vi.fn((_row, _cell, _grid, item) => item?.age < 30);
+          createGrid({ editorAllow }, { enableAddRow: true });
+          const beforeEdit = vi.spyOn(grid.onBeforeEditCell, 'notify');
+
+          expect(openEditor(0)).toBe(false);
+          expect(openEditor(2)).toBe(false);
+          expect(beforeEdit).not.toHaveBeenCalled();
+          expect(openEditor(1)).toBe(true);
+          expect(editorAllow).toHaveBeenCalledWith(1, 0, grid, items[1]);
+          expect(editorAllow).toHaveBeenCalledWith(2, 0, grid, undefined);
+        });
+
+        it('resolves metadata by column ID before index and lets null lift the column rule', () => {
+          createGrid({ editorAllow: () => false }, undefined, { columns: { age: { editorAllow: null }, 0: { editorAllow: () => false } } });
+
+          expect(openEditor(0)).toBe(true);
+          expect(openEditor(1)).toBe(false);
+        });
+
+        it('checks the rule when opening an editor with F2', () => {
+          const editorAllow = vi.fn(() => false);
+          createGrid({ editorAllow });
+          grid.setActiveCell(0, 0);
+          const pressF2 = () => grid.getCellNode(0, 0)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+
+          pressF2();
+          expect(grid.getCellEditor()).toBeFalsy();
+          editorAllow.mockReturnValue(true);
+          pressF2();
+          expect(grid.getCellEditor()).toBeTruthy();
+        });
+
+        it('uses index metadata before the factory and otherwise uses the factory rule', () => {
+          const getEditorAllowFn = vi.fn(() => () => false);
+          createGrid(
+            { editorClass: undefined },
+            { editorFactory: { getEditor: () => InputEditor, getEditorAllowFn } },
+            { columns: { 0: { editorAllow: () => true } } }
+          );
+
+          expect(openEditor(0)).toBe(true);
+          expect(getEditorAllowFn).not.toHaveBeenCalled();
+          expect(openEditor(1)).toBe(false);
+          expect(getEditorAllowFn).toHaveBeenCalledWith(expect.objectContaining({ id: 'age' }));
+        });
       });
 
       it('should do nothing when trying to commit unchanged Age field Editor', () => {

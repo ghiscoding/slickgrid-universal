@@ -1,8 +1,9 @@
 import type { Column, Editor, EditorConstructor, Formatter, GroupTotalsFormatter } from './index.js';
 
+/** Use `editorClass` to override the editor for a cell and `editorAllow` to control whether it opens. */
 export type ColumnMetadata = Pick<
   Column,
-  'colspan' | 'rowspan' | 'cssClass' | 'editor' | 'editorClass' | 'focusable' | 'formatter' | 'selectable'
+  'colspan' | 'rowspan' | 'cssClass' | 'editor' | 'editorAllow' | 'editorClass' | 'focusable' | 'formatter' | 'selectable'
 >;
 
 /**

@@ -478,6 +478,19 @@ const columnDefinition = [
 ```
 
 ## Disabling specific cell edit
+
+Set `editorAllow` on an editable column to decide which cells can open an inline editor. For example, add this property to a column definition to keep locked items read-only during inline editing.
+
+```ts
+editorAllow: (_row, _cell, _grid, item) => !item?.locked,
+```
+
+The callback receives the grid row and cell indexes, the grid instance, and the data item. The item is `undefined` on the Add New row. A falsy result blocks the editor before `onBeforeEditCell` fires.
+
+Configure the editor with `editor: { model: Editors.float }`, for example. The grid setup maps `editor.model` to `editorClass`, which the core grid uses to resolve the editor. To override the editor in cell metadata, use `editorClass`.
+
+The grid looks for `editorAllow` in cell metadata by column ID, then by column index, then in the column definition, and finally in `editorFactory.getEditorAllowFn(column)`. A value of `null` clears any rule at a lower priority. This rule controls inline editor activation. Paste, drag-fill, and programmatic updates have their own controls.
+
 This can be answered by searching on Stack Overflow Stack Overflow and this is the best [answer](https://stackoverflow.com/questions/10491676/disabling-specific-cell-edit-in-slick-grid) found.
 
 More info can be found in this [Docs - Grid & DataView Events](../events/grid-dataview-events.md).

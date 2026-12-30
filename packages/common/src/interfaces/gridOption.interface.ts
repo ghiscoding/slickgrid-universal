@@ -22,6 +22,7 @@ import type {
   DockingOption,
   DraggableGrouping,
   EditCommand,
+  EditorAllowFn,
   EditorConstructor,
   EmptyWarning,
   ExcelCopyBufferOption,
@@ -392,8 +393,8 @@ export interface GridOption<C extends Column = Column> {
   /** option to intercept edit commands and implement undo support. */
   editCommandHandler?: (item: any, column: C, command: EditCommand) => void;
 
-  /** Editor classes factory */
-  editorFactory?: null | { getEditor: (col: C) => EditorConstructor };
+  /** Supplies a fallback editor constructor and, optionally, a fallback `editorAllow` rule. */
+  editorFactory?: null | { getEditor: (col: C) => EditorConstructor; getEditorAllowFn?: (col: C) => EditorAllowFn | null | undefined };
 
   /** a global singleton editor lock. */
   editorLock?: SlickEditorLock;
