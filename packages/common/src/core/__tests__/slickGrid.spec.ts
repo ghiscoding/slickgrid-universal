@@ -162,6 +162,32 @@ describe('SlickGrid core file', () => {
     expect(content.style.top).toBe('0px');
   });
 
+  it.each([
+    ['border-box', '67px'],
+    ['content-box', '55px'],
+  ])('should size an auto-height %s container and offset its content below the header', (boxSizing, height) => {
+    container.style.cssText = `box-sizing: ${boxSizing}; border: 2px solid; padding: 5px 0 3px;`;
+    grid = new SlickGrid(container, [{ a: 1 }], [{ id: 'a', field: 'a', name: 'A' }], {
+      ...defaultOptions,
+      autoHeight: true,
+      rowHeight: 25,
+      showColumnHeader: false,
+      createTopHeaderPanel: true,
+      showTopHeaderPanel: true,
+      topHeaderPanelHeight: 30,
+    });
+    grid.init();
+
+    const content = container.querySelector<HTMLElement>('.slick-content-root')!;
+    expect(container.style.height).toBe(height);
+    expect(content.style.top).toBe('0px');
+
+    grid.setOptions({ autoHeight: false, showHeaderRow: true, headerRowHeight: 28 });
+    grid.resizeCanvas();
+    expect(content.style.position).toBe('');
+    expect(content.style.top).toBe('30px');
+  });
+
   it('should be able to instantiate SlickGrid without DataView', () => {
     const columns = [{ id: 'firstName', field: 'firstName', name: 'First Name' }] as Column[];
     grid = new SlickGrid<any, Column>('#myGrid', [], columns, defaultOptions);
@@ -3393,6 +3419,7 @@ describe('SlickGrid core file', () => {
           const contentRootElm = container.querySelector('.slick-content-root') as HTMLDivElement;
           Object.defineProperty(topHeaderPanelElm, 'offsetHeight', { configurable: true, value: 31 });
           Object.defineProperty(headerRootElm, 'offsetHeight', { configurable: true, value: 50 });
+          vi.spyOn(headerRootElm, 'getBoundingClientRect').mockReturnValue({ height: 50 } as DOMRect);
           grid.resizeCanvas();
 
           expect(grid.getViewportHeight()).toBe(DEFAULT_COLUMN_HEIGHT * data.length);
@@ -3410,7 +3437,7 @@ describe('SlickGrid core file', () => {
           expect(container.classList.contains('slick-auto-height-sticky-header')).toBe(false);
           expect(container.style.getPropertyValue('--slick-sticky-topheader-height')).toBe('');
           expect(container.style.getPropertyValue('--slick-sticky-header-height')).toBe('');
-          expect(contentRootElm.style.top).toBe('40px');
+          expect(contentRootElm.style.top).toBe('50px');
         });
 
         it('should use "autoHeight" without sticky header layers when it is a boolean', () => {

@@ -6338,9 +6338,12 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
       // The top viewport does not contain the top panel or header row
       this.viewportTopH = this.paneTopH - this.topPanelH - this.headerRowH - this.footerRowH - dockingHorizontalScrollbarHeight;
 
+      const containerStyle = getComputedStyle(this._container);
       if (this._options.autoHeight) {
         let fullHeight = this.paneTopH + this._headerRoot.offsetHeight;
-        fullHeight += this.getVBoxDelta(this._container);
+        if (containerStyle.boxSizing === 'border-box') {
+          fullHeight += this.getVBoxDelta(this._container);
+        }
         if (this._options.showTopHeaderPanel) {
           fullHeight += this._options.topHeaderPanelHeight! + this.getVBoxDelta(this._topHeaderPanelScroller);
         }
@@ -6349,11 +6352,11 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         this._contentRoot.style.position = 'relative';
       } else if (this.autoHeightContainerSizeApplied) {
         this._container.style.height = '';
+        this._contentRoot.style.position = '';
         this.autoHeightContainerSizeApplied = false;
       }
 
       const isStickyHeader = this.applyAutoHeightStickyHeader();
-      const containerStyle = getComputedStyle(this._container);
       const paddingX = Utils.toFloat(containerStyle.paddingLeft) + Utils.toFloat(containerStyle.paddingRight);
       const contentIsAbsolute = getComputedStyle(this._contentRoot).position === 'absolute';
       Utils.width(
@@ -6361,19 +6364,13 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
         paddingX && getComputedStyle(this._headerRoot).position === 'absolute' ? `calc(100% - ${paddingX}px)` : '100%'
       );
       Utils.width(this._contentRoot, paddingX && contentIsAbsolute ? `calc(100% - ${paddingX}px)` : '100%');
-      let topHeightOffset = Utils.height(this._headerRoot);
-      if (topHeightOffset) {
-        topHeightOffset += this._options.showTopHeaderPanel ? this._options.topHeaderPanelHeight! : 0;
-      } else {
-        topHeightOffset =
-          (this._options.showHeaderRow ? this._options.headerRowHeight! : 0) +
-          (this._options.showPreHeaderPanel ? this._options.preHeaderPanelHeight! : 0);
-      }
+      const headerHeight = Utils.height(this._headerRoot) || (this._options.showPreHeaderPanel ? this._options.preHeaderPanelHeight! : 0);
+      const topHeaderHeight = !this._options.autoHeight && this._options.showTopHeaderPanel ? this._options.topHeaderPanelHeight! : 0;
       // A sticky header root stays in the normal flow, so the content root must not be offset below it.
       Utils.setStyleSize(
         this._contentRoot,
         'top',
-        isStickyHeader ? 0 : topHeightOffset + (contentIsAbsolute ? Utils.toFloat(containerStyle.paddingTop) : 0)
+        isStickyHeader ? 0 : headerHeight + topHeaderHeight + (contentIsAbsolute ? Utils.toFloat(containerStyle.paddingTop) : 0)
       );
       Utils.height(this._contentRoot, this.paneTopH);
 
