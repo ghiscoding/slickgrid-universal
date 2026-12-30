@@ -2344,6 +2344,50 @@ describe('SlickGrid core file', () => {
     const cellNodeElm = document.createElement('div');
     cellNodeElm.className = 'slick-cell';
 
+    it('applies formatter styles on render and replaces them on cell and row updates', () => {
+      const dataView = new SlickDataView();
+      dataView.setItems([{ id: 0, firstName: 'Row 0' }]);
+      let style: FormatterResultWithText['style'] = 'color: red !important; font-weight: bold';
+      const styledColumns: Column[] = [
+        {
+          ...columns[0],
+          formatter: (_row, _cell, value) => ({ text: value, style }),
+        },
+      ];
+      grid = new SlickGrid('#myGrid', dataView, styledColumns, defaultOptions);
+      grid.render();
+      const cell = grid.getCellNode(0, 0)!;
+      cell.style.height = '50px';
+
+      expect(cell.textContent).toBe('Row 0');
+      expect(cell.style.color).toBe('red');
+      expect(cell.style.getPropertyPriority('color')).toBe('important');
+      expect(cell.style.fontWeight).toBe('bold');
+
+      style = { color: 'blue' };
+      grid.updateCell(0, 0);
+      expect(cell.style.color).toBe('blue');
+      expect(cell.style.fontWeight).toBe('');
+
+      style = undefined;
+      grid.updateRow(0);
+      expect(cell.style.color).toBe('');
+      expect(cell.style.height).toBe('50px');
+    });
+
+    it('clears formatter styles when a formatter returns a DOM element', () => {
+      grid = new SlickGrid('#myGrid', dv, columns, defaultOptions);
+      const cell = document.createElement('div');
+      const content = document.createElement('span');
+      content.style.color = 'blue';
+
+      grid.applyFormatResultToCellNode({ html: content, style: { color: 'red' } }, cell);
+      expect(cell.style.color).toBe('red');
+      grid.applyFormatResultToCellNode(content, cell);
+      expect(cell.style.color).toBe('');
+      expect(content.style.color).toBe('blue');
+    });
+
     it('should expect cell target to be empty string when formatter result is null', () => {
       const formatterResult = null as any;
 

@@ -8,6 +8,9 @@ export interface FormatterResultObject {
   /** Optional tooltip text when hovering the cell div container. */
   toolTip?: string;
 
+  /** Inline styles for the cell container, replaced on each format. Leave cell positioning and sizing to the grid. */
+  style?: string | Partial<CSSStyleDeclaration>;
+
   /**
    * optionally insert an HTML element after the element target
    * for example we use this technique to take a div containing the row detail and insert it after the `.slick-cell`

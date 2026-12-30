@@ -194,6 +194,15 @@ const myCustomCheckboxFormatter: Formatter = (row: number, cell: number, value: 
 
 #### Example with `FormatterResultObject` instead of a string
 
+A formatter result with `text` or `html` can set inline styles on the cell container with `style`. Pass a CSS declaration string or an object with camel-cased CSS properties. Each formatting pass replaces the previous formatter style. Omit `style` to clear it. Leave cell positioning and sizing to the grid.
+
+```ts
+const colorFormatter: Formatter = (_row, _cell, value) => ({
+  text: String(value),
+  style: { backgroundColor: String(value) },
+});
+```
+
 Using this object return type will provide the user the same look and feel, it will actually be quite different. The major difference is that all of the options (`addClasses`, `tooltip`, ...) will be added the CSS container of the cell instead of the content of that container. For example a typically cell looks like the following `<div class="slick-cell l4 r4">Task 4</div>` and if use `addClasses: 'red'`, it will end up being `<div class="slick-cell l4 r4 red">Task 4</div>` while if we use a string output of let say `<span class="red">${value></span>`, then our final result of the cell will be `<div class="slick-cell l4 r4"><span class="red">Task 4</span></div>`. This can be useful if you plan to use multiple Formatters and don't want to lose or overwrite the previous Formatter result (we do that in our project).
 
 ```ts
