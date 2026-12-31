@@ -876,15 +876,24 @@ describe('SlickGrid unified pinning', () => {
     expect([...fragments].every((fragment) => !fragment.classList.contains('selected'))).toBe(true);
   });
 
-  it('updates formatter styles across a colspan spanning pinned bands', () => {
+  it.each(['plain object', 'CSSStyleDeclaration'])('updates %s formatter styles across a colspan spanning pinned bands', (styleType) => {
     const spanData = {
       getLength: () => data.length,
       getItem: (row: number) => data[row],
       getItemMetadata: (row: number) => (row === 0 ? { columns: { 0: { colspan: columns.length } } } : undefined),
     };
     let color = 'red';
+    const declaration = document.createElement('div').style;
     const spanColumns: Column[] = columns.map((column) =>
-      column.id === 'a' ? { ...column, formatter: () => (color ? { text: 'Spanned', style: { color } } : 'Spanned') } : column
+      column.id === 'a'
+        ? {
+            ...column,
+            formatter: () => {
+              declaration.color = color;
+              return color ? { text: 'Spanned', style: styleType === 'CSSStyleDeclaration' ? declaration : { color } } : 'Spanned';
+            },
+          }
+        : column
     );
     const slickGrid = createGrid({ pinning: { columns: { left: ['a'], right: ['d'] } } } as GridOption, spanColumns, spanData as any);
     const row = container.querySelector<HTMLElement>('[data-row="0"]')!;

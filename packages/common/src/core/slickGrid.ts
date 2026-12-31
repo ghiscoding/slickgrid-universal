@@ -6077,8 +6077,13 @@ export class SlickGrid<TData = any, C extends Column<TData> = Column<TData>, O e
     const targets = [cellNode, ...(this.formatterStyleContinuations.get(cellNode) ?? [])];
     previous?.forEach((prop) => targets.forEach((target) => target.style.removeProperty(prop)));
     if (style) {
-      const parsed = cellNode.ownerDocument.createElement('div').style;
-      Object.assign(parsed, typeof style === 'string' ? { cssText: style } : style);
+      let parsed: CSSStyleDeclaration;
+      if (style instanceof CSSStyleDeclaration) {
+        parsed = style;
+      } else {
+        parsed = cellNode.ownerDocument.createElement('div').style;
+        Object.assign(parsed, typeof style === 'string' ? { cssText: style } : style);
+      }
       const properties = Array.from(parsed);
       for (const prop of properties) {
         targets.forEach((target) => target.style.setProperty(prop, parsed.getPropertyValue(prop), parsed.getPropertyPriority(prop)));
