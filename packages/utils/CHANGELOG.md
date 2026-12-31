@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.3.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.2.0...v11.3.0) (2026-12-31)
+
+### Bug Fixes
+
+* **core:** keep the grid inside its container padding ([#3027](https://github.com/ghiscoding/slickgrid-universal/issues/3027)) ([41c061c](https://github.com/ghiscoding/slickgrid-universal/commit/41c061c883904e556faa87c917c54518b4ee396b)) - by @ghiscoding
+
 ## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
 
 **Note:** Version bump only for package @slickgrid-universal/utils

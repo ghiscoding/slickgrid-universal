@@ -4,6 +4,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.3.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.2.0...v11.3.0) (2026-12-31)
+
+### Bug Fixes
+
+* **filters:** EndsWith should not become StartsWith in GraphQL/SQL ([#3018](https://github.com/ghiscoding/slickgrid-universal/issues/3018)) ([eda6a57](https://github.com/ghiscoding/slickgrid-universal/commit/eda6a572858606f3354563690f18986118382379)) - by @youdie006
+* **sql:** escape single quotes in search terms only once ([#3032](https://github.com/ghiscoding/slickgrid-universal/issues/3032)) ([ee1fa83](https://github.com/ghiscoding/slickgrid-universal/commit/ee1fa837a92077b8cc728e030007a1cf7f07887b)) - by @youdie006
+
 ## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
 
 **Note:** Version bump only for package @slickgrid-universal/sql

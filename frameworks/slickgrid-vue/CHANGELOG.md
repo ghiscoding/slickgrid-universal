@@ -4,6 +4,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.3.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.2.0...v11.3.0) (2026-12-31)
+
+### Features
+
+* add isClick to grid selection events ([#3026](https://github.com/ghiscoding/slickgrid-universal/issues/3026)) ([19060bf](https://github.com/ghiscoding/slickgrid-universal/commit/19060bf8610fb5f5164fb829366320ad228d27ba)) - by @ghiscoding
+* **core:** add disableHeaderSort() to pause header sorting ([#3023](https://github.com/ghiscoding/slickgrid-universal/issues/3023)) ([68bf9b4](https://github.com/ghiscoding/slickgrid-universal/commit/68bf9b46b7c044dc33c32cbe6d140db31491409c)) - by @ghiscoding
+* **core:** add editorAllow for per-cell inline editing ([#3025](https://github.com/ghiscoding/slickgrid-universal/issues/3025)) ([604a6be](https://github.com/ghiscoding/slickgrid-universal/commit/604a6be5b3562e716e5d52440e5341881606af56)) - by @ghiscoding
+* **grid:** support inline styles in formatter results ([#3022](https://github.com/ghiscoding/slickgrid-universal/issues/3022)) ([a419a6d](https://github.com/ghiscoding/slickgrid-universal/commit/a419a6dd9cfa5653839b50b8516ad8364f78a314)) - by @ghiscoding
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([#3014](https://github.com/ghiscoding/slickgrid-universal/issues/3014)) ([4fe04d3](https://github.com/ghiscoding/slickgrid-universal/commit/4fe04d3f5975c29a289a9d746067637877432e37)) - by @renovate-bot
+* restore column dragging and clipboard behavior ([#3009](https://github.com/ghiscoding/slickgrid-universal/issues/3009)) ([e8d3024](https://github.com/ghiscoding/slickgrid-universal/commit/e8d30241ba649544e5ed112d35363cf0783770ee)) - by @ghiscoding
+
 ## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
 
 ### Features

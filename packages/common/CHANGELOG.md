@@ -4,6 +4,36 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.3.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.2.0...v11.3.0) (2026-12-31)
+
+### Features
+
+* add isClick to grid selection events ([#3026](https://github.com/ghiscoding/slickgrid-universal/issues/3026)) ([19060bf](https://github.com/ghiscoding/slickgrid-universal/commit/19060bf8610fb5f5164fb829366320ad228d27ba)) - by @ghiscoding
+* **core:** add disableHeaderSort() to pause header sorting ([#3023](https://github.com/ghiscoding/slickgrid-universal/issues/3023)) ([68bf9b4](https://github.com/ghiscoding/slickgrid-universal/commit/68bf9b46b7c044dc33c32cbe6d140db31491409c)) - by @ghiscoding
+* **core:** add editorAllow for per-cell inline editing ([#3025](https://github.com/ghiscoding/slickgrid-universal/issues/3025)) ([604a6be](https://github.com/ghiscoding/slickgrid-universal/commit/604a6be5b3562e716e5d52440e5341881606af56)) - by @ghiscoding
+* **grid:** support inline styles in formatter results ([#3022](https://github.com/ghiscoding/slickgrid-universal/issues/3022)) ([a419a6d](https://github.com/ghiscoding/slickgrid-universal/commit/a419a6dd9cfa5653839b50b8516ad8364f78a314)) - by @ghiscoding
+
+### Bug Fixes
+
+* **common:** preserve grid focus and labels, fix grouped Select All ([#3004](https://github.com/ghiscoding/slickgrid-universal/issues/3004)) ([ed274d7](https://github.com/ghiscoding/slickgrid-universal/commit/ed274d7ffdcbbd4f899ae38058530356e36212c9)) - by @ghiscoding
+* **common:** propagate filter observer registration errors ([#3007](https://github.com/ghiscoding/slickgrid-universal/issues/3007)) ([0d8dfef](https://github.com/ghiscoding/slickgrid-universal/commit/0d8dfef8b7c5b85254c0b96f2bbfd42ec9e1abe8)) - by @ghiscoding
+* **common:** skip whitespace-only values in numeric group totals ([#3030](https://github.com/ghiscoding/slickgrid-universal/issues/3030)) ([e63a83e](https://github.com/ghiscoding/slickgrid-universal/commit/e63a83ee2405c935cd000f9ca1d01af758dd2146)) - by @ghiscoding
+* **copy-manager:** focus grid only for multi-cell selections ([#3020](https://github.com/ghiscoding/slickgrid-universal/issues/3020)) ([9f413ed](https://github.com/ghiscoding/slickgrid-universal/commit/9f413eddd9114bad24dc7bcb851528a3668ae549)) - by @ghiscoding
+* **core:** close the editor on Enter in the last row with autoEdit ([#3019](https://github.com/ghiscoding/slickgrid-universal/issues/3019)) ([71b010d](https://github.com/ghiscoding/slickgrid-universal/commit/71b010d58bdfdf3ac1862f1f14a252325cf253ec)) - by @ghiscoding
+* **core:** correct grid auto-height sizing and row positioning ([#3028](https://github.com/ghiscoding/slickgrid-universal/issues/3028)) ([f1d993e](https://github.com/ghiscoding/slickgrid-universal/commit/f1d993eb0d9517915a2a4af00488db73f3982f52)) - by @ghiscoding
+* **core:** keep the grid inside its container padding ([#3027](https://github.com/ghiscoding/slickgrid-universal/issues/3027)) ([41c061c](https://github.com/ghiscoding/slickgrid-universal/commit/41c061c883904e556faa87c917c54518b4ee396b)) - by @ghiscoding
+* **core:** preserve sort state when onBeforeSort vetoes a sort ([#3024](https://github.com/ghiscoding/slickgrid-universal/issues/3024)) ([8e9c5a9](https://github.com/ghiscoding/slickgrid-universal/commit/8e9c5a9b2f37a70d2dc214bb6acd7c647fef7fe0)) - by @ghiscoding
+* **core:** support CSSStyleDeclaration in formatter styles ([#3031](https://github.com/ghiscoding/slickgrid-universal/issues/3031)) ([17e5e18](https://github.com/ghiscoding/slickgrid-universal/commit/17e5e18bd8615171d66194fc9e39c76ab93e163d)) - by @ghiscoding
+* **deps:** update all non-major dependencies ([#3014](https://github.com/ghiscoding/slickgrid-universal/issues/3014)) ([4fe04d3](https://github.com/ghiscoding/slickgrid-universal/commit/4fe04d3f5975c29a289a9d746067637877432e37)) - by @renovate-bot
+* **plugins:** restore cancelEditOnDrag for row moves ([#3021](https://github.com/ghiscoding/slickgrid-universal/issues/3021)) ([1add335](https://github.com/ghiscoding/slickgrid-universal/commit/1add33595c9ee02bff7479ef8d2ef0aa111f74bd)) - by @ghiscoding
+* restore column dragging and clipboard behavior ([#3009](https://github.com/ghiscoding/slickgrid-universal/issues/3009)) ([e8d3024](https://github.com/ghiscoding/slickgrid-universal/commit/e8d30241ba649544e5ed112d35363cf0783770ee)) - by @ghiscoding
+* support grouping drag interactions in Shadow DOM ([#3010](https://github.com/ghiscoding/slickgrid-universal/issues/3010)) ([5d9121c](https://github.com/ghiscoding/slickgrid-universal/commit/5d9121c89bcc29ad68195e9f9224eb00668c154f)) - by @ghiscoding
+
+### Performance Improvements
+
+* **common:** improve column resize responsiveness during dragging ([#3006](https://github.com/ghiscoding/slickgrid-universal/issues/3006)) ([0fec926](https://github.com/ghiscoding/slickgrid-universal/commit/0fec9265f6669c8001c2f2fcddddfc62fe86302a)) - by @ghiscoding
+* reduce header layout and add horizontal render buffer ([#3008](https://github.com/ghiscoding/slickgrid-universal/issues/3008)) ([c7e817b](https://github.com/ghiscoding/slickgrid-universal/commit/c7e817b3b4adb069f0f92213defe8f066fff2ca1)) - by @ghiscoding
+
 ## [11.2.0](https://github.com/ghiscoding/slickgrid-universal/compare/v11.1.0...v11.2.0) (2026-12-09)
 
 ### Features
