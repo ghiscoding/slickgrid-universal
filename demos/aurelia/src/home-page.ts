@@ -1,5 +1,1 @@
-export class HomePage {
-  constructor() {
-    console.log(aurelia);
-  }
-}
+export class HomePage {}
