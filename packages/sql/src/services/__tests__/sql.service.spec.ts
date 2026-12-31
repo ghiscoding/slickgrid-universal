@@ -782,6 +782,22 @@ describe('SqlService', () => {
       expect(removeSpaces(query)).toBe(removeSpaces(`SELECT *, COUNT(*) OVER() AS "totalCount" FROM "users" WHERE ${where} LIMIT 10 OFFSET 0`));
     });
 
+    it.each([
+      { type: 'text', searchTerm: "O'Brien", operator: 'EQ', escapedTerm: "O''Brien" },
+      { type: 'readonly', searchTerm: "O'Brien", operator: 'EQ', escapedTerm: "O''Brien" },
+      { type: 'date', searchTerm: "2001-01-20'O", operator: 'RangeInclusive', escapedTerm: "2001-01-20''O" },
+    ] as const)('should escape single quotes only once for a $type field', ({ type, searchTerm, operator, escapedTerm }) => {
+      const column = { id: 'value', field: 'value', type };
+      const filters: ColumnFilters = {
+        value: { columnId: 'value', columnDef: column, operator, searchTerms: [searchTerm] },
+      };
+
+      service.init(serviceOptions, paginationOptions, gridStub);
+      service.updateFilters(filters, false);
+
+      expect(service.buildQuery()).toContain(`WHERE "value" = '${escapedTerm}'`);
+    });
+
     it('should return a query with search having the operator StartsWith when search value has the "*" symbol as the last character', () => {
       const expectation = `SELECT *, COUNT(*) OVER() AS "totalCount" FROM "users" WHERE "gender" LIKE 'fem%' LIMIT 10 OFFSET 0`;
       const mockColumn = { id: 'gender', field: 'gender' } as Column;

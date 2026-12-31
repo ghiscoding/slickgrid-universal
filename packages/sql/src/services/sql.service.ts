@@ -661,7 +661,10 @@ export class SqlService implements BackendService {
     }
   }
 
-  /** Normalizes the search value according to field type. */
+  /**
+   * Normalizes numeric search values.
+   * SQL literal escaping happens in _escapeSql() when building the WHERE clause.
+   */
   protected normalizeSearchValue(fieldType: string, searchValue: any): any {
     switch (fieldType) {
       case 'integer':
