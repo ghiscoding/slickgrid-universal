@@ -764,6 +764,40 @@ describe('SqlService', () => {
       expect(currentFilters).toEqual([{ columnId: 'gender', columnDef: mockColumn, operator: 'EQ', searchTerms: ['female'] }]);
     });
 
+    it.each([
+      { searchTerms: ["O'Brien"], operator: 'EQ', where: `"gender" = 'O''Brien'` },
+      { searchTerms: ["O'Brien"], operator: 'Contains', where: `"gender" LIKE '%O''Brien%'` },
+      { searchTerms: ["O'*n"], operator: undefined, where: `"gender" LIKE 'O''%' AND "gender" LIKE '%n'` },
+      { searchTerms: ["O'Brien", "D'Arcy"], operator: 'IN', where: `"gender" IN ('O''Brien','D''Arcy')` },
+    ])('should escape single quotes only once with $searchTerms and the operator $operator', ({ searchTerms, operator, where }) => {
+      const mockColumn = { id: 'gender', field: 'gender' } as Column;
+      const mockColumnFilters = {
+        gender: { columnId: 'gender', columnDef: mockColumn, searchTerms, operator, type: 'string' },
+      } as ColumnFilters;
+
+      service.init(serviceOptions, paginationOptions, gridStub);
+      service.updateFilters(mockColumnFilters, false);
+      const query = service.buildQuery();
+
+      expect(removeSpaces(query)).toBe(removeSpaces(`SELECT *, COUNT(*) OVER() AS "totalCount" FROM "users" WHERE ${where} LIMIT 10 OFFSET 0`));
+    });
+
+    it.each([
+      { type: 'text', searchTerm: "O'Brien", operator: 'EQ', escapedTerm: "O''Brien" },
+      { type: 'readonly', searchTerm: "O'Brien", operator: 'EQ', escapedTerm: "O''Brien" },
+      { type: 'date', searchTerm: "2001-01-20'O", operator: 'RangeInclusive', escapedTerm: "2001-01-20''O" },
+    ] as const)('should escape single quotes only once for a $type field', ({ type, searchTerm, operator, escapedTerm }) => {
+      const column = { id: 'value', field: 'value', type };
+      const filters: ColumnFilters = {
+        value: { columnId: 'value', columnDef: column, operator, searchTerms: [searchTerm] },
+      };
+
+      service.init(serviceOptions, paginationOptions, gridStub);
+      service.updateFilters(filters, false);
+
+      expect(service.buildQuery()).toContain(`WHERE "value" = '${escapedTerm}'`);
+    });
+
     it('should return a query with search having the operator StartsWith when search value has the "*" symbol as the last character', () => {
       const expectation = `SELECT *, COUNT(*) OVER() AS "totalCount" FROM "users" WHERE "gender" LIKE 'fem%' LIMIT 10 OFFSET 0`;
       const mockColumn = { id: 'gender', field: 'gender' } as Column;
