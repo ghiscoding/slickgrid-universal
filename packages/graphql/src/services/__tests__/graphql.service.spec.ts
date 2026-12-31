@@ -721,7 +721,7 @@ describe('GraphqlService', () => {
 
     it('should return the same query when the same filters are processed again and keep the search terms as they were typed', () => {
       const expectation = `query{users(first:10, offset:0,
-                          filterBy:[{field:name, operator:Contains, value:"O''Brien"}, {field:company, operator:IN, value:"Levi''s,McDonald''s"}, {field:age, operator:GT, value:"5"}])
+                          filterBy:[{field:name, operator:Contains, value:"O'Brien"}, {field:company, operator:IN, value:"Levi's,McDonald's"}, {field:age, operator:GT, value:"5"}])
                           { totalCount,nodes{ id,field1,field2 } }}`;
       const mockColumnFilters = {
         name: { columnId: 'name', columnDef: { id: 'name', field: 'name' }, operator: 'Contains', searchTerms: [`O'Brien`] },
@@ -741,6 +741,23 @@ describe('GraphqlService', () => {
         { columnId: 'company', operator: 'IN', searchTerms: [`Levi's`, `McDonald's`] },
         { columnId: 'age', searchTerms: ['>5'] },
       ]);
+    });
+
+    it.each([
+      { operator: 'EQ', searchTerms: [`O'Brien`], value: `"O'Brien"` },
+      { operator: 'EQ', searchTerms: ['12" disk'], value: String.raw`"12\" disk"` },
+      { operator: 'EQ', searchTerms: ['C:\\temp'], value: String.raw`"C:\\temp"` },
+      { operator: 'IN', searchTerms: [`Levi's`, '12" disk', 'C:\\temp', 'two\nlines'], value: String.raw`"Levi's,12\" disk,C:\\temp,two\nlines"` },
+      { operator: 'NOT_IN', searchTerms: [`Levi's`, '12" disk', 'C:\\temp', 'two\nlines'], value: String.raw`"Levi's,12\" disk,C:\\temp,two\nlines"` },
+    ])('should send $searchTerms with the operator $operator as the GraphQL string $value', ({ operator, searchTerms, value }) => {
+      const mockColumnFilters = {
+        name: { columnId: 'name', columnDef: { id: 'name', field: 'name' }, operator, searchTerms },
+      } as unknown as ColumnFilters;
+
+      service.init(serviceOptions, paginationOptions, gridStub);
+      const query = service.processOnFilterChanged(null as any, { columnFilters: mockColumnFilters, grid: gridStub } as FilterChangedArgs);
+
+      expect(removeSpaces(query)).toContain(removeSpaces(`filterBy:[{field:name, operator:${operator}, value:${value}}]`));
     });
   });
 

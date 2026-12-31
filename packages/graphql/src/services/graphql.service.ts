@@ -766,15 +766,6 @@ export class GraphqlService implements BackendService {
   /** Normalizes the search value according to field type. */
   protected normalizeSearchValue(fieldType: FieldType, searchValue: any): any {
     switch (fieldType) {
-      case 'date':
-      case 'string':
-      case 'text':
-      case 'readonly':
-        if (typeof searchValue === 'string') {
-          // escape single quotes by doubling them
-          searchValue = searchValue.replace(/'/g, `''`);
-        }
-        break;
       case 'integer':
       case 'number':
       case 'float':
