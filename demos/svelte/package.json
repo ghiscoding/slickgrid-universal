@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@4tw/cypress-drag-drop": "catalog:",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/fnando__sparkline": "catalog:",
     "cypress": "catalog:",
     "cypress-real-events": "catalog:",
