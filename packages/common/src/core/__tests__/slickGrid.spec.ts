@@ -2463,6 +2463,43 @@ describe('SlickGrid core file', () => {
       expect(cell.style.height).toBe('50px');
     });
 
+    it('copies CSSStyleDeclaration properties and priorities and clears them on updates', () => {
+      const dataView = new SlickDataView();
+      dataView.setItems([{ id: 0, firstName: 'Row 0' }]);
+      const source = document.createElement('div').style;
+      source.setProperty('color', 'red', 'important');
+      source.setProperty('--custom-color', 'blue');
+      let style: CSSStyleDeclaration | undefined = source;
+      const styledColumns: Column[] = [
+        {
+          ...columns[0],
+          formatter: (_row, _cell, value) => ({ text: value, style }),
+        },
+      ];
+      grid = new SlickGrid('#myGrid', dataView, styledColumns, defaultOptions);
+      grid.render();
+      const cell = grid.getCellNode(0, 0)!;
+      cell.style.height = '50px';
+
+      expect(cell.textContent).toBe('Row 0');
+      expect(cell.style.color).toBe('red');
+      expect(cell.style.getPropertyPriority('color')).toBe('important');
+      expect(cell.style.getPropertyValue('--custom-color')).toBe('blue');
+
+      style = document.createElement('div').style;
+      style.fontWeight = 'bold';
+      grid.updateCell(0, 0);
+      expect(cell.style.color).toBe('');
+      expect(cell.style.getPropertyValue('--custom-color')).toBe('');
+      expect(cell.style.fontWeight).toBe('bold');
+
+      style = undefined;
+      grid.updateRow(0);
+      expect(cell.style.fontWeight).toBe('');
+      expect(cell.style.height).toBe('50px');
+      expect(source.getPropertyPriority('color')).toBe('important');
+    });
+
     it('clears formatter styles when a formatter returns a DOM element', () => {
       grid = new SlickGrid('#myGrid', dv, columns, defaultOptions);
       const cell = document.createElement('div');
