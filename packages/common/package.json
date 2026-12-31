@@ -61,7 +61,7 @@
     "baseline widely available"
   ],
   "dependencies": {
-    "@excel-builder-vanilla/types": "^5.4.0",
+    "@excel-builder-vanilla/types": "^5.5.0",
     "@formkit/tempo": "catalog:",
     "@slickgrid-universal/binding": "workspace:*",
     "@slickgrid-universal/event-pub-sub": "workspace:*",
@@ -70,7 +70,7 @@
     "autocompleter": "^10.1.0",
     "dequal": "catalog:",
     "multiple-select-vanilla": "catalog:",
-    "vanilla-calendar-pro": "^3.4.2"
+    "vanilla-calendar-pro": "^3.4.3"
   },
   "devDependencies": {
     "autoprefixer": "catalog:",

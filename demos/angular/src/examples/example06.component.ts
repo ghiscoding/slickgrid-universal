@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, inject, signal, type OnDestroy, type OnInit } from '@angular/core';
+import { Component, inject, signal, type OnDestroy, type OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { addDay, format as tempoFormat } from '@formkit/tempo';
 import { TranslateService } from '@ngx-translate/core';
@@ -34,7 +34,6 @@ const FAKE_SERVER_DELAY = 250;
   imports: [AngularSlickgridComponent, DatePipe, FormsModule],
 })
 export class Example6Component implements OnInit, OnDestroy {
-  private readonly cd = inject(ChangeDetectorRef);
   private translate = inject(TranslateService);
   private subscriptions: Subscription[] = [];
   angularGrid!: AngularGridInstance;

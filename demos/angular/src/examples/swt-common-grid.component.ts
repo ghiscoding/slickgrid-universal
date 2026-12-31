@@ -1,19 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-function-type */
 /* eslint-disable @angular-eslint/no-output-on-prefix */
 import { HttpClient } from '@angular/common/http';
-import {
-  Component,
-  ElementRef,
-  EventEmitter,
-  inject,
-  Input,
-  Output,
-  Renderer2,
-  ViewChild,
-  type AfterViewInit,
-  type OnInit,
-} from '@angular/core';
-import { TranslateService } from '@ngx-translate/core';
+import { Component, EventEmitter, inject, Input, Output, ViewChild, type AfterViewInit, type OnInit } from '@angular/core';
 import {
   AngularSlickgridComponent,
   type AngularGridInstance,
@@ -64,12 +52,7 @@ const DEFAULT_FILTER_TYPING_DEBOUNCE = 750;
 })
 export class SwtCommonGridComponent implements OnInit, AfterViewInit, BackendService {
   private httpClient = inject(HttpClient);
-  private translate = inject(TranslateService);
-  private el = inject(ElementRef);
-  private renderer = inject(Renderer2);
-
   private logger: Logger;
-  private defaultPageSize = 20;
 
   @Input() gridHeight = 100;
   @Input() gridWidth = 600;
