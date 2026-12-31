@@ -72,7 +72,7 @@ export const companyLogoFormatter: Formatter = (_row, _cell, value) => {
             <g style="--accent: ${accent}" transform="${markTransform}">${mark}</g>
           </svg>`;
   const content = createDomElement('span', {
-    style: { display: 'flex', alignItems: 'center', gap: '6px', height: '100%' },
+    style: { display: 'flex', alignItems: 'center', gap: '6px', height: '100%', minWidth: '0' },
   });
   createDomElement(
     'img',
