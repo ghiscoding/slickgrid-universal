@@ -791,6 +791,22 @@ describe('SlickDatView core file', () => {
       });
     });
 
+    it('should skip whitespace-only values in numeric group totals', () => {
+      dv = new SlickDataView({});
+      dv.setItems(['  ', '\t', '\n', '\u00a0', 0, ' 12 '].map((amount, id) => ({ id, group: 'A', amount })));
+      dv.setGrouping({
+        getter: 'group',
+        aggregators: [new Aggregators.Avg('amount'), new Aggregators.Min('amount'), new Aggregators.Max('amount'), new Aggregators.Sum('amount')],
+      });
+
+      expect(dv.getGroups()[0].totals).toMatchObject({
+        avg: { amount: 6 },
+        min: { amount: 0 },
+        max: { amount: 12 },
+        sum: { amount: 12 },
+      });
+    });
+
     it('should call setGrouping() and be able to sort it descending by the Grouping field', () => {
       const mockData = [
         { id: 1, firstName: 'John', lastName: 'Doe' },

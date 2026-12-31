@@ -1,5 +1,3 @@
-import { isNumber } from '@slickgrid-universal/utils';
-
 import type { Aggregator } from './../interfaces/aggregator.interface.js';
 import type { GroupTotals } from './../interfaces/grouping.interface.js';
 import { BaseAggregatorClass } from './baseAggregatorClass.js';
@@ -39,7 +37,7 @@ export class SumAggregator extends BaseAggregatorClass implements Aggregator {
     // when dealing with Tree Data structure, we need keep only the new sum (without doing any addition)
     if (!this._isTreeAggregator) {
       // not a Tree structure, we'll do a regular summation
-      if (isNumber(val)) {
+      if (this.isNumericValue(val)) {
         this._sum += parseFloat(val as any);
       }
     } else {
@@ -50,7 +48,7 @@ export class SumAggregator extends BaseAggregatorClass implements Aggregator {
         this.addGroupTotalPropertiesWhenNotExist(item.__treeTotals);
         this._sum = parseFloat(item.__treeTotals[this._type][this._field] ?? 0);
         this._itemCount = item.__treeTotals['count'][this._field] ?? 0;
-      } else if (isNumber(val)) {
+      } else if (this.isNumericValue(val)) {
         this._sum = parseFloat(val as any);
         this._itemCount = 1;
       }

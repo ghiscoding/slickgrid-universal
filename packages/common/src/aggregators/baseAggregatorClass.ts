@@ -1,3 +1,5 @@
+import { isNumber } from '@slickgrid-universal/utils';
+
 export class BaseAggregatorClass {
   protected _isInitialized = false;
   protected _isTreeAggregator = false;
@@ -18,5 +20,9 @@ export class BaseAggregatorClass {
 
   get type(): string {
     return this._type;
+  }
+
+  protected isNumericValue(value: unknown): boolean {
+    return (typeof value !== 'string' || value.trim() !== '') && isNumber(value);
   }
 }
