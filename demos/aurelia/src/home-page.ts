@@ -1,7 +1,5 @@
-import { IAurelia, resolve } from 'aurelia';
-
 export class HomePage {
-  constructor(private aurelia: IAurelia = resolve(IAurelia)) {
+  constructor() {
     console.log(aurelia);
   }
 }

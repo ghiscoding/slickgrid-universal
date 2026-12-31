@@ -56,13 +56,11 @@ export class Renderer {
   }
 
   parseTemplate(viewTemplate: string) {
-    return (
-      viewTemplate
-        // .replace(/([a-z]*){1}.(trigger)="(.*?)(\(.*\))"/gi, this.parseMethodBinding.bind(this))
-        .replace(/([a-z]*){1}.(trigger)="?(.*?)(\))"/gi, this.parseMethodBinding.bind(this))
-        .replace(/([a-z]*){1}.(bind)="?([^">\s]*)"?/gi, this.parsePropertyBinding.bind(this))
-        .replace(/\${(.*)}/gi, this.parseLogicExecution.bind(this))
-    );
+    return viewTemplate
+      // .replace(/([a-z]*){1}.(trigger)="(.*?)(\(.*\))"/gi, this.parseMethodBinding.bind(this))
+      .replace(/([a-z]*){1}.(trigger)="?(.*?)(\))"/gi, this.parseMethodBinding.bind(this))
+      .replace(/([a-z]*){1}.(bind)="?([^">\s]*)"?/gi, this.parsePropertyBinding.bind(this))
+      .replace(/\${(.*)}/gi, this.parseLogicExecution.bind(this));
   }
 
   parseLogicExecution(_match: string, code: string) {
