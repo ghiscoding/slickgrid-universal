@@ -47,7 +47,7 @@ export class MinAggregator extends BaseAggregatorClass implements Aggregator {
         if (parentMin !== null && isNumber(parentMin) && (this._min === null || parentMin < this._min)) {
           this._min = parentMin;
         }
-      } else if (isNumber(val)) {
+      } else if (this.isNumericValue(val)) {
         this.keepMinValueWhenFound(val);
       }
     }
@@ -74,7 +74,7 @@ export class MinAggregator extends BaseAggregatorClass implements Aggregator {
   }
 
   protected keepMinValueWhenFound(val: any): void {
-    if (isNumber(val)) {
+    if (this.isNumericValue(val)) {
       if (this._min === null || val < this._min) {
         this._min = parseFloat(val as any);
       }

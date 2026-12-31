@@ -47,7 +47,7 @@ export class MaxAggregator extends BaseAggregatorClass implements Aggregator {
         if (parentMax !== null && isNumber(parentMax) && (this._max === null || parentMax > this._max)) {
           this._max = parentMax;
         }
-      } else if (isNumber(val)) {
+      } else if (this.isNumericValue(val)) {
         this.keepMaxValueWhenFound(val);
       }
     }
@@ -74,7 +74,7 @@ export class MaxAggregator extends BaseAggregatorClass implements Aggregator {
   }
 
   protected keepMaxValueWhenFound(val: any): void {
-    if (isNumber(val)) {
+    if (this.isNumericValue(val)) {
       if (this._max === null || val > this._max) {
         this._max = parseFloat(val as any);
       }
